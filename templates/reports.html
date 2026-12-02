@@ -1,0 +1,407 @@
+
+{% extends "base.html" %}
+
+{% block title %}Báo cáo doanh thu{% endblock %}
+
+{% block content %}
+<style>
+.rep-page {
+    color: #63464a;
+    font-family: "Be Vietnam Pro", "Segoe UI", Arial, sans-serif;
+}
+.rep-heading {
+    margin-bottom: 22px;
+}
+.rep-heading h1 {
+    font-size: 25px;
+    font-weight: 750;
+    margin: 0 0 6px;
+}
+.rep-heading p {
+    color: #967b7e;
+    font-size: 13px;
+    margin: 0;
+}
+.rep-panel, .rep-stat {
+    background: #fff;
+    border: 1px solid #f2e3e6;
+    border-radius: 16px;
+    box-shadow: 0 5px 18px rgba(99,70,74,.05);
+}
+.rep-panel {
+    padding: 20px;
+    margin-bottom: 20px;
+}
+.rep-panel h2 {
+    font-size: 17px;
+    margin: 0 0 5px;
+    font-weight: 750;
+}
+.rep-subtitle {
+    color: #a18a8c;
+    font-size: 12px;
+    margin-bottom: 18px;
+}
+.rep-filter {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.rep-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.rep-field label {
+    color: #76595d;
+    font-size: 12px;
+    font-weight: 650;
+}
+.rep-field input {
+    border: 1px solid #eadadd;
+    border-radius: 9px;
+    padding: 10px 11px;
+    color: #63464a;
+    background: #fffafb;
+    font: inherit;
+    font-size: 13px;
+}
+.rep-btn {
+    border: 0;
+    border-radius: 9px;
+    padding: 11px 16px;
+    background: #d98fa1;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+}
+.rep-btn:hover {
+    background: #c9798e;
+}
+.rep-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0,1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+}
+.rep-stat {
+    padding: 18px;
+    min-width: 0;
+}
+.rep-stat-icon {
+    font-size: 21px;
+    margin-bottom: 10px;
+}
+.rep-stat-label {
+    color: #967b7e;
+    font-size: 12px;
+    margin-bottom: 8px;
+}
+.rep-stat-value {
+    color: #63464a;
+    font-size: 22px;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+.rep-stat-value.rep-money {
+    color: #b76d81;
+}
+.rep-grid {
+    display: grid;
+    grid-template-columns: minmax(0,1.2fr) minmax(0,.8fr);
+    gap: 18px;
+}
+.rep-chart-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.rep-chart-item {
+    display: grid;
+    grid-template-columns: 65px minmax(0,1fr) 110px;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+}
+.rep-chart-date {
+    color: #967b7e;
+}
+.rep-bar-track {
+    height: 12px;
+    background: #fff0f3;
+    border-radius: 20px;
+    overflow: hidden;
+}
+.rep-bar {
+    height: 100%;
+    min-width: 2px;
+    background: linear-gradient(90deg,#e9a9b8,#c9798e);
+    border-radius: 20px;
+}
+.rep-chart-value {
+    text-align: right;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.rep-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+.rep-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 550px;
+    font-size: 13px;
+}
+.rep-table th {
+    text-align: left;
+    padding: 12px 10px;
+    background: #fff7f8;
+    color: #967b7e;
+    font-size: 11px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.rep-table td {
+    padding: 13px 10px;
+    border-bottom: 1px solid #f4eaec;
+}
+.rep-table tr:last-child td {
+    border-bottom: 0;
+}
+.rep-rank {
+    display: inline-flex;
+    width: 25px;
+    height: 25px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #fff0f3;
+    color: #a45f70;
+    font-weight: 750;
+}
+.rep-empty {
+    padding: 28px 12px;
+    text-align: center;
+    color: #a18a8c;
+    font-size: 13px;
+}
+.rep-money-text {
+    color: #b76d81;
+    font-weight: 750;
+    white-space: nowrap;
+}
+.rep-order-id {
+    color: #a45f70;
+    font-weight: 750;
+}
+@media(max-width: 1050px) {
+    .rep-stats {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+    }
+    .rep-grid {
+        grid-template-columns: 1fr;
+    }
+}
+@media(max-width: 600px) {
+    .rep-stats {
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+    }
+    .rep-stat {
+        padding: 13px;
+    }
+    .rep-stat-value {
+        font-size: 18px;
+    }
+    .rep-panel {
+        padding: 15px;
+    }
+    .rep-filter {
+        align-items: stretch;
+        flex-direction: column;
+    }
+    .rep-field input, .rep-btn {
+        width: 100%;
+    }
+    .rep-chart-item {
+        grid-template-columns: 48px minmax(0,1fr);
+    }
+    .rep-chart-value {
+        grid-column: 2;
+        text-align: left;
+    }
+}
+</style>
+
+<div class="rep-page">
+    <div class="rep-heading">
+        <h1>📊 Báo cáo và thống kê</h1>
+        <p>Theo dõi doanh thu, đơn hàng và tình hình kinh doanh của quán</p>
+    </div>
+
+    <section class="rep-panel">
+        <h2>🗓️ Lọc thời gian báo cáo</h2>
+        <div class="rep-subtitle">
+            Chọn khoảng thời gian để xem số liệu kinh doanh
+        </div>
+
+        <form method="GET" action="{{ url_for('reports.index') }}" class="rep-filter">
+            <div class="rep-field">
+                <label for="rep-start">Từ ngày</label>
+                <input id="rep-start" type="date" name="start_date"
+                       value="{{ start_date.strftime('%Y-%m-%d') }}" required>
+            </div>
+
+            <div class="rep-field">
+                <label for="rep-end">Đến ngày</label>
+                <input id="rep-end" type="date" name="end_date"
+                       value="{{ end_date.strftime('%Y-%m-%d') }}" required>
+            </div>
+
+            <button class="rep-btn" type="submit">Xem báo cáo</button>
+        </form>
+    </section>
+
+    <div class="rep-stats">
+        <div class="rep-stat">
+            <div class="rep-stat-icon">💰</div>
+            <div class="rep-stat-label">Tổng doanh thu kỳ này</div>
+            <div class="rep-stat-value rep-money">
+                {{ "{:,.0f}".format(total_revenue) }} đ
+            </div>
+        </div>
+
+        <div class="rep-stat">
+            <div class="rep-stat-icon">🧾</div>
+            <div class="rep-stat-label">Số đơn hoàn thành</div>
+            <div class="rep-stat-value">{{ order_count }}</div>
+        </div>
+
+        <div class="rep-stat">
+            <div class="rep-stat-icon">🛍️</div>
+            <div class="rep-stat-label">Giá trị đơn trung bình</div>
+            <div class="rep-stat-value">
+                {{ "{:,.0f}".format(average_order) }} đ
+            </div>
+        </div>
+
+        <div class="rep-stat">
+            <div class="rep-stat-icon">☀️</div>
+            <div class="rep-stat-label">Doanh thu hôm nay</div>
+            <div class="rep-stat-value rep-money">
+                {{ "{:,.0f}".format(today_revenue) }} đ
+            </div>
+        </div>
+    </div>
+
+    <div class="rep-grid">
+        <section class="rep-panel">
+            <h2>📈 Doanh thu theo ngày</h2>
+            <div class="rep-subtitle">
+                Biểu đồ doanh thu trong khoảng thời gian đã chọn
+            </div>
+
+            {% if daily_values %}
+                {% set max_revenue = daily_values|max %}
+                <div class="rep-chart-list">
+                    {% for label in daily_labels %}
+                        {% set value = daily_values[loop.index0] %}
+                        {% set width = (value / max_revenue * 100) if max_revenue > 0 else 0 %}
+                        <div class="rep-chart-item">
+                            <div class="rep-chart-date">{{ label }}</div>
+                            <div class="rep-bar-track">
+                                <div class="rep-bar" style="width: {{ width }}%"></div>
+                            </div>
+                            <div class="rep-chart-value">
+                                {{ "{:,.0f}".format(value) }} đ
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="rep-empty">
+                    Chưa có dữ liệu doanh thu trong khoảng thời gian này
+                </div>
+            {% endif %}
+        </section>
+
+        <section class="rep-panel">
+            <h2>🏆 Sản phẩm bán chạy</h2>
+            <div class="rep-subtitle">
+                Top 10 sản phẩm có số lượng bán cao nhất
+            </div>
+
+            {% if best_sellers %}
+                <div class="rep-table-wrap">
+                    <table class="rep-table">
+                        <thead>
+                            <tr>
+                                <th>Hạng</th>
+                                <th>Sản phẩm</th>
+                                <th>Đã bán</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in best_sellers %}
+                                <tr>
+                                    <td><span class="rep-rank">{{ loop.index }}</span></td>
+                                    <td><strong>{{ product.product_name }}</strong></td>
+                                    <td>{{ product.total_quantity }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="rep-empty">Chưa có dữ liệu sản phẩm bán ra</div>
+            {% endif %}
+        </section>
+    </div>
+
+    <section class="rep-panel">
+        <h2>🧾 Đơn hàng gần đây</h2>
+        <div class="rep-subtitle">
+            Danh sách tối đa 10 đơn hàng hoàn thành trong kỳ báo cáo
+        </div>
+
+        {% if recent_orders %}
+            <div class="rep-table-wrap">
+                <table class="rep-table">
+                    <thead>
+                        <tr>
+                            <th>Mã đơn</th>
+                            <th>Thời gian</th>
+                            <th>Khách hàng</th>
+                            <th>Nhân viên</th>
+                            <th>Tổng tiền</th>
+                            <th>Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in recent_orders %}
+                            <tr>
+                                <td class="rep-order-id">#{{ order.id }}</td>
+                                <td>{{ order.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                                <td>{{ order.customer.name if order.customer else 'Khách lẻ' }}</td>
+                                <td>{{ order.employee.name if order.employee else '—' }}</td>
+                                <td class="rep-money-text">
+                                    {{ "{:,.0f}".format(order.total) }} đ
+                                </td>
+                                <td>{{ order.status }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="rep-empty">
+                Không có đơn hàng hoàn thành trong khoảng thời gian này
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
