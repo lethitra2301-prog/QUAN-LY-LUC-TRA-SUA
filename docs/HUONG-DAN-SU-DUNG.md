@@ -2,7 +2,7 @@
 
 ## 1. Giới thiệu
 
-Phần mềm Quản lý Lục Trà Sữa hỗ trợ cửa hàng quản lý sản phẩm, khách hàng, nhân viên, đơn hàng, hóa đơn và kho hàng.
+Phần mềm Quản lý Lục Trà Sữa được xây dựng nhằm hỗ trợ quản lý hoạt động kinh doanh của cửa hàng, bao gồm quản lý sản phẩm, khách hàng, nhân viên, đơn hàng, hóa đơn và kho hàng.
 
 ## 2. Yêu cầu hệ thống
 
@@ -11,6 +11,7 @@ Phần mềm Quản lý Lục Trà Sữa hỗ trợ cửa hàng quản lý sản
 - Framework: Flask.
 - Cơ sở dữ liệu: SQL Server.
 - Trình duyệt: Google Chrome hoặc Microsoft Edge.
+- Công cụ lập trình: Visual Studio Code.
 
 ## 3. Cài đặt phần mềm
 
@@ -18,23 +19,19 @@ Phần mềm Quản lý Lục Trà Sữa hỗ trợ cửa hàng quản lý sản
 
 **Bước 2:** Mở thư mục dự án bằng Visual Studio Code.
 
-**Bước 3:** Tạo môi trường ảo và cài đặt các thư viện cần thiết.
+**Bước 3:** Tạo môi trường Python và cài đặt các thư viện cần thiết theo cấu hình của dự án.
 
-**Bước 4:** Cấu hình kết nối cơ sở dữ liệu trong file `.env`.
+**Bước 4:** Cấu hình kết nối cơ sở dữ liệu SQL Server trong tệp cấu hình của dự án.
 
-**Bước 5:** Khởi tạo cơ sở dữ liệu:
+**Bước 5:** Khởi tạo cơ sở dữ liệu theo hướng dẫn của nhóm.
 
-```bash
-python init_db.py
-```
-
-**Bước 6:** Khởi chạy phần mềm:
+**Bước 6:** Khởi động ứng dụng bằng lệnh:
 
 ```bash
 python app.py
 ```
 
-**Bước 7:** Truy cập địa chỉ:
+**Bước 7:** Mở trình duyệt và truy cập:
 
 ```text
 http://127.0.0.1:5000
@@ -44,9 +41,9 @@ http://127.0.0.1:5000
 
 ### 4.1. Đăng nhập
 
-- Truy cập phần mềm.
+- Truy cập địa chỉ phần mềm.
 - Nhập tên tài khoản và mật khẩu.
-- Nhấn nút đăng nhập.
+- Nhấn nút Đăng nhập để truy cập hệ thống.
 
 ### 4.2. Quản lý sản phẩm
 
@@ -60,27 +57,32 @@ http://127.0.0.1:5000
 
 - Xem danh sách khách hàng, nhân viên.
 - Thêm thông tin mới.
-- Chỉnh sửa và quản lý thông tin.
+- Chỉnh sửa thông tin.
+- Quản lý dữ liệu theo chức năng được phân quyền.
 
 ### 4.4. Quản lý đơn hàng và hóa đơn
 
 - Tạo đơn hàng.
 - Theo dõi danh sách đơn hàng.
-- Xem chi tiết đơn hàng và hóa đơn.
+- Xem thông tin chi tiết đơn hàng.
+- Quản lý hóa đơn.
 
 ### 4.5. Quản lý kho và báo cáo
 
-- Theo dõi hàng tồn kho.
-- Quản lý nhập, xuất kho.
+- Theo dõi số lượng hàng tồn kho.
+- Quản lý hoạt động nhập, xuất kho.
 - Xem báo cáo kinh doanh.
 
 ## 5. Lưu ý khi sử dụng
 
-- Nhập dữ liệu chính xác.
+- Nhập dữ liệu chính xác và đầy đủ.
 - Kiểm tra thông tin trước khi lưu.
 - Không chia sẻ tài khoản cho người khác.
-- Không tự ý thay đổi cấu hình hệ thống.
+- Đăng xuất sau khi kết thúc sử dụng.
+- Liên hệ thành viên phụ trách khi phát hiện lỗi phần mềm.
 
-## 6. Hỗ trợ
+## 6. Thông tin thực hiện
 
-Khi gặp sự cố, người dùng cần ghi nhận lỗi và thông báo cho thành viên phụ trách để được hỗ trợ.
+- Tên dự án: Quản lý Lục Trà Sữa.
+- Công nghệ: Python, Flask, SQL Server.
+- Thành viên phụ trách giao diện, kiểm thử và tài liệu: Thành viên 6.
