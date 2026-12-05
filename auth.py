@@ -1,15 +1,31 @@
-﻿from flask import Blueprint, render_template, request, redirect, session, flash
-from models import User
+﻿
+from flask import (
+    Blueprint,
+    render_template,
+    request,
+    redirect,
+    session,
+    flash,
+    url_for
+)
 
+from models import User
+from utils import login_required, admin_required
+
+
+# Khởi tạo Blueprint xác thực
 auth_bp = Blueprint("auth", __name__)
 
 
+# Đăng nhập
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
+
     if session.get("user_id"):
         return redirect("/")
 
     if request.method == "POST":
+
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
 
@@ -27,6 +43,7 @@ def login():
             flash("Tài khoản đã bị khóa!", "error")
             return render_template("login.html")
 
+        # Lưu thông tin người dùng vào session
         session.clear()
         session["user_id"] = user.id
         session["username"] = user.username
@@ -39,8 +56,12 @@ def login():
     return render_template("login.html")
 
 
-@auth_bp.route("/logout")
+# Đăng xuất
+@auth_bp.route("/logout", methods=["GET", "POST"])
+@login_required
 def logout():
+
     session.clear()
+
     flash("Bạn đã đăng xuất!", "success")
-    return redirect("/login")
+    return redirect(url_for("auth.login"))

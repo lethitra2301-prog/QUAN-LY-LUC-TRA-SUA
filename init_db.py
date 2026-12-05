@@ -1,6 +1,15 @@
 from app import app
 from extensions import db
-from models import User, Product, Customer, Employee, Ingredient
+from models import (
+    User,
+    Product,
+    Customer,
+    Employee,
+    Ingredient,
+    StockMovement,
+    Order,
+    OrderItem
+)
 
 with app.app_context():
     db.create_all()
