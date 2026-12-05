@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Chi tiết đơn hàng{% endblock %}
+
+{% block content %}
+<div class="topline">
+    <div>
+        <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
+        <h1>Chi tiết đơn hàng #{{ order.id }}</h1>
+        <p class="muted">Ngày tạo: {{ order.created_at.strftime('%d/%m/%Y %H:%M') }}</p>
+    </div>
+    <a href="{{ url_for('orders.index') }}" class="btn secondary">Quay lại</a>
+</div>
+
+<div class="panel">
+    <h3>Thông tin đơn hàng</h3>
+    <p><strong>Khách hàng:</strong> {{ order.customer.name if order.customer else "Khách lẻ" }}</p>
+    <p><strong>Nhân viên:</strong> {{ order.employee.name if order.employee else "Chưa xác định" }}</p>
+    <p><strong>Trạng thái:</strong> {{ order.status }}</p>
+</div>
+
+<div class="panel" style="margin-top:20px;">
+    <h3>Danh sách sản phẩm</h3>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Sản phẩm</th>
+                    <th>Đơn giá</th>
+                    <th>Số lượng</th>
+                    <th>Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in order.items %}
+                <tr>
+                    <td>{{ item.product.name }}</td>
+                    <td>{{ "{:,.0f}".format(item.unit_price) }} đ</td>
+                    <td>{{ item.quantity }}</td>
+                    <td><strong>{{ "{:,.0f}".format(item.unit_price * item.quantity) }} đ</strong></td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4">Đơn hàng chưa có sản phẩm.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="total">Tổng tiền: {{ "{:,.0f}".format(order.total) }} đ</h2>
+</div>
+
+<div class="panel" style="margin-top:20px;">
+    <h3>Cập nhật trạng thái</h3>
+    <form method="POST" action="{{ url_for('orders.update_status', order_id=order.id) }}">
+        <label>
+            Trạng thái đơn hàng
+            <select name="status">
+                {% for status in ["Chờ xử lý", "Đang chuẩn bị", "Hoàn thành", "Đã hủy"] %}
+                <option value="{{ status }}" {% if order.status == status %}selected{% endif %}>
+                    {{ status }}
+                </option>
+                {% endfor %}
+            </select>
+        </label>
+        <button type="submit" class="btn full">Cập nhật trạng thái</button>
+    </form>
+</div>
+{% endblock %}
