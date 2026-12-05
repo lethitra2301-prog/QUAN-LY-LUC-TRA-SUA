@@ -1,0 +1,617 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Quản lý kho nguyên liệu{% endblock %}
+
+{% block content %}
+
+<style>
+.inv-page {
+    color: #63464a;
+    font-family: "Be Vietnam Pro", "Segoe UI", Arial, sans-serif;
+    padding: 8px 0 30px;
+}
+
+.inv-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.inv-header h1 {
+    margin: 0 0 6px;
+    font-size: 25px;
+    font-weight: 800;
+    color: #63464a;
+}
+
+.inv-header p {
+    margin: 0;
+    color: #987b80;
+    font-size: 13px;
+}
+
+.inv-date {
+    background: #fff0f3;
+    color: #a45f72;
+    border: 1px solid #f4d5dd;
+    border-radius: 12px;
+    padding: 10px 15px;
+    font-size: 13px;
+}
+
+.inv-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+    margin-bottom: 22px;
+}
+
+.inv-stat {
+    background: #fff;
+    border: 1px solid #f2e3e6;
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 4px 15px rgba(99, 70, 74, .04);
+}
+
+.inv-stat-label {
+    color: #987b80;
+    font-size: 13px;
+    margin-bottom: 9px;
+}
+
+.inv-stat-value {
+    font-size: 27px;
+    line-height: 1.2;
+    font-weight: 800;
+    color: #63464a;
+}
+
+.inv-stat-value.warning {
+    color: #d18b45;
+}
+
+.inv-stat-value.danger {
+    color: #d65c72;
+}
+
+.inv-card {
+    background: #fff;
+    border: 1px solid #f2e3e6;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 15px rgba(99, 70, 74, .04);
+    min-width: 0;
+}
+
+.inv-card-title {
+    font-size: 17px;
+    font-weight: 800;
+    margin: 0 0 17px;
+    color: #63464a;
+}
+
+.inv-form-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 13px;
+    align-items: end;
+}
+
+.inv-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+.inv-field label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #795d62;
+}
+
+.inv-field input,
+.inv-field select {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    border: 1px solid #ead9dd;
+    border-radius: 10px;
+    background: #fffdfd;
+    color: #63464a;
+    padding: 11px 12px;
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+}
+
+.inv-field input:focus,
+.inv-field select:focus {
+    border-color: #d99aaa;
+    box-shadow: 0 0 0 3px rgba(217, 154, 170, .15);
+}
+
+.inv-btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+    border-radius: 10px;
+    padding: 11px 16px;
+    background: #d98fa2;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    transition: .2s;
+    font-family: inherit;
+}
+
+.inv-btn:hover {
+    background: #c8798e;
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+.inv-btn-secondary {
+    background: #f8e8ec;
+    color: #9b6472;
+}
+
+.inv-btn-secondary:hover {
+    background: #f1d5dd;
+    color: #86515f;
+}
+
+.inv-btn-danger {
+    background: #fff0f0;
+    color: #c65c68;
+}
+
+.inv-btn-danger:hover {
+    background: #f9dede;
+    color: #a83f4d;
+}
+
+.inv-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.inv-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 680px;
+}
+
+.inv-table th {
+    padding: 12px 13px;
+    background: #fff5f7;
+    color: #98717a;
+    font-size: 12px;
+    font-weight: 800;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.inv-table td {
+    padding: 13px;
+    border-bottom: 1px solid #f4e9eb;
+    font-size: 13px;
+    vertical-align: middle;
+}
+
+.inv-table tbody tr:hover {
+    background: #fffafb;
+}
+
+.inv-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.inv-name {
+    font-weight: 700;
+    color: #63464a;
+}
+
+.inv-badge {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.inv-badge.good {
+    color: #39845c;
+    background: #e9f7ef;
+}
+
+.inv-badge.low {
+    color: #b77b31;
+    background: #fff3df;
+}
+
+.inv-badge.empty {
+    color: #c44f61;
+    background: #ffebee;
+}
+
+.inv-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.inv-actions .inv-btn {
+    padding: 7px 10px;
+    font-size: 11px;
+}
+
+.inv-edit {
+    margin-top: 10px;
+    padding: 12px;
+    background: #fff7f8;
+    border: 1px solid #f2dfe4;
+    border-radius: 10px;
+}
+
+.inv-edit summary {
+    cursor: pointer;
+    color: #a45f72;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.inv-edit-form {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+    margin-top: 12px;
+}
+
+.inv-edit-form .inv-btn {
+    grid-column: 1 / -1;
+    justify-self: start;
+}
+
+.inv-empty {
+    text-align: center;
+    color: #a68b90;
+    padding: 28px 12px !important;
+}
+
+.inv-history-type {
+    font-weight: 800;
+}
+
+.inv-history-type.in {
+    color: #39845c;
+}
+
+.inv-history-type.out {
+    color: #c65c68;
+}
+
+.inv-note {
+    color: #987b80;
+    font-size: 12px;
+}
+
+.inv-section-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+.inv-section-grid .inv-card {
+    margin-bottom: 0;
+}
+
+@media (max-width: 900px) {
+    .inv-form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .inv-section-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .inv-stats {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .inv-stat {
+        padding: 15px;
+    }
+
+    .inv-stat-value {
+        font-size: 23px;
+    }
+
+    .inv-card {
+        padding: 15px;
+    }
+
+    .inv-form-grid,
+    .inv-edit-form {
+        grid-template-columns: 1fr;
+    }
+
+    .inv-header h1 {
+        font-size: 21px;
+    }
+}
+</style>
+
+<div class="inv-page">
+
+    <div class="inv-header">
+        <div>
+            <h1>📦 Quản lý kho nguyên liệu</h1>
+            <p>Theo dõi số lượng tồn kho và lịch sử nhập xuất nguyên liệu</p>
+        </div>
+
+        <div class="inv-date">
+            📅 {{ now.strftime('%d/%m/%Y') if now is defined else 'Kho nguyên liệu' }}
+        </div>
+    </div>
+
+    <div class="inv-stats">
+        <div class="inv-stat">
+            <div class="inv-stat-label">Tổng số nguyên liệu</div>
+            <div class="inv-stat-value">{{ total_ingredients }}</div>
+        </div>
+
+        <div class="inv-stat">
+            <div class="inv-stat-label">Nguyên liệu sắp hết</div>
+            <div class="inv-stat-value warning">{{ low_stock_count }}</div>
+        </div>
+
+        <div class="inv-stat">
+            <div class="inv-stat-label">Nguyên liệu đã hết</div>
+            <div class="inv-stat-value danger">{{ out_of_stock_count }}</div>
+        </div>
+    </div>
+
+    <div class="inv-section-grid">
+
+        <section class="inv-card">
+            <h2 class="inv-card-title">➕ Thêm nguyên liệu</h2>
+
+            <form method="POST" action="{{ url_for('inventory.add_ingredient') }}">
+                <div class="inv-form-grid">
+                    <div class="inv-field">
+                        <label for="inv-name">Tên nguyên liệu</label>
+                        <input id="inv-name" type="text" name="name"
+                               placeholder="Ví dụ: Trà xanh" required>
+                    </div>
+
+                    <div class="inv-field">
+                        <label for="inv-unit">Đơn vị tính</label>
+                        <input id="inv-unit" type="text" name="unit"
+                               placeholder="kg, lít, gói..." required>
+                    </div>
+
+                    <div class="inv-field">
+                        <label for="inv-quantity">Số lượng ban đầu</label>
+                        <input id="inv-quantity" type="number" name="quantity"
+                               min="0" step="0.01" value="0" required>
+                    </div>
+
+                    <div class="inv-field">
+                        <label for="inv-minimum">Mức tồn kho tối thiểu</label>
+                        <input id="inv-minimum" type="number" name="min_quantity"
+                               min="0" step="0.01" value="0" required>
+                    </div>
+
+                    <button class="inv-btn" type="submit">Thêm nguyên liệu</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="inv-card">
+            <h2 class="inv-card-title">🔄 Nhập / xuất kho</h2>
+
+            {% if ingredients %}
+            <form method="POST" action="{{ url_for('inventory.movement') }}">
+                <div class="inv-form-grid">
+                    <div class="inv-field">
+                        <label for="inv-ingredient">Chọn nguyên liệu</label>
+                        <select id="inv-ingredient" name="ingredient_id" required>
+                            {% for item in ingredients %}
+                            <option value="{{ item.id }}">
+                                {{ item.name }} (còn {{ item.quantity }} {{ item.unit }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="inv-field">
+                        <label for="inv-type">Loại giao dịch</label>
+                        <select id="inv-type" name="movement_type" required>
+                            <option value="IN">Nhập kho</option>
+                            <option value="OUT">Xuất kho</option>
+                        </select>
+                    </div>
+
+                    <div class="inv-field">
+                        <label for="inv-movement-quantity">Số lượng</label>
+                        <input id="inv-movement-quantity" type="number"
+                               name="quantity" min="0.01" step="0.01"
+                               placeholder="Nhập số lượng" required>
+                    </div>
+
+                    <div class="inv-field">
+                        <label for="inv-note">Ghi chú</label>
+                        <input id="inv-note" type="text" name="note"
+                               placeholder="Lý do nhập hoặc xuất">
+                    </div>
+
+                    <button class="inv-btn" type="submit">Xác nhận giao dịch</button>
+                </div>
+            </form>
+            {% else %}
+            <p class="inv-empty">
+                Chưa có nguyên liệu. Em hãy thêm nguyên liệu trước khi thực hiện nhập hoặc xuất kho.
+            </p>
+            {% endif %}
+        </section>
+
+    </div>
+
+    <section class="inv-card">
+        <h2 class="inv-card-title">🧋 Danh sách nguyên liệu</h2>
+
+        <div class="inv-table-wrap">
+            <table class="inv-table">
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Tên nguyên liệu</th>
+                        <th>Số lượng tồn</th>
+                        <th>Đơn vị</th>
+                        <th>Mức tối thiểu</th>
+                        <th>Tình trạng</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in ingredients %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td class="inv-name">{{ item.name }}</td>
+                        <td><strong>{{ item.quantity }}</strong></td>
+                        <td>{{ item.unit }}</td>
+                        <td>{{ item.min_quantity }}</td>
+                        <td>
+                            {% if item.quantity <= 0 %}
+                                <span class="inv-badge empty">Hết hàng</span>
+                            {% elif item.quantity <= item.min_quantity %}
+                                <span class="inv-badge low">Sắp hết</span>
+                            {% else %}
+                                <span class="inv-badge good">Còn hàng</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="inv-actions">
+                                <form method="POST"
+                                      action="{{ url_for('inventory.delete_ingredient', ingredient_id=item.id) }}"
+                                      onsubmit="return confirm('Em có chắc chắn muốn xóa nguyên liệu này không?')">
+                                    <button class="inv-btn inv-btn-danger" type="submit">
+                                        Xóa
+                                    </button>
+                                </form>
+                            </div>
+
+                            <details class="inv-edit">
+                                <summary>Chỉnh sửa thông tin</summary>
+
+                                <form class="inv-edit-form" method="POST"
+                                      action="{{ url_for('inventory.edit_ingredient', ingredient_id=item.id) }}">
+                                    <div class="inv-field">
+                                        <label>Tên nguyên liệu</label>
+                                        <input type="text" name="name"
+                                               value="{{ item.name }}" required>
+                                    </div>
+
+                                    <div class="inv-field">
+                                        <label>Đơn vị tính</label>
+                                        <input type="text" name="unit"
+                                               value="{{ item.unit }}" required>
+                                    </div>
+
+                                    <div class="inv-field">
+                                        <label>Mức tồn tối thiểu</label>
+                                        <input type="number" name="min_quantity"
+                                               min="0" step="0.01"
+                                               value="{{ item.min_quantity }}" required>
+                                    </div>
+
+                                    <button class="inv-btn inv-btn-secondary" type="submit">
+                                        Lưu thay đổi
+                                    </button>
+                                </form>
+                            </details>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="inv-empty">
+                            Chưa có nguyên liệu nào trong kho
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="inv-card">
+        <h2 class="inv-card-title">📋 Lịch sử nhập xuất kho</h2>
+
+        <div class="inv-table-wrap">
+            <table class="inv-table">
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Thời gian</th>
+                        <th>Nguyên liệu</th>
+                        <th>Loại giao dịch</th>
+                        <th>Số lượng</th>
+                        <th>Ghi chú</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for movement in movements %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>
+                            {{ movement.created_at.strftime('%d/%m/%Y %H:%M') }}
+                        </td>
+                        <td class="inv-name">
+                            {{ movement.ingredient.name if movement.ingredient else 'Nguyên liệu không tồn tại' }}
+                        </td>
+                        <td>
+                            {% if movement.movement_type == 'IN' %}
+                                <span class="inv-history-type in">↑ Nhập kho</span>
+                            {% else %}
+                                <span class="inv-history-type out">↓ Xuất kho</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ movement.quantity }}</strong>
+                            {{ movement.ingredient.unit if movement.ingredient else '' }}
+                        </td>
+                        <td class="inv-note">{{ movement.note or 'Không có ghi chú' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="inv-empty">
+                            Chưa có lịch sử nhập xuất kho
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div>
+
+{% endblock %}
