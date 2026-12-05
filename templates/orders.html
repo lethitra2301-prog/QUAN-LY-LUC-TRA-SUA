@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Quản lý đơn hàng{% endblock %}
+
+{% block content %}
+<div class="topline">
+    <div>
+        <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
+        <h1>Quản lý đơn hàng</h1>
+        <p class="muted">Theo dõi và quản lý các đơn hàng của quán.</p>
+    </div>
+    <a href="{{ url_for('orders.add') }}" class="btn">+ Tạo đơn hàng</a>
+</div>
+
+<div class="panel">
+    <h3>Danh sách đơn hàng</h3>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Khách hàng</th>
+                    <th>Nhân viên</th>
+                    <th>Ngày tạo</th>
+                    <th>Tổng tiền</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td>#{{ order.id }}</td>
+                    <td>{{ order.customer.name if order.customer else "Khách lẻ" }}</td>
+                    <td>{{ order.employee.name if order.employee else "Chưa xác định" }}</td>
+                    <td>{{ order.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                    <td><strong>{{ "{:,.0f}".format(order.total) }} đ</strong></td>
+                    <td>{{ order.status }}</td>
+                    <td>
+                        <a href="{{ url_for('orders.detail', order_id=order.id) }}">Chi tiết</a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" style="text-align:center; padding:30px;">
+                        Chưa có đơn hàng nào.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
