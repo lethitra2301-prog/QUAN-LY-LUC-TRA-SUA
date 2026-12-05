@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Tổng quan{% endblock %}
+{% block content %}
+<div class="topline"><div><p class="eyebrow">DASHBOARD</p><h1>Tổng quan cửa hàng</h1><p class="muted">Chào mừng bạn đến với hệ thống Quán Lục Trà Sữa</p></div><span class="pill">● Đang hoạt động</span></div>
+<div class="stats">
+  <div class="stat"><span>Sản phẩm</span><strong>{{ product_count }}</strong><small>Danh mục đang quản lý</small></div>
+  <div class="stat"><span>Khách hàng</span><strong>{{ customer_count }}</strong><small>Hồ sơ khách hàng</small></div>
+  <div class="stat"><span>Nhân viên</span><strong>{{ employee_count }}</strong><small>Nhân sự cửa hàng</small></div>
+  <div class="stat"><span>Nguyên liệu</span><strong>{{ ingredient_count }}</strong><small>Loại nguyên liệu</small></div>
+</div>
+<div class="welcome panel"><div><p class="eyebrow">QUÁN LỤC TRÀ SỮA</p><h2>Trao vị trà, gửi yêu thương ♡</h2><p class="muted">Quản lý sản phẩm, khách hàng, đơn hàng và kho nguyên liệu tại một nơi.</p></div><div class="big-cup">🧋</div></div>
+{% endblock %}
