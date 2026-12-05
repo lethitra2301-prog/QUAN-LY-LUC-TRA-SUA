@@ -1,0 +1,30 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Đăng nhập | Quán Lục Trà Sữa{% endblock %}
+
+{% block content %}
+<section class="login-card">
+    <div class="cup">🧋</div>
+    <p class="eyebrow">WELCOME BACK</p>
+    <h1>Quán Lục Trà Sữa</h1>
+    <p class="muted">Đăng nhập để quản lý cửa hàng</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('auth.login') }}">
+        <label for="username">Tên đăng nhập</label>
+        <input id="username" name="username" required autofocus>
+
+        <label for="password">Mật khẩu</label>
+        <input id="password" type="password" name="password" required>
+
+        <button type="submit" class="btn full">Đăng nhập</button>
+    </form>
+
+    <small>Tài khoản mặc định: admin / Admin@123</small>
+</section>
+{% endblock %}
