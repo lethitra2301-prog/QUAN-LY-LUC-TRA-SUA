@@ -1,0 +1,139 @@
+
+{% extends "base.html" %}
+
+{% block title %}Quản lý nhân viên{% endblock %}
+
+{% block content %}
+
+<div class="topline">
+    <div>
+        <p class="eyebrow">QUẢN LÝ NHÂN VIÊN</p>
+        <h1>Danh sách nhân viên</h1>
+        <p class="muted">Quản lý thông tin và hoạt động nhân viên của quán.</p>
+    </div>
+
+    <a href="{{ url_for('employees.form') }}" class="btn">
+        + Thêm nhân viên
+    </a>
+</div>
+
+<div class="panel">
+    <form method="GET" action="{{ url_for('employees.index') }}" class="search">
+        <input
+            type="text"
+            name="q"
+            placeholder="Tìm tên, số điện thoại hoặc chức vụ..."
+            value="{{ request.args.get('q', '') }}"
+        >
+        <button type="submit" class="btn">Tìm kiếm</button>
+        <a href="{{ url_for('employees.index') }}" class="btn secondary">Làm mới</a>
+    </form>
+</div>
+
+{% if employee is not none %}
+<div class="panel">
+    <h2>
+        {% if employee.id %}
+            Chỉnh sửa nhân viên
+        {% else %}
+            Thêm nhân viên mới
+        {% endif %}
+    </h2>
+
+    <form method="POST" class="form-grid">
+        <label>
+            Họ và tên *
+            <input type="text" name="name"
+                   value="{{ employee.name or '' }}" required>
+        </label>
+
+        <label>
+            Số điện thoại
+            <input type="text" name="phone"
+                   value="{{ employee.phone or '' }}">
+        </label>
+
+        <label>
+            Chức vụ
+            <input type="text" name="position"
+                   value="{{ employee.position or 'Nhân viên' }}">
+        </label>
+
+        <label>
+            Lương (VNĐ)
+            <input type="number" name="salary" min="0"
+                   value="{{ employee.salary or 0 }}" required>
+        </label>
+
+        <label class="check">
+            <input type="checkbox" name="active"
+                   {% if employee.active %}checked{% endif %}>
+            Đang làm việc
+        </label>
+
+        <div class="full-width">
+            <button type="submit" class="btn">Lưu thông tin</button>
+            <a href="{{ url_for('employees.index') }}" class="btn secondary">Hủy</a>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<div class="panel">
+    <h2>Danh sách nhân viên</h2>
+
+    <p class="muted">
+        Tổng số nhân viên: <strong>{{ employees|length }}</strong>
+    </p>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Mã NV</th>
+                    <th>Họ và tên</th>
+                    <th>Số điện thoại</th>
+                    <th>Chức vụ</th>
+                    <th>Lương</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in employees %}
+                <tr>
+                    <td>{{ item.id }}</td>
+                    <td><strong>{{ item.name }}</strong></td>
+                    <td>{{ item.phone or 'Chưa có' }}</td>
+                    <td>{{ item.position or 'Nhân viên' }}</td>
+                    <td>{{ "{:,.0f}".format(item.salary or 0) }} VNĐ</td>
+                    <td>
+                        {% if item.active %}
+                            <span class="pill">Đang làm việc</span>
+                        {% else %}
+                            <span class="low">Đã nghỉ</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('employees.form', item_id=item.id) }}">Sửa</a>
+
+                        <form method="POST"
+                              action="{{ url_for('employees.delete', item_id=item.id) }}"
+                              class="inline"
+                              onsubmit="return confirm('Bạn có chắc muốn xóa nhân viên này?');">
+                            <button type="submit" class="link danger-text">Xóa</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7">Chưa có nhân viên nào.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
