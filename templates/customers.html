@@ -1,0 +1,128 @@
+
+{% extends "base.html" %}
+
+{% block title %}Quản lý khách hàng{% endblock %}
+
+{% block content %}
+
+<div class="topline">
+    <div>
+        <p class="eyebrow">QUẢN LÝ KHÁCH HÀNG</p>
+        <h1>Danh sách khách hàng</h1>
+        <p class="muted">Quản lý thông tin và liên hệ khách hàng của quán.</p>
+    </div>
+
+    <a href="{{ url_for('customers.form') }}" class="btn">
+        + Thêm khách hàng
+    </a>
+</div>
+
+<div class="panel">
+    <form method="GET" action="{{ url_for('customers.index') }}" class="search">
+        <input
+            type="text"
+            name="q"
+            placeholder="Tìm tên hoặc số điện thoại..."
+            value="{{ request.args.get('q', '') }}"
+        >
+        <button type="submit" class="btn">Tìm kiếm</button>
+        <a href="{{ url_for('customers.index') }}" class="btn secondary">Làm mới</a>
+    </form>
+</div>
+
+{% if customer is not none %}
+<div class="panel">
+    <h2>
+        {% if customer.id %}
+            Chỉnh sửa khách hàng
+        {% else %}
+            Thêm khách hàng mới
+        {% endif %}
+    </h2>
+
+    <form method="POST" class="form-grid">
+        <label>
+            Họ và tên *
+            <input type="text" name="name"
+                   value="{{ customer.name or '' }}" required>
+        </label>
+
+        <label>
+            Số điện thoại
+            <input type="text" name="phone"
+                   value="{{ customer.phone or '' }}">
+        </label>
+
+        <label>
+            Email
+            <input type="email" name="email"
+                   value="{{ customer.email or '' }}">
+        </label>
+
+        <label>
+            Địa chỉ
+            <input type="text" name="address"
+                   value="{{ customer.address or '' }}">
+        </label>
+
+        <div class="full-width">
+            <button type="submit" class="btn">Lưu thông tin</button>
+            <a href="{{ url_for('customers.index') }}" class="btn secondary">Hủy</a>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<div class="panel">
+    <div class="topline">
+        <div>
+            <h2>Danh sách khách hàng</h2>
+            <p class="muted">
+                Tổng số khách hàng: <strong>{{ customers|length }}</strong>
+            </p>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Mã KH</th>
+                    <th>Họ và tên</th>
+                    <th>Số điện thoại</th>
+                    <th>Email</th>
+                    <th>Địa chỉ</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in customers %}
+                <tr>
+                    <td>{{ item.id }}</td>
+                    <td><strong>{{ item.name }}</strong></td>
+                    <td>{{ item.phone or 'Chưa có' }}</td>
+                    <td>{{ item.email or 'Chưa có' }}</td>
+                    <td>{{ item.address or 'Chưa có' }}</td>
+                    <td>
+                        <a href="{{ url_for('customers.form', item_id=item.id) }}">Sửa</a>
+
+                        <form method="POST"
+                              action="{{ url_for('customers.delete', item_id=item.id) }}"
+                              class="inline"
+                              onsubmit="return confirm('Bạn có chắc muốn xóa khách hàng này?');">
+                            <button type="submit" class="link danger-text">Xóa</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6">Chưa có khách hàng nào.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
