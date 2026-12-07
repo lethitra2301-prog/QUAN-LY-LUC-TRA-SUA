@@ -1,18 +1,26 @@
 
 import pytest
-from app import create_app
+from flask import Flask
 from extensions import db
 from models import User
+from auth import auth_bp
+from products import products_bp
 
 
 @pytest.fixture
 def app():
-    app = create_app({
-        "TESTING": True,
-        "SECRET_KEY": "test",
-        "SQLALCHEMY_DATABASE_URI": "sqlite://",
-        "SQLALCHEMY_TRACK_MODIFICATIONS": False,
-    })
+    app = Flask(__name__)
+    app.config.update(
+        TESTING=True,
+        SECRET_KEY="test",
+        SQLALCHEMY_DATABASE_URI="sqlite://",
+        SQLALCHEMY_TRACK_MODIFICATIONS=False,
+    )
+
+    db.init_app(app)
+
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(products_bp)
 
     with app.app_context():
         db.create_all()
