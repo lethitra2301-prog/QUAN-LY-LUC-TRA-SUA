@@ -138,6 +138,6 @@ Các file đã thực hiện:
 
 Các thay đổi chức năng đã được tích hợp vào dự án thông qua Pull Request #5. Các commit trên nhánh minh chứng được sử dụng để thể hiện quá trình thực hiện từng phần công việc.
 
----
-
+  --- 
+  
 **Kết quả mong đợi:** Hoàn thiện hệ thống quản lý quán Lục Trà Sữa với các chức năng nghiệp vụ cơ bản, hỗ trợ quản lý hoạt động kinh doanh và thực hành quy trình phát triển phần mềm theo Scrum-Agile.
