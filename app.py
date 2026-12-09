@@ -36,14 +36,10 @@ def create_app(test_config=None):
             employee_count=Employee.query.count(),
             ingredient_count=Ingredient.query.count()
         )
-
     @app.context_processor
     def inject_user():
         return {"current_user_name": session.get("full_name"), "current_role": session.get("role")}
-
     return app
-
 app = create_app()
-
 if __name__ == "__main__":
     app.run(debug=True)
