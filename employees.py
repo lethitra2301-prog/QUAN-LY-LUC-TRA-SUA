@@ -1,4 +1,6 @@
 
+import re
+
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from extensions import db
 from models import Employee, Order
@@ -33,7 +35,7 @@ def index():
     )
 
 
-# Thêm nhân viên và sửa thông tin nhân viên
+# Thêm và sửa thông tin nhân viên
 @employees_bp.route("/add", methods=["GET", "POST"])
 @employees_bp.route("/<int:item_id>/edit", methods=["GET", "POST"])
 @login_required
@@ -55,21 +57,53 @@ def form(item_id=None):
         if not name:
             flash("Vui lòng nhập tên nhân viên!", "error")
 
+        elif phone and not re.fullmatch(r"0\d{9,10}", phone):
+            flash(
+                "Số điện thoại phải có 10 hoặc 11 chữ số và bắt đầu bằng số 0!",
+                "error"
+            )
+
         elif salary < 0:
             flash("Lương phải là số nguyên không âm!", "error")
 
         else:
-            employee.name = name
-            employee.phone = phone or None
-            employee.position = position or "Nhân viên"
-            employee.salary = salary
-            employee.active = active
+            # Kiểm tra số điện thoại đã được nhân viên khác sử dụng chưa
+            if phone:
+                duplicate_query = Employee.query.filter(
+                    Employee.phone == phone
+                )
 
-            db.session.add(employee)
-            db.session.commit()
+                # Khi sửa, loại trừ chính nhân viên đang được chỉnh sửa
+                if employee.id is not None:
+                    duplicate_query = duplicate_query.filter(
+                        Employee.id != employee.id
+                    )
 
-            flash("Lưu thông tin nhân viên thành công!", "success")
-            return redirect(url_for("employees.index"))
+                existing = duplicate_query.first()
+            else:
+                existing = None
+
+            if existing:
+                flash(
+                    "Số điện thoại này đã được sử dụng bởi nhân viên khác!",
+                    "error"
+                )
+
+            else:
+                employee.name = name
+                employee.phone = phone or None
+                employee.position = position or "Nhân viên"
+                employee.salary = salary
+                employee.active = active
+
+                db.session.add(employee)
+                db.session.commit()
+
+                flash(
+                    "Lưu thông tin nhân viên thành công!",
+                    "success"
+                )
+                return redirect(url_for("employees.index"))
 
     employees = Employee.query.order_by(Employee.id.desc()).all()
 
@@ -97,6 +131,10 @@ def delete(item_id):
     else:
         db.session.delete(employee)
         db.session.commit()
-        flash("Đã xóa nhân viên thành công!", "success")
+
+        flash(
+            "Đã xóa nhân viên thành công!",
+            "success"
+        )
 
     return redirect(url_for("employees.index"))
