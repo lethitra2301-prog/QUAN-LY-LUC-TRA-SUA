@@ -1,4 +1,6 @@
 
+import re
+
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from extensions import db
 from models import Customer, Order
@@ -45,8 +47,16 @@ def form(item_id=None):
         email = request.form.get("email", "").strip()
         address = request.form.get("address", "").strip()
 
+        # Kiểm tra tên khách hàng
         if not name:
             flash("Vui lòng nhập tên khách hàng!", "error")
+
+        # Kiểm tra định dạng email
+        elif email and not re.fullmatch(
+            r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
+            email
+        ):
+            flash("Email không đúng định dạng!", "error")
 
         else:
             # Kiểm tra số điện thoại đã tồn tại chưa
@@ -59,7 +69,10 @@ def form(item_id=None):
                 ).first()
 
             if existing:
-                flash("Số điện thoại này đã được sử dụng!", "error")
+                flash(
+                    "Số điện thoại này đã được sử dụng!",
+                    "error"
+                )
 
             else:
                 customer.name = name
@@ -70,7 +83,11 @@ def form(item_id=None):
                 db.session.add(customer)
                 db.session.commit()
 
-                flash("Lưu thông tin khách hàng thành công!", "success")
+                flash(
+                    "Lưu thông tin khách hàng thành công!",
+                    "success"
+                )
+
                 return redirect(url_for("customers.index"))
 
     customers = Customer.query.order_by(Customer.id.desc()).all()
@@ -99,6 +116,10 @@ def delete(item_id):
     else:
         db.session.delete(customer)
         db.session.commit()
-        flash("Đã xóa khách hàng thành công!", "success")
+
+        flash(
+            "Đã xóa khách hàng thành công!",
+            "success"
+        )
 
     return redirect(url_for("customers.index"))
