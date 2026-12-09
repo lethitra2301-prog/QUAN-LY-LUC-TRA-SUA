@@ -1,0 +1,102 @@
+
+from flask import Blueprint, render_template, request, redirect, url_for, flash
+from extensions import db
+from models import Employee, Order
+from utils import login_required
+
+employees_bp = Blueprint("employees", __name__, url_prefix="/employees")
+
+
+# Hiển thị và tìm kiếm nhân viên
+@employees_bp.route("/")
+@login_required
+def index():
+    q = request.args.get("q", "").strip()
+
+    query = Employee.query
+
+    if q:
+        query = query.filter(
+            db.or_(
+                Employee.name.contains(q),
+                Employee.phone.contains(q),
+                Employee.position.contains(q)
+            )
+        )
+
+    employees = query.order_by(Employee.id.desc()).all()
+
+    return render_template(
+        "employees.html",
+        employees=employees,
+        employee=None
+    )
+
+
+# Thêm nhân viên và sửa thông tin nhân viên
+@employees_bp.route("/add", methods=["GET", "POST"])
+@employees_bp.route("/<int:item_id>/edit", methods=["GET", "POST"])
+@login_required
+def form(item_id=None):
+    employee = Employee.query.get_or_404(item_id) if item_id else Employee()
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        phone = request.form.get("phone", "").strip()
+        position = request.form.get("position", "").strip()
+
+        try:
+            salary = int(request.form.get("salary", "0"))
+        except ValueError:
+            salary = -1
+
+        active = request.form.get("active") == "on"
+
+        if not name:
+            flash("Vui lòng nhập tên nhân viên!", "error")
+
+        elif salary < 0:
+            flash("Lương phải là số nguyên không âm!", "error")
+
+        else:
+            employee.name = name
+            employee.phone = phone or None
+            employee.position = position or "Nhân viên"
+            employee.salary = salary
+            employee.active = active
+
+            db.session.add(employee)
+            db.session.commit()
+
+            flash("Lưu thông tin nhân viên thành công!", "success")
+            return redirect(url_for("employees.index"))
+
+    employees = Employee.query.order_by(Employee.id.desc()).all()
+
+    return render_template(
+        "employees.html",
+        employees=employees,
+        employee=employee
+    )
+
+
+# Xóa nhân viên
+@employees_bp.route("/<int:item_id>/delete", methods=["POST"])
+@login_required
+def delete(item_id):
+    employee = Employee.query.get_or_404(item_id)
+
+    # Không xóa nhân viên đã lập đơn hàng
+    order = Order.query.filter_by(employee_id=employee.id).first()
+
+    if order:
+        flash(
+            "Không thể xóa nhân viên đã có đơn hàng!",
+            "error"
+        )
+    else:
+        db.session.delete(employee)
+        db.session.commit()
+        flash("Đã xóa nhân viên thành công!", "success")
+
+    return redirect(url_for("employees.index"))
