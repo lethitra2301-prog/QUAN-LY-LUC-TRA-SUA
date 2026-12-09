@@ -1,7 +1,12 @@
+
+from datetime import datetime, timedelta
+
 from flask import Flask, redirect, url_for, session, render_template
+from sqlalchemy import func
+
 from config import Config
 from extensions import db
-from models import User, Product, Customer, Employee, Ingredient
+from models import User, Product, Customer, Employee, Ingredient, Order
 from auth import auth_bp
 from products import products_bp
 from customers import customers_bp
@@ -10,11 +15,14 @@ from orders import orders_bp
 from inventory import inventory_bp
 from reports import reports_bp
 
+
 def create_app(test_config=None):
     app = Flask(__name__)
     app.config.from_object(Config)
+
     if test_config:
         app.config.update(test_config)
+
     db.init_app(app)
 
     app.register_blueprint(auth_bp)
@@ -29,17 +37,109 @@ def create_app(test_config=None):
     def index():
         if not session.get("user_id"):
             return redirect(url_for("auth.login"))
+
+        now = datetime.utcnow()
+        today_start = datetime(now.year, now.month, now.day)
+        tomorrow_start = today_start + timedelta(days=1)
+        week_start = today_start - timedelta(days=6)
+
+        completed_orders = Order.query.filter_by(status="Hoàn thành")
+
+        total_revenue = (
+            completed_orders.with_entities(
+                func.coalesce(func.sum(Order.total), 0)
+            ).scalar() or 0
+        )
+
+        today_revenue = (
+            completed_orders.filter(
+                Order.created_at >= today_start,
+                Order.created_at < tomorrow_start
+            ).with_entities(
+                func.coalesce(func.sum(Order.total), 0)
+            ).scalar() or 0
+        )
+
+        total_orders = Order.query.count()
+        completed_order_count = completed_orders.count()
+
+        recent_orders = (
+            Order.query
+            .order_by(Order.created_at.desc())
+            .limit(5)
+            .all()
+        )
+
+        low_stock_ingredients = (
+            Ingredient.query
+            .filter(Ingredient.quantity <= Ingredient.min_quantity)
+            .order_by(Ingredient.quantity.asc())
+            .limit(5)
+            .all()
+        )
+
+        week_orders = completed_orders.filter(
+            Order.created_at >= week_start,
+            Order.created_at < tomorrow_start
+        ).all()
+
+        revenue_by_day = {}
+
+        for order in week_orders:
+            day = order.created_at.date()
+            revenue_by_day[day] = (
+                revenue_by_day.get(day, 0) + order.total
+            )
+
+        daily_sales = []
+
+        for offset in range(7):
+            day = (week_start + timedelta(days=offset)).date()
+            revenue = revenue_by_day.get(day, 0)
+
+            daily_sales.append({
+                "label": day.strftime("%d/%m"),
+                "revenue": revenue
+            })
+
+        max_revenue = max(
+            (item["revenue"] for item in daily_sales),
+            default=0
+        )
+
+        for item in daily_sales:
+            item["percentage"] = (
+                item["revenue"] / max_revenue * 100
+                if max_revenue else 0
+            )
+
         return render_template(
             "dashboard.html",
             product_count=Product.query.count(),
             customer_count=Customer.query.count(),
             employee_count=Employee.query.count(),
-            ingredient_count=Ingredient.query.count()
+            ingredient_count=Ingredient.query.count(),
+            total_orders=total_orders,
+            completed_order_count=completed_order_count,
+            total_revenue=total_revenue,
+            today_revenue=today_revenue,
+            recent_orders=recent_orders,
+            low_stock_ingredients=low_stock_ingredients,
+            daily_sales=daily_sales
         )
+
     @app.context_processor
     def inject_user():
-        return {"current_user_name": session.get("full_name"), "current_role": session.get("role")}
+        return {
+            "current_user_name": session.get("full_name"),
+            "current_role": session.get("role")
+        }
+
     return app
+
+
 app = create_app()
+
+
 if __name__ == "__main__":
     app.run(debug=True)

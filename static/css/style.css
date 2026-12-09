@@ -38,3 +38,153 @@ nav a.active {
 .alert {
     line-height: 1.6;
 }
+
+/* Dashboard enhancements */
+.dashboard-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dashboard-panels {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 18px;
+    margin-bottom: 18px;
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.section-heading h3 {
+    margin: 0;
+}
+
+.section-heading a {
+    color: #a34f68;
+    text-decoration: none;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.revenue-today {
+    color: #a34f68;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.sales-chart {
+    height: 210px;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 10px;
+    align-items: end;
+    padding-top: 15px;
+}
+
+.sales-day {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+}
+
+.sales-value {
+    font-size: 10px;
+    color: var(--muted);
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.sales-bar-area {
+    height: 135px;
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: #fff5f6;
+    border-radius: 8px 8px 4px 4px;
+    overflow: hidden;
+}
+
+.sales-bar {
+    width: 65%;
+    min-height: 3px;
+    background: linear-gradient(180deg, #e9a9b8, #bd7187);
+    border-radius: 7px 7px 0 0;
+}
+
+.sales-day small {
+    font-size: 11px;
+}
+
+.dashboard-list {
+    display: grid;
+    gap: 12px;
+}
+
+.dashboard-list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    background: #fff8f8;
+    border-radius: 10px;
+}
+
+.dashboard-list-item strong,
+.dashboard-list-item small {
+    display: block;
+}
+
+.dashboard-list-item small {
+    margin-top: 5px;
+}
+
+.empty-state {
+    padding: 22px 10px;
+    color: var(--muted);
+    text-align: center;
+}
+
+.recent-panel {
+    margin-bottom: 18px;
+}
+
+@media (max-width: 1100px) {
+    .dashboard-panels {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 900px) {
+    .dashboard-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 500px) {
+    .dashboard-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .sales-chart {
+        gap: 5px;
+    }
+
+    .sales-value {
+        font-size: 8px;
+    }
+}
