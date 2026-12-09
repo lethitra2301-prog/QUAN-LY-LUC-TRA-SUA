@@ -1,5 +1,4 @@
-
-from datetime import datetime
+import math
 
 from flask import (
     Blueprint, render_template, request,
@@ -10,6 +9,7 @@ from extensions import db
 from models import Ingredient, StockMovement
 from utils import login_required
 
+
 inventory_bp = Blueprint(
     "inventory",
     __name__,
@@ -18,14 +18,39 @@ inventory_bp = Blueprint(
 
 
 def get_positive_number(value):
-    """Chuyển dữ liệu thành số thực dương."""
+    """Chuyển dữ liệu thành số thực dương hợp lệ."""
     try:
         number = float(value)
-        if number <= 0:
+        if not math.isfinite(number) or number <= 0:
             return None
         return number
     except (ValueError, TypeError):
         return None
+
+
+def get_non_negative_number(value):
+    """Chuyển dữ liệu thành số thực không âm hợp lệ."""
+    try:
+        number = float(value)
+        if not math.isfinite(number) or number < 0:
+            return None
+        return number
+    except (ValueError, TypeError):
+        return None
+
+
+def validate_ingredient(name, unit):
+    """Kiểm tra tên và đơn vị nguyên liệu."""
+    if not name or not unit:
+        return "Vui lòng nhập đầy đủ tên và đơn vị nguyên liệu."
+
+    if len(name) > 120:
+        return "Tên nguyên liệu không được vượt quá 120 ký tự."
+
+    if len(unit) > 30:
+        return "Đơn vị tính không được vượt quá 30 ký tự."
+
+    return None
 
 
 @inventory_bp.route("/")
@@ -40,10 +65,12 @@ def index():
     ).limit(50).all()
 
     total_ingredients = len(ingredients)
+
     low_stock_count = sum(
         1 for item in ingredients
         if item.quantity <= item.min_quantity
     )
+
     out_of_stock_count = sum(
         1 for item in ingredients
         if item.quantity <= 0
@@ -64,22 +91,26 @@ def index():
 def add_ingredient():
     name = request.form.get("name", "").strip()
     unit = request.form.get("unit", "").strip()
-    quantity_text = request.form.get("quantity", "0")
-    minimum_text = request.form.get("min_quantity", "0")
 
-    try:
-        quantity = float(quantity_text)
-        minimum = float(minimum_text)
-    except (ValueError, TypeError):
-        flash("Số lượng nguyên liệu không hợp lệ.", "danger")
+    error = validate_ingredient(name, unit)
+
+    if error:
+        flash(error, "danger")
         return redirect(url_for("inventory.index"))
 
-    if not name or not unit:
-        flash("Vui lòng nhập đầy đủ tên và đơn vị nguyên liệu.", "danger")
-        return redirect(url_for("inventory.index"))
+    quantity = get_non_negative_number(
+        request.form.get("quantity", "0")
+    )
 
-    if quantity < 0 or minimum < 0:
-        flash("Số lượng không được nhỏ hơn 0.", "danger")
+    minimum = get_non_negative_number(
+        request.form.get("min_quantity", "0")
+    )
+
+    if quantity is None or minimum is None:
+        flash(
+            "Số lượng và mức tồn tối thiểu phải là số hợp lệ, không âm.",
+            "danger"
+        )
         return redirect(url_for("inventory.index"))
 
     ingredient = Ingredient(
@@ -107,12 +138,18 @@ def add_ingredient():
 
     except Exception:
         db.session.rollback()
-        flash("Không thể thêm nguyên liệu. Vui lòng thử lại.", "danger")
+        flash(
+            "Không thể thêm nguyên liệu. Vui lòng thử lại.",
+            "danger"
+        )
 
     return redirect(url_for("inventory.index"))
 
 
-@inventory_bp.route("/ingredient/<int:ingredient_id>/edit", methods=["POST"])
+@inventory_bp.route(
+    "/ingredient/<int:ingredient_id>/edit",
+    methods=["POST"]
+)
 @login_required
 def edit_ingredient(ingredient_id):
     ingredient = Ingredient.query.get_or_404(ingredient_id)
@@ -120,13 +157,21 @@ def edit_ingredient(ingredient_id):
     name = request.form.get("name", "").strip()
     unit = request.form.get("unit", "").strip()
 
-    try:
-        minimum = float(request.form.get("min_quantity", "0"))
-    except (ValueError, TypeError):
-        minimum = -1
+    error = validate_ingredient(name, unit)
 
-    if not name or not unit or minimum < 0:
-        flash("Thông tin nguyên liệu không hợp lệ.", "danger")
+    if error:
+        flash(error, "danger")
+        return redirect(url_for("inventory.index"))
+
+    minimum = get_non_negative_number(
+        request.form.get("min_quantity", "0")
+    )
+
+    if minimum is None:
+        flash(
+            "Mức tồn tối thiểu phải là số hợp lệ và không âm.",
+            "danger"
+        )
         return redirect(url_for("inventory.index"))
 
     ingredient.name = name
@@ -136,6 +181,7 @@ def edit_ingredient(ingredient_id):
     try:
         db.session.commit()
         flash("Cập nhật nguyên liệu thành công.", "success")
+
     except Exception:
         db.session.rollback()
         flash("Không thể cập nhật nguyên liệu.", "danger")
@@ -143,7 +189,10 @@ def edit_ingredient(ingredient_id):
     return redirect(url_for("inventory.index"))
 
 
-@inventory_bp.route("/ingredient/<int:ingredient_id>/delete", methods=["POST"])
+@inventory_bp.route(
+    "/ingredient/<int:ingredient_id>/delete",
+    methods=["POST"]
+)
 @login_required
 def delete_ingredient(ingredient_id):
     ingredient = Ingredient.query.get_or_404(ingredient_id)
@@ -163,6 +212,7 @@ def delete_ingredient(ingredient_id):
         db.session.delete(ingredient)
         db.session.commit()
         flash("Đã xóa nguyên liệu.", "success")
+
     except Exception:
         db.session.rollback()
         flash("Không thể xóa nguyên liệu.", "danger")
@@ -174,7 +224,9 @@ def delete_ingredient(ingredient_id):
 @login_required
 def movement():
     try:
-        ingredient_id = int(request.form.get("ingredient_id", ""))
+        ingredient_id = int(
+            request.form.get("ingredient_id", "")
+        )
     except (ValueError, TypeError):
         flash("Vui lòng chọn nguyên liệu hợp lệ.", "danger")
         return redirect(url_for("inventory.index"))
@@ -189,17 +241,23 @@ def movement():
     note = request.form.get("note", "").strip()
 
     if quantity is None:
-        flash("Số lượng giao dịch phải lớn hơn 0.", "danger")
+        flash(
+            "Số lượng giao dịch phải là số hợp lệ lớn hơn 0.",
+            "danger"
+        )
 
     elif movement_type not in ("IN", "OUT"):
         flash("Loại giao dịch không hợp lệ.", "danger")
 
     elif movement_type == "OUT" and ingredient.quantity < quantity:
         flash(
-            f"Tồn kho {ingredient.quantity:g} {ingredient.unit}, "
-            "không đủ để xuất số lượng yêu cầu.",
+            f"Tồn kho hiện tại là {ingredient.quantity:g} "
+            f"{ingredient.unit}, không đủ để xuất số lượng yêu cầu.",
             "danger"
         )
+
+    elif len(note) > 255:
+        flash("Ghi chú không được vượt quá 255 ký tự.", "danger")
 
     else:
         try:
@@ -231,6 +289,9 @@ def movement():
 
         except Exception:
             db.session.rollback()
-            flash("Giao dịch thất bại. Vui lòng thử lại.", "danger")
+            flash(
+                "Giao dịch thất bại. Vui lòng thử lại.",
+                "danger"
+            )
 
     return redirect(url_for("inventory.index"))
