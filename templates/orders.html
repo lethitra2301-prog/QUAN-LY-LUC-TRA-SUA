@@ -10,7 +10,16 @@
         <h1>Quản lý đơn hàng</h1>
         <p class="muted">Theo dõi, tìm kiếm và quản lý các đơn hàng của quán.</p>
     </div>
-    <a href="{{ url_for('orders.add') }}" class="btn">+ Tạo đơn hàng</a>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="{{ url_for('orders.export') }}" class="btn">
+            Xuất danh sách CSV
+        </a>
+
+        <a href="{{ url_for('orders.add') }}" class="btn">
+            + Tạo đơn hàng
+        </a>
+    </div>
 </div>
 
 <div class="panel">
@@ -64,12 +73,16 @@
 
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
                 <button type="submit" class="btn">Tìm kiếm</button>
-                <a href="{{ url_for('orders.index') }}"
-                   class="btn"
-                   style="background:#777;">
+
+                <a
+                    href="{{ url_for('orders.index') }}"
+                    class="btn"
+                    style="background:#777;"
+                >
                     Xóa lọc
                 </a>
             </div>
+
         </div>
     </form>
 </div>
