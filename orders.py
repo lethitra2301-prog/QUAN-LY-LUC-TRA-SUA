@@ -239,3 +239,49 @@ def update_status(order_id):
         flash("Cập nhật trạng thái đơn hàng thành công!", "success")
 
     return redirect(url_for("orders.detail", order_id=order.id))
+
+# XUẤT DANH SÁCH ĐƠN HÀNG RA FILE CSV
+@orders_bp.route("/export")
+@login_required
+def export():
+    import csv
+    import io
+    from flask import Response
+
+    orders = Order.query.order_by(Order.created_at.desc()).all()
+
+    output = io.StringIO()
+    output.write("\ufeff")
+
+    writer = csv.writer(output)
+
+    writer.writerow([
+        "Mã đơn hàng",
+        "Khách hàng",
+        "Nhân viên",
+        "Ngày tạo",
+        "Tổng tiền",
+        "Trạng thái"
+    ])
+
+    for order in orders:
+        writer.writerow([
+            order.id,
+            order.customer.name if order.customer else "Khách lẻ",
+            order.employee.name if order.employee else "Chưa xác định",
+            order.created_at.strftime("%d/%m/%Y %H:%M")
+            if order.created_at else "",
+            order.total,
+            order.status
+        ])
+
+    response = Response(
+        output.getvalue(),
+        content_type="text/csv; charset=utf-8"
+    )
+
+    response.headers["Content-Disposition"] = (
+        "attachment; filename=danhsach_donhang.csv"
+    )
+
+    return response
