@@ -1,7 +1,9 @@
 
 from datetime import datetime, timedelta
+import csv
+import io
 
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import Blueprint, render_template, request, redirect, url_for, flash, Response
 from extensions import db
 from models import Order, OrderItem, Product, Customer, Employee
 from utils import login_required
@@ -9,7 +11,7 @@ from utils import login_required
 orders_bp = Blueprint("orders", __name__, url_prefix="/orders")
 
 
-# DANH SÁCH ĐƠN HÀNG - TÌM KIẾM VÀ LỌC
+# DANH SÁCH ĐƠN HÀNG - TÌM KIẾM, LỌC VÀ PHÂN TRANG
 @orders_bp.route("/")
 @login_required
 def index():
@@ -20,6 +22,11 @@ def index():
     from_date = request.args.get("from_date", "").strip()
     to_date = request.args.get("to_date", "").strip()
 
+    try:
+        page = max(1, int(request.args.get("page", 1)))
+    except ValueError:
+        page = 1
+
     allowed_statuses = [
         "Chờ xử lý",
         "Đang chuẩn bị",
@@ -27,7 +34,6 @@ def index():
         "Đã hủy"
     ]
 
-    # Tìm kiếm theo mã đơn hoặc tên khách hàng
     if keyword:
         search_keyword = keyword.lstrip("#").strip()
 
@@ -39,7 +45,6 @@ def index():
                 Order.customer_id == Customer.id
             ).filter(Customer.name.ilike(f"%{search_keyword}%"))
 
-    # Lọc theo trạng thái
     if status:
         if status in allowed_statuses:
             query = query.filter(Order.status == status)
@@ -47,7 +52,6 @@ def index():
             flash("Trạng thái lọc không hợp lệ!", "danger")
             status = ""
 
-    # Lọc theo ngày bắt đầu
     if from_date:
         try:
             start_date = datetime.strptime(from_date, "%Y-%m-%d")
@@ -56,7 +60,6 @@ def index():
             flash("Ngày bắt đầu không hợp lệ!", "danger")
             from_date = ""
 
-    # Lọc đến hết ngày kết thúc
     if to_date:
         try:
             end_date = datetime.strptime(to_date, "%Y-%m-%d") + timedelta(days=1)
@@ -65,7 +68,6 @@ def index():
             flash("Ngày kết thúc không hợp lệ!", "danger")
             to_date = ""
 
-    # Kiểm tra khoảng thời gian
     if from_date and to_date and from_date > to_date:
         flash("Ngày bắt đầu không được sau ngày kết thúc!", "danger")
         from_date = ""
@@ -86,11 +88,18 @@ def index():
         if status in allowed_statuses:
             query = query.filter(Order.status == status)
 
-    orders = query.order_by(Order.created_at.desc()).all()
+    pagination = query.order_by(
+        Order.created_at.desc()
+    ).paginate(
+        page=page,
+        per_page=10,
+        error_out=False
+    )
 
     return render_template(
         "orders.html",
-        orders=orders,
+        orders=pagination.items,
+        pagination=pagination,
         keyword=keyword,
         status=status,
         from_date=from_date,
@@ -111,7 +120,6 @@ def add():
         try:
             customer_id = request.form.get("customer_id") or None
             employee_id = request.form.get("employee_id") or None
-
             customer_id = int(customer_id) if customer_id else None
             employee_id = int(employee_id) if employee_id else None
 
@@ -240,14 +248,11 @@ def update_status(order_id):
 
     return redirect(url_for("orders.detail", order_id=order.id))
 
+
 # XUẤT DANH SÁCH ĐƠN HÀNG RA FILE CSV
 @orders_bp.route("/export")
 @login_required
 def export():
-    import csv
-    import io
-    from flask import Response
-
     orders = Order.query.order_by(Order.created_at.desc()).all()
 
     output = io.StringIO()

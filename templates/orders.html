@@ -15,7 +15,6 @@
         <a href="{{ url_for('orders.export') }}" class="btn">
             Xuất danh sách CSV
         </a>
-
         <a href="{{ url_for('orders.add') }}" class="btn">
             + Tạo đơn hàng
         </a>
@@ -27,16 +26,11 @@
 
     <form method="GET" action="{{ url_for('orders.index') }}">
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:15px; align-items:end;">
-
             <div>
                 <label for="keyword">Mã đơn hoặc tên khách hàng</label>
-                <input
-                    type="text"
-                    id="keyword"
-                    name="keyword"
-                    placeholder="Ví dụ: 12 hoặc Nguyễn Văn A"
-                    value="{{ keyword }}"
-                >
+                <input type="text" id="keyword" name="keyword"
+                       placeholder="Nhập mã đơn hoặc tên khách hàng"
+                       value="{{ keyword }}">
             </div>
 
             <div>
@@ -53,36 +47,20 @@
 
             <div>
                 <label for="from_date">Từ ngày</label>
-                <input
-                    type="date"
-                    id="from_date"
-                    name="from_date"
-                    value="{{ from_date }}"
-                >
+                <input type="date" id="from_date" name="from_date" value="{{ from_date }}">
             </div>
 
             <div>
                 <label for="to_date">Đến ngày</label>
-                <input
-                    type="date"
-                    id="to_date"
-                    name="to_date"
-                    value="{{ to_date }}"
-                >
+                <input type="date" id="to_date" name="to_date" value="{{ to_date }}">
             </div>
 
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
                 <button type="submit" class="btn">Tìm kiếm</button>
-
-                <a
-                    href="{{ url_for('orders.index') }}"
-                    class="btn"
-                    style="background:#777;"
-                >
+                <a href="{{ url_for('orders.index') }}" class="btn" style="background:#777;">
                     Xóa lọc
                 </a>
             </div>
-
         </div>
     </form>
 </div>
@@ -91,7 +69,8 @@
     <h3>Danh sách đơn hàng</h3>
 
     <p class="muted">
-        Tìm thấy <strong>{{ orders|length }}</strong> đơn hàng.
+        Tổng cộng <strong>{{ pagination.total }}</strong> đơn hàng.
+        Trang {{ pagination.page }} / {{ pagination.pages if pagination.pages > 0 else 1 }}.
     </p>
 
     <div class="table-wrap">
@@ -112,32 +91,17 @@
                 {% for order in orders %}
                 <tr>
                     <td>#{{ order.id }}</td>
-
-                    <td>
-                        {{ order.customer.name if order.customer else "Khách lẻ" }}
-                    </td>
-
-                    <td>
-                        {{ order.employee.name if order.employee else "Chưa xác định" }}
-                    </td>
-
-                    <td>
-                        {{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "—" }}
-                    </td>
-
-                    <td>
-                        <strong>{{ "{:,.0f}".format(order.total) }} đ</strong>
-                    </td>
-
+                    <td>{{ order.customer.name if order.customer else "Khách lẻ" }}</td>
+                    <td>{{ order.employee.name if order.employee else "Chưa xác định" }}</td>
+                    <td>{{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "—" }}</td>
+                    <td><strong>{{ "{:,.0f}".format(order.total) }} đ</strong></td>
                     <td>{{ order.status }}</td>
-
                     <td>
                         <a href="{{ url_for('orders.detail', order_id=order.id) }}">
                             Chi tiết
                         </a>
                     </td>
                 </tr>
-
                 {% else %}
                 <tr>
                     <td colspan="7" style="text-align:center; padding:30px;">
@@ -148,5 +112,42 @@
             </tbody>
         </table>
     </div>
+
+    {% if pagination.pages > 1 %}
+    <div style="display:flex; justify-content:center; align-items:center; gap:8px; flex-wrap:wrap; margin-top:20px;">
+
+        {% if pagination.has_prev %}
+        <a class="btn"
+           href="{{ url_for('orders.index', page=pagination.prev_num, keyword=keyword, status=status, from_date=from_date, to_date=to_date) }}">
+            « Trước
+        </a>
+        {% endif %}
+
+        {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if page_num %}
+                {% if page_num == pagination.page %}
+                <span class="btn" style="background:#555;">
+                    {{ page_num }}
+                </span>
+                {% else %}
+                <a class="btn"
+                   href="{{ url_for('orders.index', page=page_num, keyword=keyword, status=status, from_date=from_date, to_date=to_date) }}">
+                    {{ page_num }}
+                </a>
+                {% endif %}
+            {% else %}
+                <span>…</span>
+            {% endif %}
+        {% endfor %}
+
+        {% if pagination.has_next %}
+        <a class="btn"
+           href="{{ url_for('orders.index', page=pagination.next_num, keyword=keyword, status=status, from_date=from_date, to_date=to_date) }}">
+            Sau »
+        </a>
+        {% endif %}
+
+    </div>
+    {% endif %}
 </div>
 {% endblock %}
