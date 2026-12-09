@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 
 {% block title %}Quản lý đơn hàng{% endblock %}
@@ -7,13 +8,79 @@
     <div>
         <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
         <h1>Quản lý đơn hàng</h1>
-        <p class="muted">Theo dõi và quản lý các đơn hàng của quán.</p>
+        <p class="muted">Theo dõi, tìm kiếm và quản lý các đơn hàng của quán.</p>
     </div>
     <a href="{{ url_for('orders.add') }}" class="btn">+ Tạo đơn hàng</a>
 </div>
 
 <div class="panel">
+    <h3>Tìm kiếm và lọc đơn hàng</h3>
+
+    <form method="GET" action="{{ url_for('orders.index') }}">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:15px; align-items:end;">
+
+            <div>
+                <label for="keyword">Mã đơn hoặc tên khách hàng</label>
+                <input
+                    type="text"
+                    id="keyword"
+                    name="keyword"
+                    placeholder="Ví dụ: 12 hoặc Nguyễn Văn A"
+                    value="{{ keyword }}"
+                >
+            </div>
+
+            <div>
+                <label for="status">Trạng thái</label>
+                <select id="status" name="status">
+                    <option value="">Tất cả trạng thái</option>
+                    {% for item in statuses %}
+                    <option value="{{ item }}" {% if status == item %}selected{% endif %}>
+                        {{ item }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label for="from_date">Từ ngày</label>
+                <input
+                    type="date"
+                    id="from_date"
+                    name="from_date"
+                    value="{{ from_date }}"
+                >
+            </div>
+
+            <div>
+                <label for="to_date">Đến ngày</label>
+                <input
+                    type="date"
+                    id="to_date"
+                    name="to_date"
+                    value="{{ to_date }}"
+                >
+            </div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="submit" class="btn">Tìm kiếm</button>
+                <a href="{{ url_for('orders.index') }}"
+                   class="btn"
+                   style="background:#777;">
+                    Xóa lọc
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="panel">
     <h3>Danh sách đơn hàng</h3>
+
+    <p class="muted">
+        Tìm thấy <strong>{{ orders|length }}</strong> đơn hàng.
+    </p>
+
     <div class="table-wrap">
         <table>
             <thead>
@@ -27,23 +94,41 @@
                     <th>Thao tác</th>
                 </tr>
             </thead>
+
             <tbody>
                 {% for order in orders %}
                 <tr>
                     <td>#{{ order.id }}</td>
-                    <td>{{ order.customer.name if order.customer else "Khách lẻ" }}</td>
-                    <td>{{ order.employee.name if order.employee else "Chưa xác định" }}</td>
-                    <td>{{ order.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
-                    <td><strong>{{ "{:,.0f}".format(order.total) }} đ</strong></td>
-                    <td>{{ order.status }}</td>
+
                     <td>
-                        <a href="{{ url_for('orders.detail', order_id=order.id) }}">Chi tiết</a>
+                        {{ order.customer.name if order.customer else "Khách lẻ" }}
+                    </td>
+
+                    <td>
+                        {{ order.employee.name if order.employee else "Chưa xác định" }}
+                    </td>
+
+                    <td>
+                        {{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "—" }}
+                    </td>
+
+                    <td>
+                        <strong>{{ "{:,.0f}".format(order.total) }} đ</strong>
+                    </td>
+
+                    <td>{{ order.status }}</td>
+
+                    <td>
+                        <a href="{{ url_for('orders.detail', order_id=order.id) }}">
+                            Chi tiết
+                        </a>
                     </td>
                 </tr>
+
                 {% else %}
                 <tr>
                     <td colspan="7" style="text-align:center; padding:30px;">
-                        Chưa có đơn hàng nào.
+                        Không tìm thấy đơn hàng phù hợp.
                     </td>
                 </tr>
                 {% endfor %}

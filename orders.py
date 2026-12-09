@@ -1,4 +1,6 @@
 
+from datetime import datetime, timedelta
+
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from extensions import db
 from models import Order, OrderItem, Product, Customer, Employee
@@ -7,15 +9,93 @@ from utils import login_required
 orders_bp = Blueprint("orders", __name__, url_prefix="/orders")
 
 
-# DANH SÁCH ĐƠN HÀNG
+# DANH SÁCH ĐƠN HÀNG - TÌM KIẾM VÀ LỌC
 @orders_bp.route("/")
 @login_required
 def index():
-    orders = Order.query.order_by(Order.created_at.desc()).all()
+    query = Order.query
+
+    keyword = request.args.get("keyword", "").strip()
+    status = request.args.get("status", "").strip()
+    from_date = request.args.get("from_date", "").strip()
+    to_date = request.args.get("to_date", "").strip()
+
+    allowed_statuses = [
+        "Chờ xử lý",
+        "Đang chuẩn bị",
+        "Hoàn thành",
+        "Đã hủy"
+    ]
+
+    # Tìm kiếm theo mã đơn hoặc tên khách hàng
+    if keyword:
+        search_keyword = keyword.lstrip("#").strip()
+
+        if search_keyword.isdigit():
+            query = query.filter(Order.id == int(search_keyword))
+        else:
+            query = query.outerjoin(
+                Customer,
+                Order.customer_id == Customer.id
+            ).filter(Customer.name.ilike(f"%{search_keyword}%"))
+
+    # Lọc theo trạng thái
+    if status:
+        if status in allowed_statuses:
+            query = query.filter(Order.status == status)
+        else:
+            flash("Trạng thái lọc không hợp lệ!", "danger")
+            status = ""
+
+    # Lọc theo ngày bắt đầu
+    if from_date:
+        try:
+            start_date = datetime.strptime(from_date, "%Y-%m-%d")
+            query = query.filter(Order.created_at >= start_date)
+        except ValueError:
+            flash("Ngày bắt đầu không hợp lệ!", "danger")
+            from_date = ""
+
+    # Lọc đến hết ngày kết thúc
+    if to_date:
+        try:
+            end_date = datetime.strptime(to_date, "%Y-%m-%d") + timedelta(days=1)
+            query = query.filter(Order.created_at < end_date)
+        except ValueError:
+            flash("Ngày kết thúc không hợp lệ!", "danger")
+            to_date = ""
+
+    # Kiểm tra khoảng thời gian
+    if from_date and to_date and from_date > to_date:
+        flash("Ngày bắt đầu không được sau ngày kết thúc!", "danger")
+        from_date = ""
+        to_date = ""
+
+        query = Order.query
+
+        if keyword:
+            search_keyword = keyword.lstrip("#").strip()
+            if search_keyword.isdigit():
+                query = query.filter(Order.id == int(search_keyword))
+            else:
+                query = query.outerjoin(
+                    Customer,
+                    Order.customer_id == Customer.id
+                ).filter(Customer.name.ilike(f"%{search_keyword}%"))
+
+        if status in allowed_statuses:
+            query = query.filter(Order.status == status)
+
+    orders = query.order_by(Order.created_at.desc()).all()
 
     return render_template(
         "orders.html",
-        orders=orders
+        orders=orders,
+        keyword=keyword,
+        status=status,
+        from_date=from_date,
+        to_date=to_date,
+        statuses=allowed_statuses
     )
 
 
@@ -28,7 +108,6 @@ def add():
     employees = Employee.query.filter_by(active=True).order_by(Employee.name).all()
 
     if request.method == "POST":
-        # Lấy thông tin khách hàng và nhân viên
         try:
             customer_id = request.form.get("customer_id") or None
             employee_id = request.form.get("employee_id") or None
@@ -45,41 +124,32 @@ def add():
                 employees=employees
             )
 
-        # Kiểm tra khách hàng
         if customer_id and not db.session.get(Customer, customer_id):
             flash("Khách hàng không tồn tại!", "danger")
             return redirect(url_for("orders.add"))
 
-        # Kiểm tra nhân viên
         if employee_id and not db.session.get(Employee, employee_id):
             flash("Nhân viên không tồn tại!", "danger")
             return redirect(url_for("orders.add"))
 
-        # Lấy danh sách sản phẩm được chọn
         product_ids = request.form.getlist("product_id")
-
         selected_items = []
         total = 0
 
         for product_id in product_ids:
             try:
                 product_id = int(product_id)
-                quantity = int(
-                    request.form.get(f"quantity_{product_id}", "0")
-                )
-
+                quantity = int(request.form.get(f"quantity_{product_id}", "0"))
             except ValueError:
                 flash("Sản phẩm hoặc số lượng không hợp lệ!", "danger")
                 return redirect(url_for("orders.add"))
 
             product = db.session.get(Product, product_id)
 
-            # Kiểm tra sản phẩm
             if not product or not product.active:
                 flash("Sản phẩm không tồn tại hoặc đã ngừng kinh doanh!", "danger")
                 return redirect(url_for("orders.add"))
 
-            # Kiểm tra số lượng
             if quantity <= 0:
                 flash("Số lượng sản phẩm phải lớn hơn 0!", "danger")
                 return redirect(url_for("orders.add"))
@@ -93,12 +163,10 @@ def add():
                 "unit_price": product.price
             })
 
-        # Phải chọn ít nhất một sản phẩm
         if not selected_items:
             flash("Vui lòng chọn ít nhất một sản phẩm!", "danger")
             return redirect(url_for("orders.add"))
 
-        # Lưu đơn hàng vào database
         try:
             order = Order(
                 customer_id=customer_id,
@@ -110,7 +178,6 @@ def add():
             db.session.add(order)
             db.session.flush()
 
-            # Lưu từng sản phẩm trong đơn hàng
             for item in selected_items:
                 order_item = OrderItem(
                     order_id=order.id,
@@ -118,7 +185,6 @@ def add():
                     quantity=item["quantity"],
                     unit_price=item["unit_price"]
                 )
-
                 db.session.add(order_item)
 
             db.session.commit()
@@ -167,13 +233,9 @@ def update_status(order_id):
 
     if status not in allowed_statuses:
         flash("Trạng thái đơn hàng không hợp lệ!", "danger")
-
     else:
         order.status = status
         db.session.commit()
-
         flash("Cập nhật trạng thái đơn hàng thành công!", "success")
 
-    return redirect(
-        url_for("orders.detail", order_id=order.id)
-    )
+    return redirect(url_for("orders.detail", order_id=order.id))
