@@ -1,12 +1,11 @@
-
-
-
 import pytest
 from flask import Flask
+
 from extensions import db
 from models import User
 from auth import auth_bp
 from products import products_bp
+from inventory import inventory_bp
 
 
 @pytest.fixture
@@ -28,6 +27,7 @@ def app():
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(products_bp)
+    app.register_blueprint(inventory_bp)
 
     @app.route("/", endpoint="index")
     def test_dashboard():
@@ -47,11 +47,6 @@ def app():
         "/test-orders/",
         endpoint="orders.index",
         view_func=lambda: "Đơn hàng"
-    )
-    app.add_url_rule(
-        "/test-inventory/",
-        endpoint="inventory.index",
-        view_func=lambda: "Kho nguyên liệu"
     )
     app.add_url_rule(
         "/test-reports/",
