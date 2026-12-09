@@ -290,3 +290,74 @@ def export():
     )
 
     return response
+# THỐNG KÊ ĐƠN HÀNG VÀ DOANH THU
+@orders_bp.route("/statistics")
+@login_required
+def statistics():
+    from datetime import date
+
+    all_orders = Order.query.all()
+
+    statuses = [
+        "Chờ xử lý",
+        "Đang chuẩn bị",
+        "Hoàn thành",
+        "Đã hủy"
+    ]
+
+    # Đếm số đơn theo trạng thái
+    status_counts = {
+        status: sum(1 for order in all_orders if order.status == status)
+        for status in statuses
+    }
+
+    # Chỉ tính doanh thu từ đơn đã hoàn thành
+    completed_orders = [
+        order for order in all_orders
+        if order.status == "Hoàn thành"
+    ]
+
+    total_revenue = sum(
+        float(order.total or 0)
+        for order in completed_orders
+    )
+
+    # Thống kê doanh thu 7 ngày gần nhất
+    today = date.today()
+    daily_revenue = []
+
+    for offset in range(6, -1, -1):
+        current_date = today - timedelta(days=offset)
+
+        revenue = sum(
+            float(order.total or 0)
+            for order in completed_orders
+            if order.created_at
+            and order.created_at.date() == current_date
+        )
+
+        daily_revenue.append({
+            "date": current_date.strftime("%d/%m"),
+            "revenue": revenue
+        })
+
+    max_revenue = max(
+        (item["revenue"] for item in daily_revenue),
+        default=0
+    )
+
+    # Tính chiều rộng cột biểu đồ
+    for item in daily_revenue:
+        item["width"] = (
+            item["revenue"] / max_revenue * 100
+            if max_revenue > 0 else 0
+        )
+
+    return render_template(
+        "order_statistics.html",
+        total_orders=len(all_orders),
+        total_revenue=total_revenue,
+        completed_count=len(completed_orders),
+        status_counts=status_counts,
+        daily_revenue=daily_revenue
+    )
