@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Thống kê đơn hàng{% endblock %}
+
+{% block content %}
+
+<style>
+    .statistics-container {
+        max-width: 1100px;
+        margin: auto;
+    }
+
+    .statistics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 18px;
+        margin: 24px 0;
+    }
+
+    .statistics-card {
+        background: white;
+        border: 1px solid #eee;
+        border-radius: 12px;
+        padding: 22px;
+        box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+    }
+
+    .statistics-card p {
+        color: #777;
+        margin: 0 0 12px;
+    }
+
+    .statistics-card h2 {
+        margin: 0;
+        font-size: 27px;
+    }
+
+    .statistics-panel {
+        background: white;
+        border: 1px solid #eee;
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 22px;
+    }
+
+    .statistics-panel h3 {
+        margin-top: 0;
+        margin-bottom: 20px;
+    }
+
+    .status-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 13px 0;
+        border-bottom: 1px solid #eee;
+    }
+
+    .status-row:last-child {
+        border-bottom: none;
+    }
+
+    .revenue-row {
+        margin-bottom: 18px;
+    }
+
+    .revenue-info {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 7px;
+    }
+
+    .revenue-track {
+        width: 100%;
+        height: 13px;
+        background: #f1f1f1;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .revenue-bar {
+        height: 100%;
+        background: #e98bb5;
+        border-radius: 20px;
+    }
+
+    .statistics-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+    }
+
+    @media (max-width: 600px) {
+        .statistics-panel {
+            padding: 16px;
+        }
+
+        .revenue-info {
+            flex-direction: column;
+            gap: 4px;
+        }
+    }
+</style>
+
+<div class="statistics-container">
+
+    <div class="topline">
+        <div>
+            <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
+            <h1>Thống kê đơn hàng</h1>
+            <p class="muted">
+                Tổng quan tình hình đơn hàng và doanh thu.
+            </p>
+        </div>
+    </div>
+
+    <div class="statistics-actions">
+        <a href="{{ url_for('orders.index') }}" class="btn secondary">
+            Quay lại danh sách đơn hàng
+        </a>
+    </div>
+
+    <div class="statistics-grid">
+
+        <div class="statistics-card">
+            <p>Tổng số đơn hàng</p>
+            <h2>{{ total_orders }}</h2>
+        </div>
+
+        <div class="statistics-card">
+            <p>Đơn hàng hoàn thành</p>
+            <h2>{{ completed_count }}</h2>
+        </div>
+
+        <div class="statistics-card">
+            <p>Tổng doanh thu</p>
+            <h2>{{ "{:,.0f}".format(total_revenue) }} đ</h2>
+        </div>
+
+    </div>
+
+    <div class="statistics-panel">
+        <h3>Thống kê theo trạng thái</h3>
+
+        {% for status, count in status_counts.items() %}
+        <div class="status-row">
+            <span>{{ status }}</span>
+            <strong>{{ count }} đơn</strong>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="statistics-panel">
+        <h3>Doanh thu 7 ngày gần nhất</h3>
+
+        {% for item in daily_revenue %}
+        <div class="revenue-row">
+
+            <div class="revenue-info">
+                <strong>{{ item.date }}</strong>
+                <span>{{ "{:,.0f}".format(item.revenue) }} đ</span>
+            </div>
+
+            <div class="revenue-track">
+                <div class="revenue-bar"
+                     style="width: {{ item.width }}%;">
+                </div>
+            </div>
+
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+
+{% endblock %}
