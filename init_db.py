@@ -16,4 +16,4 @@ with app.app_context():
         ])
     db.session.commit()
     print("Khởi tạo database hoàn tất.")
-    print("Tài khoản mặc định: admin / Admin@123")
+   
