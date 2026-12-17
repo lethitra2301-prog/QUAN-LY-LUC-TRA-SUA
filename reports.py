@@ -1,4 +1,5 @@
 
+import calendar
 from datetime import datetime, date, time, timedelta
 
 from flask import Blueprint, render_template, request
@@ -20,22 +21,68 @@ reports_bp = Blueprint(
 def index():
     today = date.today()
 
-    # Lấy khoảng thời gian lọc từ biểu mẫu
-    start_text = request.args.get("start_date", "").strip()
-    end_text = request.args.get("end_date", "").strip()
+    # Lấy bộ lọc thời gian
+    period = request.args.get("period", "custom")
 
-    try:
-        start_date = (
-            datetime.strptime(start_text, "%Y-%m-%d").date()
-            if start_text else today.replace(day=1)
+    def subtract_months(source_date, months):
+        month_index = source_date.month - 1 - months
+        year = source_date.year + month_index // 12
+        month = month_index % 12 + 1
+        day = min(
+            source_date.day,
+            calendar.monthrange(year, month)[1]
         )
-        end_date = (
-            datetime.strptime(end_text, "%Y-%m-%d").date()
-            if end_text else today
+        return date(year, month, day)
+
+    def subtract_years(source_date, years):
+        year = source_date.year - years
+        day = min(
+            source_date.day,
+            calendar.monthrange(year, source_date.month)[1]
         )
-    except ValueError:
-        start_date = today.replace(day=1)
+        return date(year, source_date.month, day)
+
+    if period == "today":
+        start_date = today
         end_date = today
+
+    elif period == "yesterday":
+        start_date = today - timedelta(days=1)
+        end_date = start_date
+
+    elif period == "last3":
+        start_date = today - timedelta(days=2)
+        end_date = today
+
+    elif period == "last7":
+        start_date = today - timedelta(days=6)
+        end_date = today
+
+    elif period == "last_month":
+        start_date = subtract_months(today, 1)
+        end_date = today
+
+    elif period == "last_year":
+        start_date = subtract_years(today, 1)
+        end_date = today
+
+    else:
+        period = "custom"
+        start_text = request.args.get("start_date", "").strip()
+        end_text = request.args.get("end_date", "").strip()
+
+        try:
+            start_date = (
+                datetime.strptime(start_text, "%Y-%m-%d").date()
+                if start_text else today.replace(day=1)
+            )
+            end_date = (
+                datetime.strptime(end_text, "%Y-%m-%d").date()
+                if end_text else today
+            )
+        except ValueError:
+            start_date = today.replace(day=1)
+            end_date = today
 
     if start_date > end_date:
         start_date, end_date = end_date, start_date
@@ -146,6 +193,7 @@ def index():
         today=today,
         start_date=start_date,
         end_date=end_date,
+        active_period=period,
         total_revenue=total_revenue,
         today_revenue=today_revenue,
         order_count=order_count,
