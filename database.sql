@@ -1,0 +1,129 @@
+
+IF DB_ID(N'QuanLucTraSua') IS NULL
+BEGIN
+    CREATE DATABASE QuanLucTraSua;
+END
+GO
+
+USE QuanLucTraSua;
+GO
+
+-- 1. Bảng user
+IF OBJECT_ID('dbo.[user]', 'U') IS NULL
+BEGIN
+    CREATE TABLE [user] (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        username VARCHAR(50) NOT NULL UNIQUE,
+        password_hash VARCHAR(255) NOT NULL,
+        full_name NVARCHAR(120) NOT NULL,
+        role VARCHAR(20) NOT NULL,
+        active BIT NOT NULL
+    );
+END
+GO
+
+-- 2. Bảng product
+IF OBJECT_ID('dbo.product', 'U') IS NULL
+BEGIN
+    CREATE TABLE product (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        name NVARCHAR(120) NOT NULL,
+        category NVARCHAR(80) NOT NULL,
+        price INT NOT NULL,
+        description NVARCHAR(255) NULL,
+        active BIT NOT NULL
+    );
+END
+GO
+
+-- 3. Bảng customer
+IF OBJECT_ID('dbo.customer', 'U') IS NULL
+BEGIN
+    CREATE TABLE customer (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        name NVARCHAR(120) NOT NULL,
+        phone VARCHAR(20) NULL UNIQUE,
+        email VARCHAR(120) NULL,
+        address NVARCHAR(255) NULL
+    );
+END
+GO
+
+-- 4. Bảng employee
+IF OBJECT_ID('dbo.employee', 'U') IS NULL
+BEGIN
+    CREATE TABLE employee (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        name NVARCHAR(120) NOT NULL,
+        phone VARCHAR(20) NULL,
+        position NVARCHAR(80) NULL,
+        salary INT NULL,
+        active BIT NOT NULL
+    );
+END
+GO
+
+-- 5. Bảng ingredient
+IF OBJECT_ID('dbo.ingredient', 'U') IS NULL
+BEGIN
+    CREATE TABLE ingredient (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        name NVARCHAR(120) NOT NULL,
+        unit NVARCHAR(30) NOT NULL,
+        quantity FLOAT NOT NULL,
+        min_quantity FLOAT NOT NULL
+    );
+END
+GO
+
+-- 6. Bảng stock_movement
+IF OBJECT_ID('dbo.stock_movement', 'U') IS NULL
+BEGIN
+    CREATE TABLE stock_movement (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        ingredient_id INT NOT NULL,
+        movement_type VARCHAR(10) NOT NULL,
+        quantity FLOAT NOT NULL,
+        note NVARCHAR(255) NULL,
+        created_at DATETIME NOT NULL DEFAULT GETDATE(),
+        CONSTRAINT FK_stock_movement_ingredient
+            FOREIGN KEY (ingredient_id)
+            REFERENCES ingredient(id)
+    );
+END
+GO
+
+-- 7. Bảng order
+IF OBJECT_ID('dbo.[order]', 'U') IS NULL
+BEGIN
+    CREATE TABLE [order] (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        customer_id INT NULL,
+        employee_id INT NULL,
+        total INT NOT NULL,
+        status NVARCHAR(30) NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT GETDATE(),
+        CONSTRAINT FK_order_customer
+            FOREIGN KEY (customer_id) REFERENCES customer(id),
+        CONSTRAINT FK_order_employee
+            FOREIGN KEY (employee_id) REFERENCES employee(id)
+    );
+END
+GO
+
+-- 8. Bảng order_item
+IF OBJECT_ID('dbo.order_item', 'U') IS NULL
+BEGIN
+    CREATE TABLE order_item (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        order_id INT NOT NULL,
+        product_id INT NOT NULL,
+        quantity INT NOT NULL,
+        unit_price INT NOT NULL,
+        CONSTRAINT FK_order_item_order
+            FOREIGN KEY (order_id) REFERENCES [order](id),
+        CONSTRAINT FK_order_item_product
+            FOREIGN KEY (product_id) REFERENCES product(id)
+    );
+END
+GO
