@@ -33,8 +33,11 @@ def login():
         flash("Tên đăng nhập hoặc mật khẩu không đúng.", "error")
         return redirect(url_for("member1_auth.login"))
 
-    session.pop("member1_username", None)
     session["member1_username"] = user.username
+    session["user_id"] = user.id
+    session["username"] = user.username
+    session["full_name"] = user.full_name
+    session["role"] = user.role
 
     flash("Đăng nhập thành công!", "success")
     return redirect("/")
@@ -42,7 +45,14 @@ def login():
 
 @auth_bp.route("/logout", methods=["POST"])
 def logout():
-    session.pop("member1_username", None)
+    for key in (
+        "member1_username",
+        "user_id",
+        "username",
+        "full_name",
+        "role",
+    ):
+        session.pop(key, None)
 
     flash("Bạn đã đăng xuất.", "success")
     return redirect(url_for("member1_auth.login"))
