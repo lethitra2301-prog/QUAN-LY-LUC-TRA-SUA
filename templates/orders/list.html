@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <title>Danh sách đơn hàng - Lục Trà Sữa</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/orders.css') }}">
 </head>
 <body>
   <main class="orders-page">
@@ -44,6 +45,20 @@
         </tbody>
       </table>
     </section>
+
+    {% if pagination %}
+    <nav class="orders-pagination" aria-label="Phân trang đơn hàng">
+      <span>Trang {{ pagination.page }} / {{ pagination.total_pages }} ({{ pagination.total_items }} đơn)</span>
+      <div>
+        {% if pagination.has_prev %}
+        <a href="/orders/?page={{ pagination.page - 1 }}&per_page={{ pagination.per_page }}">Trước</a>
+        {% endif %}
+        {% if pagination.has_next %}
+        <a href="/orders/?page={{ pagination.page + 1 }}&per_page={{ pagination.per_page }}">Sau</a>
+        {% endif %}
+      </div>
+    </nav>
+    {% endif %}
   </main>
 </body>
 </html>

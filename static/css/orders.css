@@ -1,0 +1,77 @@
+﻿:root {
+  --matcha-dark: #1f4d36;
+  --matcha-primary: #2e7d5b;
+  --matcha-soft: #eef7f2;
+  --border-color: #d8e5de;
+  --text-main: #1c2822;
+  --text-muted: #5f7268;
+}
+
+.orders-page {
+  max-width: 1120px;
+  margin: 28px auto;
+  padding: 0 16px;
+  color: var(--text-main);
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.orders-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.orders-header h1 {
+  margin: 0;
+  font-size: 24px;
+  color: var(--matcha-dark);
+}
+
+.btn-primary {
+  display: inline-block;
+  padding: 9px 14px;
+  border-radius: 8px;
+  background: var(--matcha-primary);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.btn-primary:hover {
+  background: var(--matcha-dark);
+}
+
+.orders-table-wrap {
+  background: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  overflow-x: auto;
+}
+
+.orders-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.orders-table th,
+.orders-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+}
+
+.orders-table thead {
+  background: var(--matcha-soft);
+  color: var(--matcha-dark);
+}
+
+.orders-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
