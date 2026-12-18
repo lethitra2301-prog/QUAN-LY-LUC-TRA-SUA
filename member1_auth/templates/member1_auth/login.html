@@ -1,122 +1,49 @@
 
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Đăng nhập - Lục Trà Sữa</title>
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+{% extends "base.html" %}
 
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: Arial, sans-serif;
-            background: linear-gradient(135deg, #fff0f3, #fce4ec);
-        }
+{% block title %}Đăng nhập | Quán Lục Trà Sữa{% endblock %}
 
-        .login-box {
-            width: 90%;
-            max-width: 400px;
-            padding: 35px;
-            background: white;
-            border-radius: 18px;
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-        }
+{% block content %}
+<section class="login-card">
+    <div class="cup">🧋</div>
 
-        h1 {
-            text-align: center;
-            color: #b85c78;
-            margin-bottom: 8px;
-        }
+    <p class="eyebrow">WELCOME BACK</p>
+    <h1>Quán Lục Trà Sữa</h1>
+    <p class="muted">Đăng nhập hệ thống quản lý cửa hàng</p>
 
-        .subtitle {
-            text-align: center;
-            color: #888;
-            margin-bottom: 28px;
-        }
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
 
-        label {
-            display: block;
-            margin: 15px 0 7px;
-            color: #555;
-        }
+    <form method="POST">
+        <label for="username">Tên đăng nhập</label>
+        <input
+            type="text"
+            id="username"
+            name="username"
+            placeholder="Nhập tên đăng nhập"
+            autocomplete="username"
+            required
+            autofocus
+        >
 
-        input {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid #e5cbd3;
-            border-radius: 8px;
-            font-size: 15px;
-        }
+        <label for="password">Mật khẩu</label>
+        <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="Nhập mật khẩu"
+            autocomplete="current-password"
+            required
+        >
 
-        input:focus {
-            outline: none;
-            border-color: #c76b88;
-        }
+        <button type="submit" class="btn full">
+            Đăng nhập
+        </button>
+    </form>
 
-        button {
-            width: 100%;
-            padding: 13px;
-            margin-top: 25px;
-            border: none;
-            border-radius: 8px;
-            background: #c76b88;
-            color: white;
-            font-size: 16px;
-            cursor: pointer;
-        }
-
-        button:hover {
-            background: #ad526f;
-        }
-
-        .message {
-            padding: 10px;
-            margin-bottom: 12px;
-            border-radius: 7px;
-            background: #fff0f0;
-            color: #b42318;
-        }
-    </style>
-</head>
-<body>
-    <div class="login-box">
-        <h1>Lục Trà Sữa</h1>
-        <p class="subtitle">Đăng nhập hệ thống quản lý</p>
-
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% for category, message in messages %}
-                <div class="message">{{ message }}</div>
-            {% endfor %}
-        {% endwith %}
-
-        <form method="POST">
-            <label for="username">Tên đăng nhập</label>
-            <input
-                type="text"
-                id="username"
-                name="username"
-                required
-                autocomplete="username"
-            >
-
-            <label for="password">Mật khẩu</label>
-            <input
-                type="password"
-                id="password"
-                name="password"
-                required
-                autocomplete="current-password"
-            >
-
-            <button type="submit">Đăng nhập</button>
-        </form>
-    </div>
-</body>
-</html>
+    <small>Hệ thống quản lý Quán Lục Trà Sữa</small>
+</section>
+{% endblock %}

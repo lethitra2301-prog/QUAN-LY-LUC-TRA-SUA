@@ -20,7 +20,9 @@
     <a href="{{ url_for('inventory.index') }}">▦ Kho nguyên liệu</a>
     <a href="{{ url_for('reports.index') }}">▥ Báo cáo</a>
   </nav>
-  <a class="logout" href="{{ url_for('auth.logout') }}">Đăng xuất ↗</a>
+ <form method="POST" action="{{ url_for('member1_auth.logout') }}">
+  <button class="logout" type="submit">Đăng xuất ↗</button>
+</form>
 </aside>
 {% endif %}
 <main class="{% if session.get('user_id') %}main{% else %}main-auth{% endif %}">

@@ -15,9 +15,9 @@ def get_user_by_username(username: str):
             password_hash,
             full_name,
             role,
-            is_active,
-            created_at
-        FROM dbo.Users
+            active AS is_active,
+            CAST(NULL AS DATETIME2) AS created_at
+        FROM [user]
         WHERE username = :username
     """)
 

@@ -14,10 +14,8 @@ from .auth_service import authenticate_user
 auth_bp = Blueprint(
     "member1_auth",
     __name__,
-    url_prefix="/member1-auth",
     template_folder="templates",
 )
-
 
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
