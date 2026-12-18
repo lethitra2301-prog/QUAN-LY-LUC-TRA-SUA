@@ -1,0 +1,72 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tổng quan | Lục Trà Sữa </title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>🍵 LỤC TRÀ SỮA</h2>
+    <p class="menu-title">QUẢN LÝ</p>
+    <a class="active" href="{{ url_for('dashboard') }}">Tổng quan</a>
+    <a href="#">Sản phẩm</a>
+    <a href="#">Khách hàng</a>
+    <a href="#">Nhân viên</a>
+    <a href="#">Đơn hàng</a>
+    <a href="#">Báo cáo</a>
+
+    <a class="logout" href="{{ url_for('logout') }}">Đăng xuất</a>
+</div>
+
+<main class="main-content">
+    <header class="topbar">
+        <div>
+            <h1>Tổng quan</h1>
+            <p>Chào mừng bạn đến với hệ thống quản lý Lục Trà Sữa.</p>
+        </div>
+        <div class="user-info">
+            Xin chào, <strong>{{ session.username }}</strong>
+        </div>
+    </header>
+
+    <section class="stats-grid">
+        <div class="stat-card">
+            <span>🧋</span>
+            <p>Tổng sản phẩm</p>
+            <h2>{{ product_count }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <span>👥</span>
+            <p>Khách hàng</p>
+            <h2>{{ customer_count }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <span>🧾</span>
+            <p>Đơn hàng</p>
+            <h2>{{ order_count }}</h2>
+        </div>
+
+        <div class="stat-card">
+            <span>💰</span>
+            <p>Tổng doanh thu</p>
+            <h2>{{ "{:,.0f}".format(revenue) }} đ</h2>
+        </div>
+    </section>
+
+    <section class="welcome-card">
+        <h2>Chào mừng đến với LỤC TRÀ SỮA</h2>
+        <p>
+            Quản lý sản phẩm, khách hàng, đơn hàng và doanh thu
+            thuận tiện trên cùng một hệ thống.
+        </p>
+    </section>
+</main>
+
+</body>
+</html>

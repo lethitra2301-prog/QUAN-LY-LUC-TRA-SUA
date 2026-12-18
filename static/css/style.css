@@ -1,0 +1,208 @@
+
+/* ===== LUC TRA SUA LOGIN ===== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body.milk-login {
+    min-height: 100vh;
+    padding: 30px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #fff0f4, #fce0e9);
+}
+
+/* KHUNG CHÍNH */
+
+.milk-login-wrapper {
+    width: 100%;
+    max-width: 1150px;
+    min-height: 680px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #ffffff;
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 15px 50px rgba(185, 111, 137, 0.16);
+}
+
+/* BÊN TRÁI - HÌNH TRÀ SỮA */
+
+.milk-visual {
+    background: linear-gradient(145deg, #f8d5e0, #fceaf0);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 35px;
+    text-align: center;
+}
+
+.visual-content {
+    width: 100%;
+}
+
+.visual-content h2 {
+    color: #a95370;
+    font-size: 25px;
+    letter-spacing: 2px;
+    margin-bottom: 15px;
+}
+
+.visual-content p {
+    color: #956b79;
+    margin-bottom: 25px;
+    font-size: 15px;
+}
+
+.visual-content img {
+    width: 100%;
+    max-width: 440px;
+    height: 430px;
+    object-fit: contain;
+    display: block;
+    margin: auto;
+}
+
+/* BÊN PHẢI - ĐĂNG NHẬP */
+
+.milk-login-panel {
+    padding: 65px 60px 35px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: #ffffff;
+}
+
+.milk-logo {
+    font-size: 55px;
+    text-align: center;
+    margin-bottom: 12px;
+}
+
+.milk-login-panel h1 {
+    color: #c66f8c;
+    text-align: center;
+    font-size: 32px;
+    letter-spacing: 3px;
+    margin-bottom: 10px;
+}
+
+.milk-subtitle {
+    text-align: center;
+    color: #a18b93;
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    margin-bottom: 50px;
+}
+
+.welcome-text {
+    margin-bottom: 30px;
+}
+
+.welcome-text h2 {
+    color: #754653;
+    font-size: 27px;
+    margin-bottom: 10px;
+}
+
+.welcome-text p {
+    color: #aa929a;
+    font-size: 14px;
+}
+
+/* Ô NHẬP */
+
+.milk-input-group {
+    margin-bottom: 23px;
+}
+
+.milk-input-group label {
+    display: block;
+    color: #654852;
+    font-weight: bold;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.milk-input-group input {
+    width: 100%;
+    height: 54px;
+    padding: 0 16px;
+    border: 1px solid #efd0da;
+    border-radius: 12px;
+    background: #fffafb;
+    font-size: 14px;
+    outline: none;
+}
+
+.milk-input-group input:focus {
+    border-color: #d98ca6;
+    box-shadow: 0 0 0 3px #fce8ee;
+}
+
+/* NÚT ĐĂNG NHẬP */
+
+.milk-submit {
+    width: 100%;
+    height: 55px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(120deg, #e9a9bc, #c66f8c);
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.milk-submit:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(198, 111, 140, 0.3);
+}
+
+/* THÔNG BÁO */
+
+.alert {
+    padding: 12px;
+    margin-bottom: 15px;
+    border-radius: 9px;
+    font-size: 14px;
+}
+
+/* CHÂN TRANG */
+
+.milk-footer {
+    text-align: center;
+    color: #ad8d99;
+    font-size: 12px;
+    margin-top: 45px;
+}
+
+/* ĐIỆN THOẠI */
+
+@media (max-width: 800px) {
+    body.milk-login {
+        padding: 15px;
+    }
+
+    .milk-login-wrapper {
+        grid-template-columns: 1fr;
+    }
+
+    .milk-visual {
+        min-height: 330px;
+    }
+
+    .visual-content img {
+        height: 220px;
+    }
+
+    .milk-login-panel {
+        padding: 40px 25px;
+    }
+}
