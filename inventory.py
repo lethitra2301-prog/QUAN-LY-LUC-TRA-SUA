@@ -56,7 +56,20 @@ def validate_ingredient(name, unit):
 @inventory_bp.route("/")
 @login_required
 def index():
-    ingredients = Ingredient.query.order_by(
+    search = request.args.get("search", "").strip()
+
+    query = Ingredient.query
+
+    if search:
+        query = query.filter(
+            Ingredient.name.ilike(f"%{search}%")
+        )
+
+    ingredients = query.order_by(
+        Ingredient.name.asc()
+    ).all()
+
+    all_ingredients = Ingredient.query.order_by(
         Ingredient.name.asc()
     ).all()
 
@@ -64,21 +77,23 @@ def index():
         StockMovement.created_at.desc()
     ).limit(50).all()
 
-    total_ingredients = len(ingredients)
+    total_ingredients = len(all_ingredients)
 
     low_stock_count = sum(
-        1 for item in ingredients
+        1 for item in all_ingredients
         if item.quantity <= item.min_quantity
     )
 
     out_of_stock_count = sum(
-        1 for item in ingredients
+        1 for item in all_ingredients
         if item.quantity <= 0
     )
 
     return render_template(
         "inventory.html",
         ingredients=ingredients,
+        all_ingredients=all_ingredients,
+        search=search,
         movements=movements,
         total_ingredients=total_ingredients,
         low_stock_count=low_stock_count,
