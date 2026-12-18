@@ -1,0 +1,49 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Danh sách đơn hàng - Lục Trà Sữa</title>
+</head>
+<body>
+  <main class="orders-page">
+    <header class="orders-header">
+      <h1>Danh sách đơn hàng</h1>
+      <a href="/orders/create" class="btn-primary">+ Tạo đơn hàng</a>
+    </header>
+
+    <section class="orders-table-wrap">
+      <table class="orders-table">
+        <thead>
+          <tr>
+            <th>Mã đơn</th>
+            <th>Khách hàng</th>
+            <th>Nhân viên</th>
+            <th>Trạng thái</th>
+            <th>Tạm tính</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+          <tr>
+            <td>{{ order.order_code }}</td>
+            <td>{{ order.customer_name or "Khách lẻ" }}</td>
+            <td>{{ order.employee_name or "-" }}</td>
+            <td>{{ order.status }}</td>
+            <td>{{ order.subtotal }}</td>
+            <td>
+              <a href="/orders/{{ order.id }}">Chi tiết</a>
+              <a href="/invoices/{{ order.id }}">Hóa đơn</a>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6">Chưa có đơn hàng nào.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>
