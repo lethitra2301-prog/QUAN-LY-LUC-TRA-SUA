@@ -1,0 +1,23 @@
+﻿IF DB_ID(N'LUC_TRA_SUA_MEMBER1') IS NULL
+BEGIN
+    CREATE DATABASE LUC_TRA_SUA_MEMBER1;
+END;
+GO
+
+USE LUC_TRA_SUA_MEMBER1;
+GO
+
+IF OBJECT_ID(N'dbo.Users', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Users (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        username NVARCHAR(50) NOT NULL UNIQUE,
+        password_hash NVARCHAR(255) NOT NULL,
+        full_name NVARCHAR(100) NOT NULL,
+        role NVARCHAR(20) NOT NULL
+            CHECK (role IN ('admin', 'staff')),
+        is_active BIT NOT NULL DEFAULT 1,
+        created_at DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+    );
+END;
+GO
