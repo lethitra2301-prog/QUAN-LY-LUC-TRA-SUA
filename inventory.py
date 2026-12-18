@@ -2,7 +2,7 @@ import math
 
 from flask import (
     Blueprint, render_template, request,
-    redirect, url_for, flash
+    redirect, url_for, flash, abort
 )
 
 from extensions import db
@@ -152,8 +152,9 @@ def add_ingredient():
 )
 @login_required
 def edit_ingredient(ingredient_id):
-    ingredient = Ingredient.query.get_or_404(ingredient_id)
-
+    ingredient = db.session.get(Ingredient, ingredient_id)
+    if ingredient is None:
+        abort(404)
     name = request.form.get("name", "").strip()
     unit = request.form.get("unit", "").strip()
 
@@ -195,7 +196,9 @@ def edit_ingredient(ingredient_id):
 )
 @login_required
 def delete_ingredient(ingredient_id):
-    ingredient = Ingredient.query.get_or_404(ingredient_id)
+    ingredient = db.session.get(Ingredient, ingredient_id)
+    if ingredient is None:
+        abort(404)
 
     has_history = StockMovement.query.filter_by(
         ingredient_id=ingredient.id
@@ -231,7 +234,9 @@ def movement():
         flash("Vui lòng chọn nguyên liệu hợp lệ.", "danger")
         return redirect(url_for("inventory.index"))
 
-    ingredient = Ingredient.query.get_or_404(ingredient_id)
+    ingredient = db.session.get(Ingredient, ingredient_id)
+    if ingredient is None:
+        abort(404)
 
     quantity = get_positive_number(
         request.form.get("quantity", "")
