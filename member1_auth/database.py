@@ -1,35 +1,18 @@
 import os
-from urllib.parse import quote_plus
 
 from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker
+from dotenv import load_dotenv
 
+load_dotenv()
 
-SERVER = os.getenv("MEMBER1_SQL_SERVER", r".\SQLEXPRESS")
-DATABASE = "LUC_TRA_SUA_MEMBER1"
+DATABASE_URL = os.getenv("DATABASE_URL")
 
-connection_string = (
-    "DRIVER={ODBC Driver 18 for SQL Server};"
-    f"SERVER={SERVER};"
-    f"DATABASE={DATABASE};"
-    "Trusted_Connection=yes;"
-    "TrustServerCertificate=yes;"
-)
-
-connection_url = (
-    "mssql+pyodbc:///?odbc_connect="
-    + quote_plus(connection_string)
-)
+if not DATABASE_URL:
+    raise RuntimeError("Chưa cấu hình DATABASE_URL trong file .env")
 
 engine = create_engine(
-    connection_url,
+    DATABASE_URL,
     pool_pre_ping=True,
-)
-
-SessionLocal = sessionmaker(
-    bind=engine,
-    autoflush=False,
-    autocommit=False,
 )
 
 
