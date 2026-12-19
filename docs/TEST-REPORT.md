@@ -1,7 +1,5 @@
 ﻿# TEST REPORT – QUẢN LÝ LỤC TRÀ SỮA
 
-# TEST REPORT – QUẢN LÝ LỤC TRÀ SỮA
-
 ## 1. Thông tin chung
 
 - **Tên dự án:** Phần mềm quản lý Lục Trà Sữa
@@ -21,7 +19,7 @@ Kiểm tra hoạt động của các chức năng thông qua kiểm thử tự �
 
 ## 3. Kết quả kiểm thử
 
-Lệnh thực hiện: `python -m pytest -v`
+**Lệnh thực hiện:** `python -m pytest -v`
 
 | Nội dung | Số lượng |
 |---|---:|
@@ -30,7 +28,7 @@ Lệnh thực hiện: `python -m pytest -v`
 | Failed | 8 |
 | Tỷ lệ Passed | 77,78% |
 
-### Chi tiết kết quả
+### 3.1. Chi tiết kết quả
 
 | Nhóm kiểm thử | Passed | Failed |
 |---|---:|---:|
@@ -44,32 +42,34 @@ Lệnh thực hiện: `python -m pytest -v`
 
 ### 4.1. Kiểm thử quản lý sản phẩm
 
-Có 7 test case thất bại do các đường dẫn kiểm thử sản phẩm trả về HTTP 404.
+Có 7 test case thất bại do các yêu cầu kiểm thử chức năng sản phẩm trả về mã HTTP 404.
 
-Qua kiểm tra sơ bộ, file `products.py` hiện mới khai báo Blueprint, chưa có các route xử lý tương ứng.
+Qua kiểm tra mã nguồn tại thời điểm kiểm thử, file `products.py` chưa có các route xử lý tương ứng với những chức năng được kiểm thử.
 
-Đây là vấn đề cần được thành viên phụ trách chức năng sản phẩm kiểm tra và hoàn thiện. Thành viên 6 không tự ý sửa code chức năng.
+Đề nghị thành viên phụ trách quản lý sản phẩm kiểm tra và hoàn thiện các route liên quan. Thành viên 6 ghi nhận lỗi và thực hiện kiểm thử lại sau khi chức năng được cập nhật.
 
 ### 4.2. Kiểm thử trang quản lý kho
 
-Test `test_inventory_page_after_login` thất bại do template `base.html` gọi endpoint `products.index` nhưng endpoint này chưa tồn tại trong môi trường kiểm thử.
+Test `test_inventory_page_after_login` thất bại do template `base.html` gọi endpoint `products.index` nhưng endpoint này chưa được đăng ký trong môi trường kiểm thử.
 
-Cần kiểm tra lại sau khi các route sản phẩm được hoàn thiện.
+Cần kiểm tra lại khả năng tích hợp giữa chức năng sản phẩm và kho sau khi các route liên quan được hoàn thiện.
 
 ## 5. Đánh giá
 
 - Các test đăng nhập, đăng xuất và tính tổng tiền đơn hàng đều đạt.
 - Phần lớn test quản lý kho đạt.
-- Các test sản phẩm chưa đạt do thiếu route tương ứng trong mã nguồn được kiểm thử.
-- Kết quả kiểm thử phản ánh trạng thái hiện tại của mã nguồn tại thời điểm chạy test.
+- Các test quản lý sản phẩm chưa đạt tại thời điểm kiểm thử.
+- Một test quản lý kho chưa đạt do vấn đề liên quan đến endpoint sản phẩm.
 - Tỷ lệ kiểm thử thành công đạt 77,78%.
+
+Kết quả trên phản ánh trạng thái mã nguồn tại thời điểm thực hiện kiểm thử, chưa phải kết quả nghiệm thu cuối cùng của toàn bộ phần mềm.
 
 ## 6. Kết luận
 
-Kết quả kiểm thử đạt 28/36 trường hợp, tương ứng 77,78%.
+Kết quả kiểm thử ghi nhận 28/36 trường hợp thành công, tương ứng 77,78%.
 
-Có 8 test case chưa đạt, bao gồm 7 test liên quan đến quản lý sản phẩm và 1 test liên quan đến trang quản lý kho. Các lỗi đã được ghi nhận để nhóm tiếp tục kiểm tra và xử lý.
+Có 8 test case chưa đạt, bao gồm 7 test liên quan đến quản lý sản phẩm và 1 test liên quan đến trang quản lý kho.
 
-Sau khi các chức năng liên quan được hoàn thiện, cần chạy lại toàn bộ bộ kiểm thử để xác nhận kết quả.
+Các lỗi đã được ghi nhận để nhóm tiếp tục kiểm tra và xử lý. Sau khi các chức năng liên quan được hoàn thiện, cần chạy lại toàn bộ bộ kiểm thử và cập nhật báo cáo kết quả cuối cùng.
 
 **Người thực hiện:** Thành viên 6
