@@ -1,5 +1,4 @@
-
-import unittest
+﻿import unittest
 from decimal import Decimal
 
 from order_calculation import calculate_order_total
@@ -8,9 +7,7 @@ from order_calculation import calculate_order_total
 class TestOrderTotal(unittest.TestCase):
 
     def test_one_product(self):
-        items = [
-            {"unit_price": 30000, "quantity": 2}
-        ]
+        items = [{"unit_price": 30000, "quantity": 2}]
         self.assertEqual(
             calculate_order_total(items),
             Decimal("60000")
@@ -72,6 +69,32 @@ class TestOrderTotal(unittest.TestCase):
 
     def test_missing_quantity(self):
         items = [{"unit_price": 30000}]
+        with self.assertRaises(ValueError):
+            calculate_order_total(items)
+
+    # Cac test case bo sung
+
+    def test_zero_price(self):
+        items = [{"unit_price": 0, "quantity": 2}]
+        self.assertEqual(
+            calculate_order_total(items),
+            Decimal("0")
+        )
+
+    def test_boolean_quantity(self):
+        items = [{"unit_price": 30000, "quantity": True}]
+        with self.assertRaises(ValueError):
+            calculate_order_total(items)
+
+    def test_non_finite_price(self):
+        for price in ["NaN", "Infinity", "-Infinity"]:
+            with self.subTest(price=price):
+                items = [{"unit_price": price, "quantity": 2}]
+                with self.assertRaises(ValueError):
+                    calculate_order_total(items)
+
+    def test_string_quantity(self):
+        items = [{"unit_price": 30000, "quantity": "2"}]
         with self.assertRaises(ValueError):
             calculate_order_total(items)
 
