@@ -1,5 +1,9 @@
-﻿from flask import Blueprint
+﻿
+from flask import Blueprint
 
-order_bp = Blueprint("orders", __name__, url_prefix="/orders")
+orders_bp = Blueprint("orders", __name__, url_prefix="/orders")
+
+# Giữ tên tương thích với các file nội bộ trong module.
+order_bp = orders_bp
 
 from . import routes  # noqa: E402, F401

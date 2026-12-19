@@ -1,0 +1,76 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tạo đơn hàng</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #fff7fa; padding: 25px; color: #493942; }
+        .container { max-width: 850px; margin: auto; background: white; padding: 25px; border-radius: 14px; }
+        h1 { color: #bd6689; }
+        label { display: block; margin: 15px 0 7px; }
+        select, input { padding: 10px; border: 1px solid #e5cbd6; border-radius: 7px; width: 100%; box-sizing: border-box; }
+        button, a { display: inline-block; padding: 10px 15px; border: 0; border-radius: 7px; text-decoration: none; cursor: pointer; margin-top: 15px; }
+        .primary { background: #d982a4; color: white; }
+        .secondary { background: #f5e7ed; color: #75465b; }
+        .item { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin: 12px 0; }
+        .message { background: #fff0f5; padding: 10px; border-radius: 7px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Tạo đơn hàng mới</h1>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+        <label>Khách hàng</label>
+        <select name="customer_id">
+            <option value="">Khách lẻ</option>
+            {% for customer in customers %}
+                <option value="{{ customer['id'] }}">
+                    {{ customer['name'] }}{% if customer['phone'] %} - {{ customer['phone'] }}{% endif %}
+                </option>
+            {% endfor %}
+        </select>
+
+        <h3>Sản phẩm</h3>
+        <div id="items">
+            <div class="item">
+                <select name="product_id" required>
+                    <option value="">-- Chọn sản phẩm --</option>
+                    {% for product in products %}
+                        <option value="{{ product['id'] }}">
+                            {{ product['name'] }} - {{ "{:,.0f}".format(product['price']) }} đ
+                            (Còn {{ product['stock'] }})
+                        </option>
+                    {% endfor %}
+                </select>
+                <input type="number" name="quantity" min="1" value="1" required>
+            </div>
+        </div>
+
+        <button class="secondary" type="button" onclick="addItem()">+ Thêm sản phẩm</button>
+        <br>
+        <button class="primary" type="submit">Tạo đơn hàng</button>
+        <a class="secondary" href="{{ url_for('orders.index') }}">Quay lại</a>
+    </form>
+</div>
+
+<script>
+function addItem() {
+    const container = document.getElementById("items");
+    const firstItem = container.querySelector(".item");
+    const newItem = firstItem.cloneNode(true);
+    newItem.querySelector("select").selectedIndex = 0;
+    newItem.querySelector("input").value = 1;
+    container.appendChild(newItem);
+}
+</script>
+</body>
+</html>

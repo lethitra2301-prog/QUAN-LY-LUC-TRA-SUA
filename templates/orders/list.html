@@ -1,64 +1,101 @@
-﻿<!DOCTYPE html>
+﻿
+<!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <title>Danh sách đơn hàng - Lục Trà Sữa</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/orders.css') }}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản lý đơn hàng</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #fff7fa; margin: 0; padding: 25px; color: #493942; }
+        .container { max-width: 1100px; margin: auto; background: white; padding: 25px; border-radius: 14px; }
+        h1 { color: #bd6689; }
+        a, button { text-decoration: none; border: 0; border-radius: 7px; padding: 9px 13px; cursor: pointer; }
+        .primary { background: #d982a4; color: white; }
+        .filter { display: flex; gap: 10px; margin: 20px 0; flex-wrap: wrap; }
+        input, select { padding: 10px; border: 1px solid #e5cbd6; border-radius: 7px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; border-bottom: 1px solid #f0e2e8; text-align: left; }
+        th { background: #fff0f5; }
+        .message { padding: 10px; background: #fff0f5; margin: 10px 0; border-radius: 7px; }
+        .pagination { margin-top: 20px; display: flex; gap: 12px; align-items: center; }
+        .secondary { background: #f5e7ed; color: #75465b; }
+    </style>
 </head>
 <body>
-  <main class="orders-page">
-    <header class="orders-header">
-      <h1>Danh sách đơn hàng</h1>
-      <a href="/orders/create" class="btn-primary">+ Tạo đơn hàng</a>
-    </header>
+<div class="container">
+    <h1>Quản lý đơn hàng</h1>
 
-    <section class="orders-table-wrap">
-      <table class="orders-table">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <a class="primary" href="{{ url_for('orders.create_order') }}">+ Tạo đơn hàng</a>
+
+    <form class="filter" method="GET">
+        <input type="text" name="keyword" placeholder="Tìm mã đơn hoặc tên khách hàng"
+               value="{{ keyword }}">
+
+        <select name="status">
+            <option value="">Tất cả trạng thái</option>
+            <option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>Chờ xử lý</option>
+            <option value="preparing" {% if selected_status == 'preparing' %}selected{% endif %}>Đang chuẩn bị</option>
+            <option value="completed" {% if selected_status == 'completed' %}selected{% endif %}>Hoàn thành</option>
+            <option value="cancelled" {% if selected_status == 'cancelled' %}selected{% endif %}>Đã hủy</option>
+        </select>
+
+        <button class="primary" type="submit">Tìm kiếm</button>
+        <a class="secondary" href="{{ url_for('orders.index') }}">Làm mới</a>
+    </form>
+
+    <table>
         <thead>
-          <tr>
+        <tr>
             <th>Mã đơn</th>
             <th>Khách hàng</th>
-            <th>Nhân viên</th>
+            <th>Ngày tạo</th>
+            <th>Tổng tiền</th>
             <th>Trạng thái</th>
-            <th>Tạm tính</th>
-            <th>Thao tác</th>
-          </tr>
+            <th>Chi tiết</th>
+        </tr>
         </thead>
         <tbody>
-          {% for order in orders %}
-          <tr>
-            <td>{{ order.order_code }}</td>
-            <td>{{ order.customer_name or "Khách lẻ" }}</td>
-            <td>{{ order.employee_name or "-" }}</td>
-            <td>{{ order.status }}</td>
-            <td>{{ order.subtotal }}</td>
+        {% for order in orders %}
+        <tr>
+            <td>{{ order['order_code'] or ('DH%06d'|format(order['id'])) }}</td>
+            <td>{{ order['customer_name'] or 'Khách lẻ' }}</td>
+            <td>{{ order['created_at'] }}</td>
+            <td>{{ "{:,.0f}".format(order['total']) }} đ</td>
             <td>
-              <a href="/orders/{{ order.id }}">Chi tiết</a>
-              <a href="/invoices/{{ order.id }}">Hóa đơn</a>
+                {% if order['status'] == 'pending' %}Chờ xử lý
+                {% elif order['status'] == 'preparing' %}Đang chuẩn bị
+                {% elif order['status'] == 'completed' %}Hoàn thành
+                {% elif order['status'] == 'cancelled' %}Đã hủy
+                {% else %}{{ order['status'] }}
+                {% endif %}
             </td>
-          </tr>
-          {% else %}
-          <tr>
-            <td colspan="6">Chưa có đơn hàng nào.</td>
-          </tr>
-          {% endfor %}
+            <td>
+                <a class="secondary" href="{{ url_for('orders.order_detail', order_id=order['id']) }}">Xem</a>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6">Chưa có đơn hàng nào.</td></tr>
+        {% endfor %}
         </tbody>
-      </table>
-    </section>
+    </table>
 
-    {% if pagination %}
-    <nav class="orders-pagination" aria-label="Phân trang đơn hàng">
-      <span>Trang {{ pagination.page }} / {{ pagination.total_pages }} ({{ pagination.total_items }} đơn)</span>
-      <div>
+    <div class="pagination">
         {% if pagination.has_prev %}
-        <a href="/orders/?page={{ pagination.page - 1 }}&per_page={{ pagination.per_page }}">Trước</a>
+            <a class="secondary" href="{{ url_for('orders.index', page=pagination.page - 1, keyword=keyword, status=selected_status) }}">Trang trước</a>
         {% endif %}
+
+        <span>Trang {{ pagination.page }} / {{ pagination.total_pages }} — {{ pagination.total }} đơn hàng</span>
+
         {% if pagination.has_next %}
-        <a href="/orders/?page={{ pagination.page + 1 }}&per_page={{ pagination.per_page }}">Sau</a>
+            <a class="secondary" href="{{ url_for('orders.index', page=pagination.page + 1, keyword=keyword, status=selected_status) }}">Trang sau</a>
         {% endif %}
-      </div>
-    </nav>
-    {% endif %}
-  </main>
+    </div>
+</div>
 </body>
 </html>

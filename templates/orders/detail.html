@@ -1,0 +1,79 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chi tiết đơn hàng</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #fff7fa; padding: 25px; color: #493942; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 25px; border-radius: 14px; }
+        h1 { color: #bd6689; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; border-bottom: 1px solid #f0e2e8; text-align: left; }
+        th { background: #fff0f5; }
+        select, button, a { padding: 10px; border-radius: 7px; border: 1px solid #e5cbd6; }
+        button { background: #d982a4; color: white; cursor: pointer; }
+        a { background: #f5e7ed; color: #75465b; text-decoration: none; }
+        .message { background: #fff0f5; padding: 10px; margin: 10px 0; border-radius: 7px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Chi tiết đơn hàng</h1>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <p><strong>Mã đơn:</strong>
+        {{ order['order_code'] or ('DH%06d'|format(order['id'])) }}
+    </p>
+    <p><strong>Khách hàng:</strong> {{ order['customer_name'] or 'Khách lẻ' }}</p>
+    <p><strong>Số điện thoại:</strong> {{ order['customer_phone'] or 'Không có' }}</p>
+    <p><strong>Ngày tạo:</strong> {{ order['created_at'] }}</p>
+
+    <form method="POST"
+          action="{{ url_for('orders.update_order_status', order_id=order['id']) }}">
+        <label><strong>Trạng thái:</strong></label>
+        <select name="status">
+            <option value="pending" {% if order['status'] == 'pending' %}selected{% endif %}>Chờ xử lý</option>
+            <option value="preparing" {% if order['status'] == 'preparing' %}selected{% endif %}>Đang chuẩn bị</option>
+            <option value="completed" {% if order['status'] == 'completed' %}selected{% endif %}>Hoàn thành</option>
+            <option value="cancelled" {% if order['status'] == 'cancelled' %}selected{% endif %}>Đã hủy</option>
+        </select>
+        <button type="submit">Cập nhật</button>
+    </form>
+
+    <h3>Danh sách sản phẩm</h3>
+    <table>
+        <thead>
+        <tr>
+            <th>Sản phẩm</th>
+            <th>Đơn giá</th>
+            <th>Số lượng</th>
+            <th>Thành tiền</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for item in items %}
+        <tr>
+            <td>{{ item['product_name'] or 'Sản phẩm đã xóa' }}</td>
+            <td>{{ "{:,.0f}".format(item['price']) }} đ</td>
+            <td>{{ item['quantity'] }}</td>
+            <td>{{ "{:,.0f}".format(item['price'] * item['quantity']) }} đ</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4">Đơn hàng chưa có sản phẩm.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <h3>Tổng tiền: {{ "{:,.0f}".format(order['total']) }} đ</h3>
+
+    <a href="{{ url_for('orders.index') }}">Quay lại danh sách</a>
+</div>
+</body>
+</html>
