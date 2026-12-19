@@ -1,0 +1,72 @@
+﻿{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-2">Lập hóa đơn</h2>
+    <p class="text-muted">Tạo hóa đơn cho đơn hàng {{ order.order_code }}</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h5>Thông tin đơn hàng</h5>
+            <p><strong>Mã đơn hàng:</strong> {{ order.order_code }}</p>
+            <p><strong>Khách hàng:</strong> {{ order.customer_name }}</p>
+            <p>
+                <strong>Tổng tiền:</strong>
+                {{ "{:,.0f}".format(order.total) }} đ
+            </p>
+
+            <hr>
+
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label">Giảm giá (VNĐ)</label>
+                    <input
+                        type="number"
+                        name="discount_amount"
+                        class="form-control"
+                        min="0"
+                        max="{{ order.total }}"
+                        value="0"
+                        required
+                    >
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Phương thức thanh toán</label>
+                    <select name="payment_method" class="form-select" required>
+                        <option value="cash">Tiền mặt</option>
+                        <option value="card">Thẻ</option>
+                        <option value="transfer">Chuyển khoản</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Ghi chú</label>
+                    <textarea
+                        name="note"
+                        class="form-control"
+                        rows="3"
+                        maxlength="255"
+                        placeholder="Nhập ghi chú nếu có..."
+                    ></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Tạo hóa đơn
+                </button>
+
+                <a href="{{ url_for('orders.order_detail', order_id=order.id) }}"
+                   class="btn btn-outline-secondary">
+                    Quay lại
+                </a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
