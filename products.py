@@ -27,3 +27,6 @@ def index():
 @login_required
 def form(item_id=None):
     item = db.session.get(Product, item_id) if item_id else Product()
+
+    if item_id and item is None:
+        abort(404)
