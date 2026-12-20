@@ -296,7 +296,10 @@
             </div>
 
             <button type="submit">Áp dụng</button>
-
+            <a href="{{ url_for('reports.index', period='today') }}"
+               class="rep-btn">
+                 Hôm nay
+            </a>
             <a href="{{ url_for('reports.index') }}"
                class="rep-btn">
                 Tháng hiện tại

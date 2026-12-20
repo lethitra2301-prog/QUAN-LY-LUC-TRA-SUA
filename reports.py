@@ -30,6 +30,10 @@ def get_report_dates():
     """Lấy khoảng ngày người dùng chọn."""
 
     today = date.today()
+    period = request.args.get("period", "").strip()
+
+    if period == "today":
+        return today, today
 
     start_text = request.args.get(
         "start_date",
