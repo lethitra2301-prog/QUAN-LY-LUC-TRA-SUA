@@ -34,7 +34,11 @@ def get_report_dates():
 
     if period == "today":
         return today, today
-
+    
+    if period == "yesterday":
+        yesterday = today - timedelta(days=1)
+        return yesterday, yesterday
+    
     start_text = request.args.get(
         "start_date",
         ""

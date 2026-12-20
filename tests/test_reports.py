@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 def login_as_admin(client):
     return client.post(
@@ -54,4 +54,17 @@ def test_reports_filter_today(client):
     assert response.status_code == 200
     assert response.data.count(
         f'value="{today}"'.encode("utf-8")
+    ) >= 2    
+    
+    
+def test_reports_filter_yesterday(client):
+    login_as_admin(client)
+
+    yesterday = (date.today() - timedelta(days=1)).isoformat()
+
+    response = client.get("/reports/?period=yesterday")
+
+    assert response.status_code == 200
+    assert response.data.count(
+        f'value="{yesterday}"'.encode("utf-8")
     ) >= 2    
