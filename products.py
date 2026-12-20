@@ -16,9 +16,9 @@ def index():
     query = Product.query
 
     if q:
-    query = query.filter(Product.name.contains(q))
+        query = query.filter(Product.name.contains(q))
 
     return render_template(
         "products.html",
-        products=query.all()
+        products=query.order_by(Product.id.desc()).all()
     )
