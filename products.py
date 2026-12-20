@@ -12,6 +12,7 @@ products_bp = Blueprint(
 @products_bp.route("/")
 @login_required
 def index():
+    q = request.args.get("q", "").strip()
     query = Product.query
 
     return render_template(
