@@ -8,18 +8,19 @@ Ghi nhận, phân loại và theo dõi các vấn đề phát hiện trong quá 
 
 | Mã lỗi | Chức năng | Mô tả | Mức độ | Trạng thái |
 |---|---|---|---|---|
-| BUG001 | Quản lý sản phẩm | Các yêu cầu kiểm thử sản phẩm trả về HTTP 404 do chưa tìm thấy route xử lý tương ứng trong môi trường kiểm thử. | Cao | Chờ xác minh và xử lý |
-| BUG002 | Quản lý kho | Kiểm thử trang quản lý kho thất bại do template gọi endpoint products.index chưa được đăng ký trong ứng dụng kiểm thử. | Trung bình | Chờ xác minh và xử lý |
+| BUG001 | Quản lý sản phẩm | 5 test case thất bại do lỗi endpoint, hàm xử lý form không trả về response hợp lệ và yêu cầu xóa sản phẩm trả về HTTP 404. | Cao | Chờ xác minh và xử lý |
+| BUG002 | Quản lý kho | Lỗi BuildError do template gọi endpoint products.index trong môi trường kiểm thử ở lần chạy trước. Lỗi không còn xuất hiện trong lần kiểm thử mới nhất. | Trung bình | Chờ xác nhận |
+| BUG003 | Đăng ký tài khoản | 5 test case thất bại do ứng dụng không tìm thấy template register.html khi hiển thị trang đăng ký. | Cao | Chờ xác minh và xử lý |
 
 ## 3. Chi tiết lỗi
 
-### BUG001 – Các route quản lý sản phẩm chưa hoạt động
+### BUG001 – Lỗi trong chức năng quản lý sản phẩm
 
 - **Mã lỗi:** BUG001
 - **Chức năng:** Quản lý sản phẩm.
 - **Bước phát hiện:** Chạy kiểm thử tự động bằng Pytest.
-- **Kết quả thực tế:** Các yêu cầu truy cập danh sách, tìm kiếm, thêm, sửa và xóa sản phẩm trả về HTTP 404.
-- **Nguyên nhân sơ bộ:** Tại thời điểm kiểm thử, file products.py chưa có các route xử lý tương ứng.
+- **Kết quả thực tế:** Có 5 test case thất bại. Các lỗi gồm BuildError khi tạo URL endpoint, hàm xử lý form không trả về response hợp lệ và yêu cầu xóa sản phẩm trả về HTTP 404.
+- **Nguyên nhân sơ bộ:** Các endpoint hoặc chức năng xử lý sản phẩm trong môi trường kiểm thử chưa đáp ứng yêu cầu của các test case.
 - **Mức độ:** Cao.
 - **Trạng thái:** Chờ xác minh và xử lý.
 
@@ -27,22 +28,32 @@ Ghi nhận, phân loại và theo dõi các vấn đề phát hiện trong quá 
 
 - **Mã lỗi:** BUG002
 - **Chức năng:** Quản lý kho.
-- **Bước phát hiện:** Đăng nhập rồi truy cập trang /inventory/.
-- **Kết quả thực tế:** Kiểm thử thất bại với lỗi BuildError.
-- **Nguyên nhân sơ bộ:** Template base.html gọi url_for('products.index') nhưng endpoint này chưa được đăng ký trong ứng dụng kiểm thử.
+- **Bước phát hiện:** Chạy kiểm thử trang quản lý kho sau khi đăng nhập.
+- **Kết quả thực tế:** Lần kiểm thử trước thất bại với lỗi BuildError do template base.html gọi url_for('products.index') nhưng endpoint chưa được đăng ký trong ứng dụng kiểm thử.
+- **Kết quả kiểm thử mới nhất:** Không còn test quản lý kho nào thất bại trong lần chạy toàn bộ bộ kiểm thử.
 - **Mức độ:** Trung bình.
+- **Trạng thái:** Chờ xác nhận.
+
+### BUG003 – Thiếu template trang đăng ký tài khoản
+
+- **Mã lỗi:** BUG003
+- **Chức năng:** Đăng ký tài khoản.
+- **Bước phát hiện:** Chạy kiểm thử tự động bằng Pytest.
+- **Kết quả thực tế:** 5 test case thất bại với lỗi TemplateNotFound: register.html khi ứng dụng cần hiển thị trang đăng ký.
+- **Nguyên nhân sơ bộ:** Chưa có template register.html trong thư mục templates tại thời điểm kiểm thử.
+- **Mức độ:** Cao.
 - **Trạng thái:** Chờ xác minh và xử lý.
 
 ## 4. Tổng hợp kết quả
 
-- Tổng số test case: 36.
-- Số test Passed: 28.
-- Số test Failed: 8.
-- Số nhóm vấn đề được ghi nhận: 2.
-- Tỷ lệ Passed: 77,78%.
-- Các test đăng nhập, đăng xuất và tính tổng tiền đơn hàng đều đạt.
+- Tổng số test case: 49.
+- Số test Passed: 39.
+- Số test Failed: 10.
+- Tỷ lệ Passed: 79,59%.
+- Số nhóm vấn đề được ghi nhận: 3.
+- Các test đăng nhập, đăng xuất và các nhóm kiểm thử còn lại ngoài đăng ký, sản phẩm đều đạt trong lần chạy mới nhất.
 
-Lưu ý: BUG001 và BUG002 là hai nhóm vấn đề được tổng hợp từ kết quả kiểm thử hiện tại. Cần xác minh nguyên nhân và kiểm thử lại sau khi các chức năng liên quan được hoàn thiện.
+Lưu ý: BUG001 và BUG003 vẫn còn xuất hiện trong kết quả kiểm thử mới nhất. BUG002 không còn tái xuất hiện nhưng cần xác nhận trước khi đóng lỗi.
 
 ## 5. Quy trình xử lý lỗi
 
@@ -61,4 +72,4 @@ Lưu ý: BUG001 và BUG002 là hai nhóm vấn đề được tổng hợp từ 
 
 **Người lập báo cáo:** Thành viên 6
 
-**Ngày ghi nhận:** 19/12/2026
+**Ngày ghi nhận:** 20/12/2026
