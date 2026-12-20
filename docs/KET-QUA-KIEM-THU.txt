@@ -3,36 +3,44 @@
 
 Cong cu: Python 3.13.14, Pytest 9.2.0
 Nguoi thuc hien: Thanh vien 6
-Ngay kiem thu: 19/12/2026
+Ngay kiem thu: 20/12/2026
 
 Lenh kiem thu:
 python -m pytest -v
 
 TONG HOP KET QUA
 ----------------
-Tong so test case: 32
-Passed: 24
-Failed: 8
-Ty le Passed: 75%
+Tong so test case: 49
+Passed: 39
+Failed: 10
+Ty le Passed: 79.59%
 
 CHI TIET
 --------
-1. Dang nhap, dang xuat: 7 Passed, 0 Failed.
-2. Quan ly kho: 6 Passed, 1 Failed.
-3. Tinh tong tien don hang: 11 Passed, 0 Failed.
-4. Quan ly san pham: 0 Passed, 7 Failed.
+1. Dang nhap, dang xuat: 14 Passed, 0 Failed.
+2. Dang ky tai khoan: 1 Passed, 5 Failed.
+3. Quan ly san pham: 0 Passed, 5 Failed.
+4. Cac nhom kiem thu con lai: 24 Passed, 0 Failed.
+
+Thong tin bo sung:
+- 6 warnings.
+- 3 subtests passed.
 
 CAC VAN DE DUOC GHI NHAN
 ------------------------
-- Cac route quan ly san pham tra ve HTTP 404.
-- Trang quan ly kho gap BuildError do endpoint products.index
-  chua ton tai trong moi truong kiem thu.
+- Quan ly san pham: loi BuildError khi tao URL endpoint,
+  ham xu ly form khong tra ve response hop le va yeu cau xoa
+  san pham tra ve HTTP 404.
+- Dang ky tai khoan: 5 test that bai do thieu template
+  register.html.
+- Quan ly kho: loi BuildError products.index cua lan kiem thu
+  truoc khong con xuat hien trong lan kiem thu moi nhat.
 
 KET LUAN
 --------
-Co 24/32 test case dat yeu cau.
-Con 8 test case that bai, can duoc cac thanh vien phu trach
-chuc nang kiem tra va xu ly.
+Co 39/49 test case dat yeu cau, tuong ung 79.59%.
+Con 10 test case that bai, gom 5 test quan ly san pham
+va 5 test dang ky tai khoan.
 
-Thanh vien 6 chi ghi nhan va bao cao ket qua kiem thu,
+Thanh vien 6 ghi nhan va bao cao ket qua kiem thu,
 khong tu y sua code chuc nang cua thanh vien khac.
