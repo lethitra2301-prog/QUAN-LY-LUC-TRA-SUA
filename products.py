@@ -8,3 +8,13 @@ products_bp = Blueprint(
     __name__,
     url_prefix='/products'
 )
+
+@products_bp.route("/")
+@login_required
+def index():
+    query = Product.query
+
+    return render_template(
+        "products.html",
+        products=query.all()
+    )
