@@ -15,6 +15,9 @@ def index():
     q = request.args.get("q", "").strip()
     query = Product.query
 
+    if q:
+    query = query.filter(Product.name.contains(q))
+
     return render_template(
         "products.html",
         products=query.all()
