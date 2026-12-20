@@ -68,3 +68,21 @@ def test_reports_filter_yesterday(client):
     assert response.data.count(
         f'value="{yesterday}"'.encode("utf-8")
     ) >= 2    
+    
+    
+def test_reports_filter_7days(client):
+    login_as_admin(client)
+
+    today = date.today()
+    start_date = (today - timedelta(days=6)).isoformat()
+    end_date = today.isoformat()
+
+    response = client.get("/reports/?period=7days")
+
+    assert response.status_code == 200
+    assert response.data.count(
+        f'value="{start_date}"'.encode("utf-8")
+    ) >= 1
+    assert response.data.count(
+        f'value="{end_date}"'.encode("utf-8")
+    ) >= 1
