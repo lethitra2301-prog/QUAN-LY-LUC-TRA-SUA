@@ -1,0 +1,193 @@
+
+{% extends "base.html" %}
+
+{% block title %}Chi tiết đơn hàng{% endblock %}
+
+{% block content %}
+
+<style>
+    @media print {
+        body {
+            background: white !important;
+        }
+
+        .no-print {
+            display: none !important;
+        }
+
+        .panel {
+            box-shadow: none !important;
+            border: 1px solid #ddd !important;
+            break-inside: avoid;
+        }
+
+        .invoice-container {
+            max-width: 100% !important;
+            margin: 0 !important;
+        }
+
+        h1, h2, h3, p, td, th {
+            color: black !important;
+        }
+    }
+
+    .invoice-container {
+        max-width: 1000px;
+        margin: auto;
+    }
+
+    .invoice-heading {
+        text-align: center;
+        padding: 15px 0;
+    }
+
+    .invoice-heading h2 {
+        margin-bottom: 5px;
+    }
+
+    .invoice-total {
+        text-align: right;
+        font-size: 22px;
+        font-weight: bold;
+        margin-top: 20px;
+    }
+</style>
+
+<div class="invoice-container">
+
+    <div class="topline no-print">
+        <div>
+            <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
+            <h1>Chi tiết đơn hàng #{{ order.id }}</h1>
+            <p class="muted">Thông tin và hóa đơn đơn hàng.</p>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn" onclick="window.print()">
+                In hóa đơn
+            </button>
+
+            <a href="{{ url_for('orders.index') }}" class="btn secondary">
+                Quay lại
+            </a>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="invoice-heading">
+            <h2>HÓA ĐƠN BÁN HÀNG</h2>
+            <p>QUÁN TRÀ SỮA</p>
+            <p>Mã hóa đơn: #{{ order.id }}</p>
+            <p>Ngày lập:
+                {{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "—" }}
+            </p>
+        </div>
+
+        <hr>
+
+        <h3>Thông tin đơn hàng</h3>
+
+        <p>
+            <strong>Khách hàng:</strong>
+            {{ order.customer.name if order.customer else "Khách lẻ" }}
+        </p>
+
+        <p>
+            <strong>Số điện thoại:</strong>
+            {{ order.customer.phone if order.customer and order.customer.phone else "—" }}
+        </p>
+
+        <p>
+            <strong>Nhân viên:</strong>
+            {{ order.employee.name if order.employee else "Chưa xác định" }}
+        </p>
+
+        <p>
+            <strong>Trạng thái:</strong>
+            {{ order.status }}
+        </p>
+    </div>
+
+    <div class="panel" style="margin-top:20px;">
+        <h3>Chi tiết sản phẩm</h3>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Sản phẩm</th>
+                        <th>Đơn giá</th>
+                        <th>Số lượng</th>
+                        <th>Thành tiền</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in order.items %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+
+                        <td>{{ item.product.name }}</td>
+
+                        <td>
+                            {{ "{:,.0f}".format(item.unit_price) }} đ
+                        </td>
+
+                        <td>{{ item.quantity }}</td>
+
+                        <td>
+                            <strong>
+                                {{ "{:,.0f}".format(item.unit_price * item.quantity) }} đ
+                            </strong>
+                        </td>
+                    </tr>
+
+                    {% else %}
+                    <tr>
+                        <td colspan="5" style="text-align:center;">
+                            Đơn hàng chưa có sản phẩm.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="invoice-total">
+            Tổng thanh toán: {{ "{:,.0f}".format(order.total) }} đ
+        </div>
+
+        <hr>
+
+        <div class="invoice-heading">
+            <p>Cảm ơn quý khách đã mua hàng!</p>
+            <p>Hẹn gặp lại quý khách.</p>
+        </div>
+    </div>
+
+    <div class="panel no-print" style="margin-top:20px;">
+        <h3>Cập nhật trạng thái đơn hàng</h3>
+
+        <form method="POST"
+              action="{{ url_for('orders.update_status', order_id=order.id) }}">
+
+            <label for="status">Trạng thái đơn hàng</label>
+
+            <select name="status" id="status">
+                {% for status in ["Chờ xử lý", "Đang chuẩn bị", "Hoàn thành", "Đã hủy"] %}
+                <option value="{{ status }}"
+                    {% if order.status == status %}selected{% endif %}>
+                    {{ status }}
+                </option>
+                {% endfor %}
+            </select>
+
+            <button type="submit" class="btn full">
+                Cập nhật trạng thái
+            </button>
+        </form>
+    </div>
+
+</div>
+{% endblock %}

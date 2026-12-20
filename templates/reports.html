@@ -1,0 +1,565 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<style>
+.rep-page {
+    padding: 24px;
+    color: #493b43;
+}
+
+.rep-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 22px;
+}
+
+.rep-header h2 {
+    color: #c65383;
+    font-weight: 800;
+    margin: 0;
+}
+
+.rep-header p {
+    color: #8b7a83;
+    margin: 6px 0 0;
+}
+
+.rep-btn {
+    display: inline-block;
+    padding: 10px 17px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 600;
+    background: #e879a5;
+    color: white;
+    border: none;
+}
+
+.rep-btn:hover {
+    background: #ce5687;
+    color: white;
+}
+
+.rep-panel {
+    background: white;
+    border: 1px solid #f4dce6;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 22px;
+    box-shadow: 0 4px 14px rgba(180, 100, 135, 0.06);
+}
+
+.rep-panel h5 {
+    color: #b84e7c;
+    font-weight: 750;
+    margin-bottom: 17px;
+}
+
+.rep-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 14px;
+}
+
+.rep-filter .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.rep-filter label {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.rep-filter input {
+    border: 1px solid #ebcbd9;
+    border-radius: 9px;
+    padding: 9px 12px;
+}
+
+.rep-filter button {
+    background: #d96d98;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    padding: 10px 18px;
+    font-weight: 600;
+}
+
+.rep-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.rep-stat {
+    background: white;
+    border: 1px solid #f2dce6;
+    border-radius: 15px;
+    padding: 19px;
+    box-shadow: 0 4px 14px rgba(180, 100, 135, 0.05);
+}
+
+.rep-stat .stat-label {
+    color: #897984;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.rep-stat .stat-value {
+    color: #c65383;
+    font-size: 23px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+}
+
+.rep-stat .stat-note {
+    color: #9d8c95;
+    font-size: 12px;
+    margin-top: 7px;
+}
+
+.rep-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.rep-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.rep-table th {
+    background: #fff1f6;
+    color: #a64b73;
+    padding: 12px 10px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.rep-table td {
+    padding: 12px 10px;
+    border-bottom: 1px solid #f5e7ed;
+}
+
+.rep-table tr:last-child td {
+    border-bottom: none;
+}
+
+.rep-table tbody tr:hover {
+    background: #fff9fb;
+}
+
+.rep-empty {
+    text-align: center;
+    color: #9b8992;
+    padding: 25px !important;
+}
+
+.rep-bar-row {
+    margin-bottom: 16px;
+}
+
+.rep-bar-info {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 14px;
+    margin-bottom: 6px;
+}
+
+.rep-bar-bg {
+    height: 11px;
+    background: #f8e7ee;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.rep-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #f2a5c1, #d96d98);
+    border-radius: 20px;
+}
+
+.rep-status {
+    display: flex;
+    justify-content: space-between;
+    padding: 11px 0;
+    border-bottom: 1px solid #f5e7ed;
+}
+
+.rep-status:last-child {
+    border-bottom: none;
+}
+
+.rep-badge {
+    background: #fff0f5;
+    color: #bd5682;
+    border-radius: 20px;
+    padding: 4px 11px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.rep-section-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.rep-section-title h5 {
+    margin: 0;
+}
+
+.rep-table-wrap {
+    overflow-x: auto;
+}
+
+@media (max-width: 900px) {
+    .rep-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .rep-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 520px) {
+    .rep-page {
+        padding: 12px;
+    }
+
+    .rep-stats {
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+    }
+
+    .rep-stat {
+        padding: 13px;
+    }
+
+    .rep-stat .stat-value {
+        font-size: 18px;
+    }
+}
+</style>
+
+<div class="rep-page">
+
+    <div class="rep-header">
+        <div>
+            <h2>📊 Báo cáo thống kê</h2>
+            <p>Theo dõi doanh thu và tình hình kinh doanh của quán</p>
+        </div>
+
+        <a class="rep-btn"
+           href="{{ url_for('reports.export', start_date=start_date.isoformat(), end_date=end_date.isoformat()) }}">
+            ↓ Xuất báo cáo CSV
+        </a>
+    </div>
+
+    <!-- LỌC THỜI GIAN -->
+    <div class="rep-panel">
+        <h5>🔎 Lọc báo cáo theo thời gian</h5>
+
+        <form method="GET"
+              action="{{ url_for('reports.index') }}"
+              class="rep-filter">
+
+            <div class="field">
+                <label>Từ ngày</label>
+                <input type="date"
+                       name="start_date"
+                       value="{{ start_date.isoformat() }}"
+                       required>
+            </div>
+
+            <div class="field">
+                <label>Đến ngày</label>
+                <input type="date"
+                       name="end_date"
+                       value="{{ end_date.isoformat() }}"
+                       required>
+            </div>
+
+            <button type="submit">Áp dụng</button>
+
+            <a href="{{ url_for('reports.index') }}"
+               class="rep-btn">
+                Tháng hiện tại
+            </a>
+        </form>
+    </div>
+
+    <!-- TỔNG QUAN -->
+    <div class="rep-stats">
+
+        <div class="rep-stat">
+            <div class="stat-label">💰 Tổng doanh thu</div>
+            <div class="stat-value">
+                {{ "{:,.0f}".format(total_revenue) }} đ
+            </div>
+            <div class="stat-note">
+                Chỉ tính đơn đã hoàn thành
+            </div>
+        </div>
+
+        <div class="rep-stat">
+            <div class="stat-label">🧾 Tổng số đơn hàng</div>
+            <div class="stat-value">
+                {{ total_orders }}
+            </div>
+            <div class="stat-note">
+                Trong khoảng thời gian đã chọn
+            </div>
+        </div>
+
+        <div class="rep-stat">
+            <div class="stat-label">✅ Đơn hoàn thành</div>
+            <div class="stat-value">
+                {{ completed_count }}
+            </div>
+            <div class="stat-note">
+                Đơn đã thanh toán/hoàn thành
+            </div>
+        </div>
+
+        <div class="rep-stat">
+            <div class="stat-label">📈 Trung bình mỗi đơn</div>
+            <div class="stat-value">
+                {{ "{:,.0f}".format(average_order) }} đ
+            </div>
+            <div class="stat-note">
+                Doanh thu chia số đơn hoàn thành
+            </div>
+        </div>
+
+        <div class="rep-stat">
+            <div class="stat-label">🌸 Doanh thu hôm nay</div>
+            <div class="stat-value">
+                {{ "{:,.0f}".format(today_revenue) }} đ
+            </div>
+            <div class="stat-note">
+                Tính trên tất cả đơn hoàn thành hôm nay
+            </div>
+        </div>
+
+        <div class="rep-stat">
+            <div class="stat-label">❌ Đơn đã hủy</div>
+            <div class="stat-value">
+                {{ cancelled_count }}
+            </div>
+            <div class="stat-note">
+                Trong khoảng thời gian đã chọn
+            </div>
+        </div>
+
+    </div>
+
+    <!-- BIỂU ĐỒ VÀ TRẠNG THÁI -->
+    <div class="rep-grid">
+
+        <div class="rep-panel">
+            <h5>📈 Doanh thu theo ngày</h5>
+
+            {% if daily_revenue %}
+                {% for item in daily_revenue %}
+                    <div class="rep-bar-row">
+
+                        <div class="rep-bar-info">
+                            <span>{{ item.date }}</span>
+                            <strong>
+                                {{ "{:,.0f}".format(item.revenue) }} đ
+                            </strong>
+                        </div>
+
+                        <div class="rep-bar-bg">
+                            <div class="rep-bar"
+                                 style="width: {{ item.width }}%;">
+                            </div>
+                        </div>
+
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="rep-empty">
+                    Chưa có dữ liệu doanh thu trong khoảng thời gian này.
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="rep-panel">
+            <h5>📋 Thống kê trạng thái đơn hàng</h5>
+
+            {% if status_counts %}
+                {% for status, count in status_counts.items() %}
+                    <div class="rep-status">
+                        <span>{{ status }}</span>
+                        <span class="rep-badge">
+                            {{ count }} đơn
+                        </span>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="rep-empty">
+                    Chưa có đơn hàng trong khoảng thời gian này.
+                </div>
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <!-- SẢN PHẨM VÀ NHÂN VIÊN -->
+    <div class="rep-grid">
+
+        <div class="rep-panel">
+            <div class="rep-section-title">
+                <h5>🏆 Top 10 sản phẩm bán chạy</h5>
+            </div>
+
+            <div class="rep-table-wrap">
+                <table class="rep-table">
+                    <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>Sản phẩm</th>
+                            <th>Số lượng</th>
+                            <th>Doanh thu</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for item in best_sellers %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>{{ item.product_name }}</td>
+                                <td>{{ item.total_quantity }}</td>
+                                <td>
+                                    {{ "{:,.0f}".format(item.revenue or 0) }} đ
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="4" class="rep-empty">
+                                    Chưa có dữ liệu sản phẩm.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="rep-panel">
+            <h5>👩‍💼 Doanh thu theo nhân viên</h5>
+
+            <div class="rep-table-wrap">
+                <table class="rep-table">
+                    <thead>
+                        <tr>
+                            <th>Nhân viên</th>
+                            <th>Số đơn</th>
+                            <th>Doanh thu</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for item in employee_revenue %}
+                            <tr>
+                                <td>{{ item.employee_name }}</td>
+                                <td>{{ item.order_count }}</td>
+                                <td>
+                                    {{ "{:,.0f}".format(item.revenue or 0) }} đ
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="3" class="rep-empty">
+                                    Chưa có dữ liệu nhân viên.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ĐƠN HÀNG GẦN ĐÂY -->
+    <div class="rep-panel">
+
+        <h5>🧾 Đơn hàng hoàn thành gần đây</h5>
+
+        <div class="rep-table-wrap">
+            <table class="rep-table">
+                <thead>
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th>Nhân viên</th>
+                        <th>Ngày tạo</th>
+                        <th>Tổng tiền</th>
+                        <th>Trạng thái</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for order in recent_orders %}
+                        <tr>
+                            <td>#{{ order.id }}</td>
+
+                            <td>
+                                {{ order.customer.name if order.customer else "Khách lẻ" }}
+                            </td>
+
+                            <td>
+                                {{ order.employee.name if order.employee else "Chưa xác định" }}
+                            </td>
+
+                            <td>
+                                {{ order.created_at.strftime("%d/%m/%Y %H:%M") if order.created_at else "" }}
+                            </td>
+
+                            <td>
+                                <strong>
+                                    {{ "{:,.0f}".format(order.total or 0) }} đ
+                                </strong>
+                            </td>
+
+                            <td>
+                                <span class="rep-badge">
+                                    {{ order.status }}
+                                </span>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="rep-empty">
+                                Chưa có đơn hàng hoàn thành.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

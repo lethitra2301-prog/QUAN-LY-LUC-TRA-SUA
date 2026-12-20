@@ -1,0 +1,75 @@
+from datetime import datetime
+from werkzeug.security import generate_password_hash, check_password_hash
+from extensions import db
+
+class User(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(50), unique=True, nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
+    full_name = db.Column(db.String(120), nullable=False)
+    role = db.Column(db.String(20), nullable=False, default="staff")
+    active = db.Column(db.Boolean, nullable=False, default=True)
+
+    def set_password(self, password):
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password):
+        return check_password_hash(self.password_hash, password)
+
+class Product(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    category = db.Column(db.String(80), nullable=False, default="Lục trà")
+    price = db.Column(db.Integer, nullable=False, default=0)
+    description = db.Column(db.String(255))
+    active = db.Column(db.Boolean, nullable=False, default=True)
+
+class Customer(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    phone = db.Column(db.String(20), unique=True)
+    email = db.Column(db.String(120))
+    address = db.Column(db.String(255))
+
+class Employee(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    phone = db.Column(db.String(20))
+    position = db.Column(db.String(80), default="Nhân viên")
+    salary = db.Column(db.Integer, default=0)
+    active = db.Column(db.Boolean, nullable=False, default=True)
+
+class Ingredient(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    unit = db.Column(db.String(30), nullable=False, default="kg")
+    quantity = db.Column(db.Float, nullable=False, default=0)
+    min_quantity = db.Column(db.Float, nullable=False, default=0)
+
+class StockMovement(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    ingredient_id = db.Column(db.Integer, db.ForeignKey("ingredient.id"), nullable=False)
+    movement_type = db.Column(db.String(10), nullable=False)  # IN / OUT
+    quantity = db.Column(db.Float, nullable=False)
+    note = db.Column(db.String(255))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    ingredient = db.relationship("Ingredient", backref="movements")
+
+class Order(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    customer_id = db.Column(db.Integer, db.ForeignKey("customer.id"))
+    employee_id = db.Column(db.Integer, db.ForeignKey("employee.id"))
+    total = db.Column(db.Integer, nullable=False, default=0)
+    status = db.Column(db.String(30), nullable=False, default="Hoàn thành")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    customer = db.relationship("Customer")
+    employee = db.relationship("Employee")
+    items = db.relationship("OrderItem", backref="order", cascade="all, delete-orphan")
+
+class OrderItem(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.Integer, db.ForeignKey("order.id"), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey("product.id"), nullable=False)
+    quantity = db.Column(db.Integer, nullable=False)
+    unit_price = db.Column(db.Integer, nullable=False)
+    product = db.relationship("Product")

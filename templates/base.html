@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Quán Lục Trà Sữa{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+{% if session.get('user_id') %}
+<aside class="sidebar">
+  <div class="brand">🍵 <span>QUÁN LỤC<br>TRÀ SỮA</span></div>
+  <div class="user">Xin chào, {{ current_user_name }}</div>
+  <nav>
+    <a href="{{ url_for('index') }}">⌂ Tổng quan</a>
+    <a href="{{ url_for('products.index') }}">🧋 Sản phẩm</a>
+    <a href="{{ url_for('customers.index') }}">♡ Khách hàng</a>
+    <a href="{{ url_for('employees.index') }}">♙ Nhân viên</a>
+    <a href="{{ url_for('orders.index') }}">▤ Đơn hàng</a>
+    <a href="{{ url_for('inventory.index') }}">▦ Kho nguyên liệu</a>
+    <a href="{{ url_for('reports.index') }}">▥ Báo cáo</a>
+  </nav>
+  <a class="logout" href="{{ url_for('auth.logout') }}">Đăng xuất ↗</a>
+</aside>
+{% endif %}
+<main class="{% if session.get('user_id') %}main{% else %}main-auth{% endif %}">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

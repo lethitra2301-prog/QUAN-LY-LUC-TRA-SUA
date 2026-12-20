@@ -1,81 +1,30 @@
+﻿{% extends "base.html" %}
 
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Đăng nhập | Lục Trà Sữa</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
+{% block title %}Đăng nhập | Quán Lục Trà Sữa{% endblock %}
 
-<body class="milk-login">
+{% block content %}
+<section class="login-card">
+    <div class="cup">🧋</div>
+    <p class="eyebrow">WELCOME BACK</p>
+    <h1>Quán Lục Trà Sữa</h1>
+    <p class="muted">Đăng nhập để quản lý cửa hàng</p>
 
-    <main class="milk-login-wrapper">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
 
-        <!-- HÌNH LY TRÀ SỮA BÊN TRÁI -->
-        <section class="milk-visual">
-            <div class="visual-content">
-                <h2>NGỌT NGÀO TỪNG KHOẢNH KHẮC</h2>
-                <p>Chào mừng bạn đến với Lục Trà Sữa</p>
-                <img src="{{ url_for('static', filename='images/login-milktea.png') }}"
-                     alt="Ly trà sữa">
-            </div>
-        </section>
+    <form method="POST" action="{{ url_for('auth.login') }}">
+        <label for="username">Tên đăng nhập</label>
+        <input id="username" name="username" required autofocus>
 
-        <!-- FORM ĐĂNG NHẬP BÊN PHẢI -->
-        <section class="milk-login-panel">
+        <label for="password">Mật khẩu</label>
+        <input id="password" type="password" name="password" required>
 
-            <div class="milk-logo">🧋</div>
+        <button type="submit" class="btn full">Đăng nhập</button>
+    </form>
 
-            <h1>LỤC TRÀ SỮA</h1>
-            <p class="milk-subtitle">HỆ THỐNG QUẢN LÝ QUÁN TRÀ SỮA</p>
-
-            <div class="welcome-text">
-                <h2>Chào mừng trở lại!</h2>
-                <p>Vui lòng đăng nhập để tiếp tục</p>
-            </div>
-
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% for category, message in messages %}
-                    <div class="alert {{ category }}">{{ message }}</div>
-                {% endfor %}
-            {% endwith %}
-
-            <form method="POST">
-
-                <div class="milk-input-group">
-                    <label for="username">Tên đăng nhập</label>
-                    <input type="text"
-                           id="username"
-                           name="username"
-                           placeholder="Nhập tên đăng nhập"
-                           autocomplete="username"
-                           required>
-                </div>
-
-                <div class="milk-input-group">
-                    <label for="password">Mật khẩu</label>
-                    <input type="password"
-                           id="password"
-                           name="password"
-                           placeholder="Nhập mật khẩu"
-                           autocomplete="current-password"
-                           required>
-                </div>
-
-                <button type="submit" class="milk-submit">
-                    ĐĂNG NHẬP →
-                </button>
-
-            </form>
-
-            <p class="milk-footer">
-                © 2026 Lục Trà Sữa Management
-            </p>
-
-        </section>
-
-    </main>
-
-</body>
-</html>
+    <small>Tài khoản mặc định: admin / Admin@123</small>
+</section>
+{% endblock %}
