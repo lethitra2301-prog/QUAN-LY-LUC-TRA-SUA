@@ -38,13 +38,19 @@ def index():
     total_active = Employee.query.filter_by(active=True).count()
     total_inactive = Employee.query.filter_by(active=False).count()
 
+    # Tính tổng quỹ lương của toàn bộ nhân viên
+    total_salary = db.session.query(
+        db.func.coalesce(db.func.sum(Employee.salary), 0)
+    ).scalar()
+
     return render_template(
         "employees.html",
         employees=employees,
         employee=None,
         active_filter=active,
         total_active=total_active,
-        total_inactive=total_inactive
+        total_inactive=total_inactive,
+        total_salary=total_salary
     )
 
 
@@ -124,13 +130,19 @@ def form(item_id=None):
     total_active = Employee.query.filter_by(active=True).count()
     total_inactive = Employee.query.filter_by(active=False).count()
 
+    # Tính tổng quỹ lương của toàn bộ nhân viên
+    total_salary = db.session.query(
+        db.func.coalesce(db.func.sum(Employee.salary), 0)
+    ).scalar()
+
     return render_template(
         "employees.html",
         employees=employees,
         employee=employee,
+        active_filter="",
         total_active=total_active,
         total_inactive=total_inactive,
-        active_filter=""
+        total_salary=total_salary
     )
 
 
