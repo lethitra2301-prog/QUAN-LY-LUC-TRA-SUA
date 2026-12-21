@@ -14,6 +14,7 @@ employees_bp = Blueprint("employees", __name__, url_prefix="/employees")
 @login_required
 def index():
     q = request.args.get("q", "").strip()
+    active = request.args.get("active", "").strip()
 
     query = Employee.query
 
@@ -26,13 +27,20 @@ def index():
             )
         )
 
+    if active == "1":
+        query = query.filter(Employee.active == True)
+    elif active == "0":
+        query = query.filter(Employee.active == False)
+
     employees = query.order_by(Employee.id.desc()).all()
 
     return render_template(
         "employees.html",
         employees=employees,
-        employee=None
+        employee=None,
+        active_filter=active
     )
+    
 
 
 # Thêm và sửa thông tin nhân viên
