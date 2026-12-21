@@ -9,15 +9,17 @@ from utils import login_required
 employees_bp = Blueprint("employees", __name__, url_prefix="/employees")
 
 
-# Hiển thị và tìm kiếm nhân viên
+# Hiển thị, tìm kiếm, lọc và sắp xếp nhân viên
 @employees_bp.route("/")
 @login_required
 def index():
     q = request.args.get("q", "").strip()
     active = request.args.get("active", "").strip()
+    sort = request.args.get("sort", "newest").strip()
 
     query = Employee.query
 
+    # Tìm kiếm nhân viên theo tên, số điện thoại hoặc chức vụ
     if q:
         query = query.filter(
             db.or_(
@@ -27,12 +29,25 @@ def index():
             )
         )
 
+    # Lọc nhân viên theo trạng thái
     if active == "1":
         query = query.filter(Employee.active == True)
     elif active == "0":
         query = query.filter(Employee.active == False)
 
-    employees = query.order_by(Employee.id.desc()).all()
+    # Các lựa chọn sắp xếp được cho phép
+    sort_options = {
+        "newest": Employee.id.desc(),
+        "name": Employee.name.asc(),
+        "salary_asc": Employee.salary.asc(),
+        "salary_desc": Employee.salary.desc()
+    }
+
+    # Nếu lựa chọn không hợp lệ, mặc định sắp xếp mới nhất
+    if sort not in sort_options:
+        sort = "newest"
+
+    employees = query.order_by(sort_options[sort]).all()
 
     # Thống kê số lượng nhân viên theo trạng thái
     total_active = Employee.query.filter_by(active=True).count()
@@ -48,6 +63,7 @@ def index():
         employees=employees,
         employee=None,
         active_filter=active,
+        sort_by=sort,
         total_active=total_active,
         total_inactive=total_inactive,
         total_salary=total_salary
@@ -140,6 +156,7 @@ def form(item_id=None):
         employees=employees,
         employee=employee,
         active_filter="",
+        sort_by="newest",
         total_active=total_active,
         total_inactive=total_inactive,
         total_salary=total_salary

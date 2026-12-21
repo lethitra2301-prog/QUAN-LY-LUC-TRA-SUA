@@ -15,7 +15,7 @@
     </a>
 </div>
 
-<!-- Tìm kiếm và lọc nhân viên -->
+<!-- Tìm kiếm, lọc và sắp xếp nhân viên -->
 <div class="panel">
     <form method="GET" action="{{ url_for('employees.index') }}" class="search">
         <input
@@ -37,7 +37,22 @@
             </option>
         </select>
 
-        <button type="submit" class="btn">Tìm kiếm</button>
+        <select name="sort">
+            <option value="newest" {% if sort_by|default('newest') == 'newest' %}selected{% endif %}>
+                Mới nhất
+            </option>
+            <option value="name" {% if sort_by|default('newest') == 'name' %}selected{% endif %}>
+                Tên A - Z
+            </option>
+            <option value="salary_asc" {% if sort_by|default('newest') == 'salary_asc' %}selected{% endif %}>
+                Lương thấp đến cao
+            </option>
+            <option value="salary_desc" {% if sort_by|default('newest') == 'salary_desc' %}selected{% endif %}>
+                Lương cao đến thấp
+            </option>
+        </select>
+
+        <button type="submit" class="btn">Áp dụng</button>
         <a href="{{ url_for('employees.index') }}" class="btn secondary">Làm mới</a>
     </form>
 </div>
