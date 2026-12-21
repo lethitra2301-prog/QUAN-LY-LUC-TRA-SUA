@@ -34,13 +34,18 @@ def index():
 
     employees = query.order_by(Employee.id.desc()).all()
 
+    # Thống kê số lượng nhân viên theo trạng thái
+    total_active = Employee.query.filter_by(active=True).count()
+    total_inactive = Employee.query.filter_by(active=False).count()
+
     return render_template(
         "employees.html",
         employees=employees,
         employee=None,
-        active_filter=active
+        active_filter=active,
+        total_active=total_active,
+        total_inactive=total_inactive
     )
-    
 
 
 # Thêm và sửa thông tin nhân viên
@@ -115,10 +120,17 @@ def form(item_id=None):
 
     employees = Employee.query.order_by(Employee.id.desc()).all()
 
+    # Thống kê số lượng nhân viên theo trạng thái
+    total_active = Employee.query.filter_by(active=True).count()
+    total_inactive = Employee.query.filter_by(active=False).count()
+
     return render_template(
         "employees.html",
         employees=employees,
-        employee=employee
+        employee=employee,
+        total_active=total_active,
+        total_inactive=total_inactive,
+        active_filter=""
     )
 
 
