@@ -15,7 +15,7 @@
 </div>
 
 <div class="panel">
-    <form method="GET" action="{{ url_for('employees.index') }}" class="search">
+    <form method="on="{{ url_for('employees.index') }}" class="search">
         <input
             type="text"
             name="q"
@@ -39,6 +39,23 @@
         <button type="submit" class="btn">Tìm kiếm</button>
         <a href="{{ url_for('employees.index') }}" class="btn secondary">Làm mới</a>
     </form>
+</div>
+
+<!-- Thống kê nhân viên -->
+<div class="panel">
+    <h2>Thống kê nhân viên</h2>
+
+    <div class="stats">
+        <div>
+            <p class="muted">Đang làm việc</p>
+            <h2>{{ total_active }}</h2>
+        </div>
+
+        <div>
+            <p class="muted">Đã nghỉ</p>
+            <h2>{{ total_inactive }}</h2>
+        </div>
+    </div>
 </div>
 
 {% if employee is not none %}
