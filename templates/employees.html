@@ -2,6 +2,7 @@
 {% extends "base.html" %}
 {% block title %}Quản lý nhân viên{% endblock %}
 {% block content %}
+
 <div class="topline">
     <div>
         <p class="eyebrow">QUẢN LÝ NHÂN VIÊN</p>
@@ -14,8 +15,9 @@
     </a>
 </div>
 
+<!-- Tìm kiếm và lọc nhân viên -->
 <div class="panel">
-    <form method="on="{{ url_for('employees.index') }}" class="search">
+    <form method="GET" action="{{ url_for('employees.index') }}" class="search">
         <input
             type="text"
             name="q"
@@ -23,15 +25,14 @@
             value="{{ request.args.get('q', '') }}"
         >
 
-        <!-- Bộ lọc trạng thái nhân viên được bổ sung -->
         <select name="active">
-            <option value="" {% if active_filter == '' %}selected{% endif %}>
+            <option value="" {% if active_filter|default('') == '' %}selected{% endif %}>
                 Tất cả nhân viên
             </option>
-            <option value="1" {% if active_filter == '1' %}selected{% endif %}>
+            <option value="1" {% if active_filter|default('') == '1' %}selected{% endif %}>
                 Đang làm việc
             </option>
-            <option value="0" {% if active_filter == '0' %}selected{% endif %}>
+            <option value="0" {% if active_filter|default('') == '0' %}selected{% endif %}>
                 Đã nghỉ
             </option>
         </select>
@@ -55,9 +56,15 @@
             <p class="muted">Đã nghỉ</p>
             <h2>{{ total_inactive }}</h2>
         </div>
+
+        <div>
+            <p class="muted">Tổng quỹ lương</p>
+            <h2>{{ "{:,.0f}".format(total_salary or 0) }} VNĐ</h2>
+        </div>
     </div>
 </div>
 
+<!-- Form thêm và chỉnh sửa nhân viên -->
 {% if employee is not none %}
 <div class="panel">
     <h2>
@@ -71,31 +78,49 @@
     <form method="POST" class="form-grid">
         <label>
             Họ và tên *
-            <input type="text" name="name"
-                   value="{{ employee.name or '' }}" required>
+            <input
+                type="text"
+                name="name"
+                value="{{ employee.name or '' }}"
+                required
+            >
         </label>
 
         <label>
             Số điện thoại
-            <input type="text" name="phone"
-                   value="{{ employee.phone or '' }}">
+            <input
+                type="text"
+                name="phone"
+                value="{{ employee.phone or '' }}"
+            >
         </label>
 
         <label>
             Chức vụ
-            <input type="text" name="position"
-                   value="{{ employee.position or 'Nhân viên' }}">
+            <input
+                type="text"
+                name="position"
+                value="{{ employee.position or 'Nhân viên' }}"
+            >
         </label>
 
         <label>
             Lương (VNĐ)
-            <input type="number" name="salary" min="0"
-                   value="{{ employee.salary or 0 }}" required>
+            <input
+                type="number"
+                name="salary"
+                min="0"
+                value="{{ employee.salary or 0 }}"
+                required
+            >
         </label>
 
         <label class="check">
-            <input type="checkbox" name="active"
-                   {% if employee.active %}checked{% endif %}>
+            <input
+                type="checkbox"
+                name="active"
+                {% if employee.active %}checked{% endif %}
+            >
             Đang làm việc
         </label>
 
@@ -107,11 +132,13 @@
 </div>
 {% endif %}
 
+<!-- Danh sách nhân viên -->
 <div class="panel">
     <h2>Danh sách nhân viên</h2>
 
     <p class="muted">
-        Tổng số nhân viên: <strong>{{ employees|length }}</strong>
+        Tổng số nhân viên trong danh sách:
+        <strong>{{ employees|length }}</strong>
     </p>
 
     <div class="table-wrap">
@@ -136,6 +163,7 @@
                     <td>{{ item.phone or 'Chưa có' }}</td>
                     <td>{{ item.position or 'Nhân viên' }}</td>
                     <td>{{ "{:,.0f}".format(item.salary or 0) }} VNĐ</td>
+
                     <td>
                         {% if item.active %}
                             <span class="pill">Đang làm việc</span>
@@ -143,17 +171,21 @@
                             <span class="low">Đã nghỉ</span>
                         {% endif %}
                     </td>
+
                     <td>
                         <a href="{{ url_for('employees.form', item_id=item.id) }}">Sửa</a>
 
-                        <form method="POST"
-                              action="{{ url_for('employees.delete', item_id=item.id) }}"
-                              class="inline"
-                              onsubmit="return confirm('Bạn có chắc muốn xóa nhân viên này?');">
+                        <form
+                            method="POST"
+                            action="{{ url_for('employees.delete', item_id=item.id) }}"
+                            class="inline"
+                            onsubmit="return confirm('Bạn có chắc muốn xóa nhân viên này?');"
+                        >
                             <button type="submit" class="link danger-text">Xóa</button>
                         </form>
                     </td>
                 </tr>
+
                 {% else %}
                 <tr>
                     <td colspan="7">Chưa có nhân viên nào.</td>
