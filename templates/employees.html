@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 {% block title %}Quản lý nhân viên{% endblock %}
 {% block content %}
@@ -21,6 +22,20 @@
             placeholder="Tìm tên, số điện thoại hoặc chức vụ..."
             value="{{ request.args.get('q', '') }}"
         >
+
+        <!-- Bộ lọc trạng thái nhân viên được bổ sung -->
+        <select name="active">
+            <option value="" {% if active_filter == '' %}selected{% endif %}>
+                Tất cả nhân viên
+            </option>
+            <option value="1" {% if active_filter == '1' %}selected{% endif %}>
+                Đang làm việc
+            </option>
+            <option value="0" {% if active_filter == '0' %}selected{% endif %}>
+                Đã nghỉ
+            </option>
+        </select>
+
         <button type="submit" class="btn">Tìm kiếm</button>
         <a href="{{ url_for('employees.index') }}" class="btn secondary">Làm mới</a>
     </form>
