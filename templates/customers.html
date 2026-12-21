@@ -33,6 +33,43 @@
     </form>
 </div>
 
+<!-- Khu vực thêm khách hàng -->
+<div class="panel">
+    <div class="topline">
+        <h2>Thông tin khách hàng</h2>
+
+        <a href="{{ url_for('customers.form') }}" class="btn">
+            + Thêm khách hàng
+        </a>
+    </div>
+
+    {% if customer %}
+    <form method="POST" class="form-grid">
+        <label>
+            Họ và tên
+            <input type="text" name="name" value="{{ customer.name or '' }}" required>
+        </label>
+
+        <label>
+            Số điện thoại
+            <input type="text" name="phone" value="{{ customer.phone or '' }}">
+        </label>
+
+        <label>
+            Email
+            <input type="email" name="email" value="{{ customer.email or '' }}">
+        </label>
+
+        <label>
+            Địa chỉ
+            <input type="text" name="address" value="{{ customer.address or '' }}">
+        </label>
+
+        <button type="submit" class="btn">Lưu khách hàng</button>
+    </form>
+    {% endif %}
+</div>
+
 <!-- Khu vực hiển thị danh sách khách hàng -->
 <div class="panel">
     <h2>Danh sách khách hàng</h2>
