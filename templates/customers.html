@@ -83,6 +83,7 @@
                     <th>Số điện thoại</th>
                     <th>Email</th>
                     <th>Địa chỉ</th>
+                    <th>Thao tác</th>
                 </tr>
             </thead>
 
@@ -93,11 +94,24 @@
                     <td>{{ item.name }}</td>
                     <td>{{ item.phone or 'Chưa cập nhật' }}</td>
                     <td>{{ item.email or 'Chưa cập nhật' }}</td>
-                    <td>{{ item.address or 'Chưa cập nhật' }}</td>
+                   <td>{{ item.address or 'Chưa cập nhật' }}</td>
+
+<td>
+    <a href="{{ url_for('customers.form', item_id=item.id) }}" class="btn">
+        Sửa
+    </a>
+
+    <form method="POST"
+          action="{{ url_for('customers.delete', item_id=item.id) }}"
+          style="display:inline;"
+          onsubmit="return confirm('Bà có chắc muốn xóa khách hàng này không?');">
+        <button type="submit" class="btn danger">Xóa</button>
+    </form>
+</td>
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="5">Chưa có khách hàng nào.</td>
+                    <td colspan="6">Chưa có khách hàng nào.</td>
                 </tr>
                 {% endfor %}
             </tbody>
