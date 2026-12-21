@@ -86,3 +86,24 @@ def test_reports_filter_7days(client):
     assert response.data.count(
         f'value="{end_date}"'.encode("utf-8")
     ) >= 1
+    
+    
+def test_reports_filter_1month(client):
+    login_as_admin(client)
+
+    today = date.today()
+    previous_month = today.replace(day=1) - timedelta(days=1)
+    start_date = previous_month.replace(
+        day=min(today.day, previous_month.day)
+    ).isoformat()
+    end_date = today.isoformat()
+
+    response = client.get("/reports/?period=1month")
+
+    assert response.status_code == 200
+    assert response.data.count(
+        f'value="{start_date}"'.encode("utf-8")
+    ) >= 1
+    assert response.data.count(
+        f'value="{end_date}"'.encode("utf-8")
+    ) >= 1

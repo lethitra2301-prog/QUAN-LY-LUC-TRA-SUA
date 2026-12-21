@@ -43,6 +43,13 @@ def get_report_dates():
         start_date = today - timedelta(days=6)
         return start_date, today
     
+    if period == "1month":
+        previous_month = today.replace(day=1) - timedelta(days=1)
+        start_date = previous_month.replace(
+            day=min(today.day, previous_month.day)
+        )
+        return start_date, today
+
     start_text = request.args.get(
         "start_date",
         ""
