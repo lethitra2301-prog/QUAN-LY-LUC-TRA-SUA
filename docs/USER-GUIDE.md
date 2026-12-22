@@ -1,0 +1,89 @@
+# HƯỚNG DẪN SỬ DỤNG PHẦN MỀM QUẢN LÝ LỤC TRÀ SỮA
+
+## 1. Giới thiệu
+
+Phần mềm Quản lý Lục Trà Sữa được xây dựng nhằm hỗ trợ quản lý hoạt động kinh doanh của cửa hàng, giúp việc quản lý sản phẩm, khách hàng, nhân viên, đơn hàng, hóa đơn và kho hàng thuận tiện hơn.
+
+## 2. Yêu cầu hệ thống
+
+- Hệ điều hành: Windows.
+- Ngôn ngữ lập trình: Python.
+- Framework: Flask.
+- Cơ sở dữ liệu: SQL Server.
+- Trình duyệt: Google Chrome hoặc Microsoft Edge.
+
+## 3. Cài đặt phần mềm
+
+**Bước 1:** Tải mã nguồn dự án từ GitHub.
+
+**Bước 2:** Mở thư mục dự án bằng Visual Studio Code.
+
+**Bước 3:** Tạo môi trường ảo và cài đặt thư viện theo file requirements.txt (nếu có).
+
+**Bước 4:** Cấu hình kết nối cơ sở dữ liệu trong file `.env`.
+
+**Bước 5:** Khởi tạo cơ sở dữ liệu bằng lệnh:
+
+```bash
+python init_db.py
+```
+
+**Bước 6:** Khởi chạy phần mềm:
+
+```bash
+python app.py
+```
+
+**Bước 7:** Mở trình duyệt và truy cập:
+
+```text
+http://127.0.0.1:5000
+```
+
+## 4. Hướng dẫn sử dụng các chức năng
+
+### 4.1. Đăng nhập
+
+- Truy cập địa chỉ phần mềm.
+- Nhập tên tài khoản và mật khẩu.
+- Nhấn nút đăng nhập để truy cập hệ thống.
+
+### 4.2. Quản lý sản phẩm
+
+- Xem danh sách sản phẩm.
+- Thêm sản phẩm mới.
+- Chỉnh sửa thông tin sản phẩm.
+- Xóa sản phẩm.
+- Tìm kiếm sản phẩm theo tên.
+
+### 4.3. Quản lý khách hàng và nhân viên
+
+- Theo dõi danh sách khách hàng, nhân viên.
+- Thêm thông tin mới.
+- Chỉnh sửa thông tin.
+- Tìm kiếm và quản lý dữ liệu.
+
+### 4.4. Quản lý đơn hàng và hóa đơn
+
+- Theo dõi danh sách đơn hàng.
+- Tạo đơn hàng mới.
+- Xem chi tiết đơn hàng.
+- Theo dõi thông tin hóa đơn.
+
+### 4.5. Quản lý kho và báo cáo
+
+- Theo dõi thông tin hàng tồn kho.
+- Quản lý hoạt động nhập, xuất kho.
+- Xem báo cáo hoạt động kinh doanh.
+
+## 5. Lưu ý khi sử dụng
+
+- Nhập thông tin chính xác và đầy đủ.
+- Không chia sẻ tài khoản đăng nhập.
+- Kiểm tra dữ liệu trước khi lưu.
+- Không tự ý thay đổi cấu hình cơ sở dữ liệu.
+
+## 6. Hỗ trợ và xử lý sự cố
+
+Khi gặp lỗi trong quá trình sử dụng, người dùng cần ghi nhận nội dung lỗi và thông báo cho người phụ trách để được kiểm tra, xử lý.
+
