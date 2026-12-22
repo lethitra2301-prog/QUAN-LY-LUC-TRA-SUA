@@ -20,7 +20,7 @@ auth_bp = Blueprint(
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "GET":
-        return render_template("member1_auth/login.html")
+        return render_template("login.html")
 
     username = request.form.get("username", "").strip()
     password = request.form.get("password", "")
