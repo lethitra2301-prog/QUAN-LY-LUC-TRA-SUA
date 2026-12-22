@@ -43,6 +43,17 @@ Ghi nhận, phân loại và theo dõi các vấn đề phát hiện trong quá 
 - **Nguyên nhân sơ bộ:** Chưa có template register.html trong thư mục templates tại thời điểm kiểm thử.
 - **Mức độ:** Cao.
 - **Trạng thái:** Chờ xác minh và xử lý.
+### BUG004 – Xử lý dữ liệu sản phẩm không đúng cấu trúc
+
+- **Mã lỗi:** BUG004
+- **Chức năng:** Tính tổng tiền đơn hàng.
+- **Bước phát hiện:** Kiểm thử bổ sung hàm `calculate_order_total` với dữ liệu sai cấu trúc.
+- **Dữ liệu kiểm thử:** `[None]`, `[123]`.
+- **Kết quả thực tế:** Hàm phát sinh `TypeError` với thông báo dữ liệu không thể kiểm tra bằng toán tử `in`.
+- **Kết quả mong đợi:** Hàm cần kiểm tra kiểu dữ liệu của từng phần tử trước khi truy cập thông tin giá và số lượng, đồng thời trả về lỗi dữ liệu không hợp lệ.
+- **Nguyên nhân sơ bộ:** Hàm chưa kiểm tra kiểu dữ liệu của từng phần tử trong danh sách sản phẩm.
+- **Mức độ:** Trung bình.
+- **Trạng thái:** Chờ xác minh và xử lý.
 
 ## 4. Tổng hợp kết quả
 
