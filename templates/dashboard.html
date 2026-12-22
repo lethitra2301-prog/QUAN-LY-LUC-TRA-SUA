@@ -153,5 +153,60 @@
       </div>
     </a>
   </section>
+
+  {% set has_weekly_sales = (daily_sales | selectattr('revenue', 'gt', 0) | list | length) > 0 if daily_sales else false %}
+
+  <section class="db-card" aria-label="Biểu đồ doanh thu 7 ngày gần nhất">
+    <div class="db-card-head">
+      <div>
+        <h3>📈 Doanh thu 7 ngày gần nhất</h3>
+        <p>Tổng hợp theo các đơn hàng đã hoàn thành</p>
+      </div>
+      <div class="db-chart-head-right">
+        <span class="db-today-chip">Hôm nay: {{ "{:,.0f}".format(today_revenue or 0) }} đ</span>
+        <a href="{{ url_for('reports.index') }}" class="db-card-link">Báo cáo chi tiết →</a>
+      </div>
+    </div>
+
+    {% if daily_sales %}
+      <div class="db-chart-wrap">
+        <div class="db-chart" role="img" aria-label="Biểu đồ cột doanh thu 7 ngày">
+          {% for day in daily_sales %}
+            {% set rev = day.revenue or 0 %}
+            {% set pct = [day.percentage or 0, 100]|min %}
+            <div
+              class="db-chart-col {% if loop.last %}is-today{% endif %} {% if rev <= 0 %}is-empty{% endif %}"
+              title="Ngày {{ day.label }}: {{ '{:,.0f}'.format(rev) }} đ">
+              <span class="db-chart-val">
+                {% if rev >= 1000000 %}
+                  {{ "%.1f"|format(rev / 1000000) }}tr
+                {% elif rev >= 1000 %}
+                  {{ (rev / 1000)|round(0)|int }}k
+                {% elif rev > 0 %}
+                  {{ "{:,.0f}".format(rev) }}đ
+                {% else %}
+                  0đ
+                {% endif %}
+              </span>
+              <div class="db-chart-track">
+                <div
+                  class="db-chart-bar {% if rev > 0 %}has-value{% endif %}"
+                  style="height: {{ pct if rev > 0 else 3 }}%;"></div>
+              </div>
+              <span class="db-chart-label">{{ day.label }}</span>
+            </div>
+          {% endfor %}
+        </div>
+        {% if not has_weekly_sales %}
+          <p class="db-chart-note">Chưa phát sinh doanh thu hoàn thành trong 7 ngày qua. Khi có đơn hoàn thành, biểu đồ sẽ tự động cập nhật.</p>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="db-empty">
+        <div class="db-empty-icon">📊</div>
+        <p>Chưa có dữ liệu biểu đồ doanh thu.</p>
+      </div>
+    {% endif %}
+  </section>
 </div>
 {% endblock %}
