@@ -1,12 +1,40 @@
 {% extends "base.html" %}
-{% block title %}Tổng quan{% endblock %}
+
+{% block title %}Tổng quan | Quán Lục Trà Sữa{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block body_class %}dashboard-page{% endblock %}
+
 {% block content %}
-<div class="topline"><div><p class="eyebrow">DASHBOARD</p><h1>Tổng quan cửa hàng</h1><p class="muted">Chào mừng bạn đến với hệ thống Quán Lục Trà Sữa</p></div><span class="pill">● Đang hoạt động</span></div>
-<div class="stats">
-  <div class="stat"><span>Sản phẩm</span><strong>{{ product_count }}</strong><small>Danh mục đang quản lý</small></div>
-  <div class="stat"><span>Khách hàng</span><strong>{{ customer_count }}</strong><small>Hồ sơ khách hàng</small></div>
-  <div class="stat"><span>Nhân viên</span><strong>{{ employee_count }}</strong><small>Nhân sự cửa hàng</small></div>
-  <div class="stat"><span>Nguyên liệu</span><strong>{{ ingredient_count }}</strong><small>Loại nguyên liệu</small></div>
+<div class="dashboard-shell">
+  <header class="db-header">
+    <div class="db-header-info">
+      <p class="eyebrow">TRANG CHỦ HỆ THỐNG</p>
+      <h1>Tổng quan cửa hàng</h1>
+      <p class="muted">
+        Xin chào <strong>{{ current_user_name or 'bạn' }}</strong>, chúc một ngày bán hàng thật đắt khách tại Quán Lục Trà Sữa!
+      </p>
+    </div>
+
+    <div class="db-header-meta">
+      <span class="db-role-badge">
+        👤
+        {% if current_role == 'admin' %}
+          Quản trị viên
+        {% elif current_role == 'staff' %}
+          Nhân viên
+        {% else %}
+          {{ current_role or 'Thành viên' }}
+        {% endif %}
+      </span>
+      <span class="db-status-pill">
+        <span class="db-status-dot"></span>
+        Hệ thống đang hoạt động
+      </span>
+    </div>
+  </header>
 </div>
-<div class="welcome panel"><div><p class="eyebrow">QUÁN LỤC TRÀ SỮA</p><h2>Trao vị trà, gửi yêu thương ♡</h2><p class="muted">Quản lý sản phẩm, khách hàng, đơn hàng và kho nguyên liệu tại một nơi.</p></div><div class="big-cup">🧋</div></div>
 {% endblock %}
