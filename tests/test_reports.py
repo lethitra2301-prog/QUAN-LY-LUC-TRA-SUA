@@ -107,3 +107,30 @@ def test_reports_filter_1month(client):
     assert response.data.count(
         f'value="{end_date}"'.encode("utf-8")
     ) >= 1
+    
+    
+def test_reports_filter_1year(client):
+    login_as_admin(client)
+
+    today = date.today()
+
+    try:
+        start_date = today.replace(year=today.year - 1)
+    except ValueError:
+        start_date = today.replace(
+            year=today.year - 1,
+            day=28
+        )
+
+    start_date = start_date.isoformat()
+    end_date = today.isoformat()
+
+    response = client.get("/reports/?period=1year")
+
+    assert response.status_code == 200
+    assert response.data.count(
+        f'value="{start_date}"'.encode("utf-8")
+    ) >= 1
+    assert response.data.count(
+        f'value="{end_date}"'.encode("utf-8")
+    ) >= 1

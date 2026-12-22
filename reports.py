@@ -49,6 +49,15 @@ def get_report_dates():
             day=min(today.day, previous_month.day)
         )
         return start_date, today
+    if period == "1year":
+        try:
+            start_date = today.replace(year=today.year - 1)
+        except ValueError:
+            start_date = today.replace(
+                year=today.year - 1,
+                day=28
+            )
+        return start_date, today
 
     start_text = request.args.get(
         "start_date",
