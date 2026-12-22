@@ -30,6 +30,34 @@ def get_report_dates():
     """Lấy khoảng ngày người dùng chọn."""
 
     today = date.today()
+    period = request.args.get("period", "").strip()
+
+    if period == "today":
+        return today, today
+    
+    if period == "yesterday":
+        yesterday = today - timedelta(days=1)
+        return yesterday, yesterday
+    
+    if period == "7days":
+        start_date = today - timedelta(days=6)
+        return start_date, today
+    
+    if period == "1month":
+        previous_month = today.replace(day=1) - timedelta(days=1)
+        start_date = previous_month.replace(
+            day=min(today.day, previous_month.day)
+        )
+        return start_date, today
+    if period == "1year":
+        try:
+            start_date = today.replace(year=today.year - 1)
+        except ValueError:
+            start_date = today.replace(
+                year=today.year - 1,
+                day=28
+            )
+        return start_date, today
 
     start_text = request.args.get(
         "start_date",

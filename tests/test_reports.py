@@ -1,0 +1,136 @@
+from datetime import date, timedelta
+
+def login_as_admin(client):
+    return client.post(
+        "/login",
+        data={
+            "username": "admin",
+            "password": "Admin@123"
+        },
+        follow_redirects=True
+    )
+
+
+def test_reports_requires_login(client):
+    response = client.get("/reports/")
+
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]
+
+
+def test_reports_page_loads_for_admin(client):
+    login_as_admin(client)
+
+    response = client.get("/reports/")
+
+    assert response.status_code == 200
+    assert "Báo cáo thống kê".encode("utf-8") in response.data
+
+
+def test_reports_export_requires_login(client):
+    response = client.get("/reports/export")
+
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]
+
+
+def test_reports_export_for_admin(client):
+    login_as_admin(client)
+
+    response = client.get("/reports/export")
+
+    assert response.status_code == 200
+    assert "text/csv" in response.content_type
+    assert "attachment" in response.headers["Content-Disposition"]
+    
+    
+def test_reports_filter_today(client):
+    login_as_admin(client)
+
+    today = date.today().isoformat()
+
+    response = client.get("/reports/?period=today")
+
+    assert response.status_code == 200
+    assert response.data.count(
+        f'value="{today}"'.encode("utf-8")
+    ) >= 2    
+    
+    
+def test_reports_filter_yesterday(client):
+    login_as_admin(client)
+
+    yesterday = (date.today() - timedelta(days=1)).isoformat()
+
+    response = client.get("/reports/?period=yesterday")
+
+    assert response.status_code == 200
+    assert response.data.count(
+        f'value="{yesterday}"'.encode("utf-8")
+    ) >= 2    
+    
+    
+def test_reports_filter_7days(client):
+    login_as_admin(client)
+
+    today = date.today()
+    start_date = (today - timedelta(days=6)).isoformat()
+    end_date = today.isoformat()
+
+    response = client.get("/reports/?period=7days")
+
+    assert response.status_code == 200
+    assert response.data.count(
+        f'value="{start_date}"'.encode("utf-8")
+    ) >= 1
+    assert response.data.count(
+        f'value="{end_date}"'.encode("utf-8")
+    ) >= 1
+    
+    
+def test_reports_filter_1month(client):
+    login_as_admin(client)
+
+    today = date.today()
+    previous_month = today.replace(day=1) - timedelta(days=1)
+    start_date = previous_month.replace(
+        day=min(today.day, previous_month.day)
+    ).isoformat()
+    end_date = today.isoformat()
+
+    response = client.get("/reports/?period=1month")
+
+    assert response.status_code == 200
+    assert response.data.count(
+        f'value="{start_date}"'.encode("utf-8")
+    ) >= 1
+    assert response.data.count(
+        f'value="{end_date}"'.encode("utf-8")
+    ) >= 1
+    
+    
+def test_reports_filter_1year(client):
+    login_as_admin(client)
+
+    today = date.today()
+
+    try:
+        start_date = today.replace(year=today.year - 1)
+    except ValueError:
+        start_date = today.replace(
+            year=today.year - 1,
+            day=28
+        )
+
+    start_date = start_date.isoformat()
+    end_date = today.isoformat()
+
+    response = client.get("/reports/?period=1year")
+
+    assert response.status_code == 200
+    assert response.data.count(
+        f'value="{start_date}"'.encode("utf-8")
+    ) >= 1
+    assert response.data.count(
+        f'value="{end_date}"'.encode("utf-8")
+    ) >= 1
