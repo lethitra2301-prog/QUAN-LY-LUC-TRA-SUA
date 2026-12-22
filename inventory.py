@@ -2,7 +2,7 @@ import math
 
 from flask import (
     Blueprint, render_template, request,
-    redirect, url_for, flash
+    redirect, url_for, flash, abort
 )
 
 from extensions import db
@@ -56,7 +56,20 @@ def validate_ingredient(name, unit):
 @inventory_bp.route("/")
 @login_required
 def index():
-    ingredients = Ingredient.query.order_by(
+    search = request.args.get("search", "").strip()
+
+    query = Ingredient.query
+
+    if search:
+        query = query.filter(
+            Ingredient.name.ilike(f"%{search}%")
+        )
+
+    ingredients = query.order_by(
+        Ingredient.name.asc()
+    ).all()
+
+    all_ingredients = Ingredient.query.order_by(
         Ingredient.name.asc()
     ).all()
 
@@ -64,21 +77,23 @@ def index():
         StockMovement.created_at.desc()
     ).limit(50).all()
 
-    total_ingredients = len(ingredients)
+    total_ingredients = len(all_ingredients)
 
     low_stock_count = sum(
-        1 for item in ingredients
+        1 for item in all_ingredients
         if item.quantity <= item.min_quantity
     )
 
     out_of_stock_count = sum(
-        1 for item in ingredients
+        1 for item in all_ingredients
         if item.quantity <= 0
     )
 
     return render_template(
         "inventory.html",
         ingredients=ingredients,
+        all_ingredients=all_ingredients,
+        search=search,
         movements=movements,
         total_ingredients=total_ingredients,
         low_stock_count=low_stock_count,
@@ -152,8 +167,9 @@ def add_ingredient():
 )
 @login_required
 def edit_ingredient(ingredient_id):
-    ingredient = Ingredient.query.get_or_404(ingredient_id)
-
+    ingredient = db.session.get(Ingredient, ingredient_id)
+    if ingredient is None:
+        abort(404)
     name = request.form.get("name", "").strip()
     unit = request.form.get("unit", "").strip()
 
@@ -195,7 +211,9 @@ def edit_ingredient(ingredient_id):
 )
 @login_required
 def delete_ingredient(ingredient_id):
-    ingredient = Ingredient.query.get_or_404(ingredient_id)
+    ingredient = db.session.get(Ingredient, ingredient_id)
+    if ingredient is None:
+        abort(404)
 
     has_history = StockMovement.query.filter_by(
         ingredient_id=ingredient.id
@@ -231,7 +249,9 @@ def movement():
         flash("Vui lòng chọn nguyên liệu hợp lệ.", "danger")
         return redirect(url_for("inventory.index"))
 
-    ingredient = Ingredient.query.get_or_404(ingredient_id)
+    ingredient = db.session.get(Ingredient, ingredient_id)
+    if ingredient is None:
+        abort(404)
 
     quantity = get_positive_number(
         request.form.get("quantity", "")

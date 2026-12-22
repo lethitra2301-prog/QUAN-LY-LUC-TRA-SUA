@@ -1,8 +1,33 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from extensions import db
+from models import Product
+from utils import login_required
 
 products_bp = Blueprint(
     'products',
     __name__,
     url_prefix='/products'
 )
+
+@products_bp.route("/")
+@login_required
+def index():
+    q = request.args.get("q", "").strip()
+    query = Product.query
+
+    if q:
+        query = query.filter(Product.name.contains(q))
+
+    return render_template(
+        "products.html",
+        products=query.order_by(Product.id.desc()).all()
+    )
+
+@products_bp.route("/add", methods=["GET", "POST"])
+@products_bp.route("/<int:item_id>/edit", methods=["GET", "POST"])
+@login_required
+def form(item_id=None):
+    item = db.session.get(Product, item_id) if item_id else Product()
+    
+    if item_id and item is None:
+        abort(404)

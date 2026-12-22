@@ -28,7 +28,7 @@ python -m venv .venv
 **Bước 4:** Kích hoạt môi trường ảo trên Windows:
 
 ```powershell
-.venv\Scripts\activate
+.venv\Scripts\Activate.ps1
 ```
 
 **Bước 5:** Cài đặt các thư viện cần thiết:
@@ -130,15 +130,25 @@ Các thao tác:
 - Xuất dữ liệu báo cáo.
 
 Lưu ý: Các chức năng cần được kiểm tra trên ứng dụng thực tế trước khi sử dụng chính thức.
-## 5. Lưu ý khi sử dụng
+
+
+## 6. Xử lý một số vấn đề thường gặp
+
+- **Không khởi động được ứng dụng:** Kiểm tra môi trường ảo và cài đặt đầy đủ thư viện trong `requirements.txt`.
+- **Không kết nối được cơ sở dữ liệu:** Kiểm tra SQL Server, ODBC Driver và thông tin `DATABASE_URL`.
+- **Không truy cập được trang:** Kiểm tra ứng dụng đã khởi động và địa chỉ truy cập có chính xác hay không.
+- **Chức năng phát sinh lỗi:** Ghi nhận thông báo lỗi và liên hệ thành viên phụ trách chức năng.
+
+## 7. Lưu ý khi sử dụng
 
 - Nhập dữ liệu chính xác và đầy đủ.
 - Kiểm tra thông tin trước khi lưu.
 - Không chia sẻ tài khoản cho người khác.
+- Không chia sẻ file cấu hình chứa thông tin bí mật.
 - Đăng xuất sau khi kết thúc sử dụng.
 - Liên hệ thành viên phụ trách khi phát hiện lỗi phần mềm.
 
-## 6. Thông tin thực hiện
+## 8. Thông tin thực hiện
 
 - Tên dự án: Quản lý Lục Trà Sữa.
 - Công nghệ: Python, Flask, SQL Server.
