@@ -75,5 +75,83 @@
       </div>
     </div>
   </section>
+
+  {% set completion_rate = ((completed_order_count / total_orders) * 100)|round(0)|int if total_orders else 0 %}
+
+  <section class="db-kpi-grid" aria-label="Chỉ số kinh doanh chính">
+    <a href="{{ url_for('reports.index') }}" class="db-kpi-card">
+      <div class="db-kpi-top">
+        <span class="db-kpi-label">Doanh thu hôm nay</span>
+        <span class="db-kpi-icon">🌸</span>
+      </div>
+      <div class="db-kpi-value">{{ "{:,.0f}".format(today_revenue or 0) }} đ</div>
+      <div class="db-kpi-note">Tính trên đơn hoàn thành trong ngày</div>
+    </a>
+
+    <a href="{{ url_for('reports.index') }}" class="db-kpi-card accent-gold">
+      <div class="db-kpi-top">
+        <span class="db-kpi-label">Tổng doanh thu</span>
+        <span class="db-kpi-icon">💰</span>
+      </div>
+      <div class="db-kpi-value">{{ "{:,.0f}".format(total_revenue or 0) }} đ</div>
+      <div class="db-kpi-note">Tích lũy toàn bộ đơn hoàn thành</div>
+    </a>
+
+    <a href="{{ url_for('orders.index') }}" class="db-kpi-card accent-matcha">
+      <div class="db-kpi-top">
+        <span class="db-kpi-label">Tổng đơn hàng</span>
+        <span class="db-kpi-icon">🧾</span>
+      </div>
+      <div class="db-kpi-value">{{ total_orders }}</div>
+      <div class="db-kpi-note">{{ completed_order_count }} đơn đã hoàn thành</div>
+    </a>
+
+    <a href="{{ url_for('products.index') }}" class="db-kpi-card accent-plum">
+      <div class="db-kpi-top">
+        <span class="db-kpi-label">Sản phẩm</span>
+        <span class="db-kpi-icon">🧋</span>
+      </div>
+      <div class="db-kpi-value">{{ product_count }}</div>
+      <div class="db-kpi-note">Món nước đang được quản lý</div>
+    </a>
+  </section>
+
+  <section class="db-mini-grid" aria-label="Tổng quan tài nguyên cửa hàng">
+    <a href="{{ url_for('customers.index') }}" class="db-mini-card">
+      <span class="db-mini-icon">♡</span>
+      <div class="db-mini-body">
+        <span>Khách hàng</span>
+        <strong>{{ customer_count }}</strong>
+        <small>Hồ sơ đã lưu</small>
+      </div>
+    </a>
+
+    <a href="{{ url_for('employees.index') }}" class="db-mini-card">
+      <span class="db-mini-icon">♙</span>
+      <div class="db-mini-body">
+        <span>Nhân viên</span>
+        <strong>{{ employee_count }}</strong>
+        <small>Nhân sự cửa hàng</small>
+      </div>
+    </a>
+
+    <a href="{{ url_for('inventory.index') }}" class="db-mini-card">
+      <span class="db-mini-icon">▦</span>
+      <div class="db-mini-body">
+        <span>Nguyên liệu</span>
+        <strong>{{ ingredient_count }}</strong>
+        <small>Mặt hàng trong kho</small>
+      </div>
+    </a>
+
+    <a href="{{ url_for('orders.statistics') }}" class="db-mini-card">
+      <span class="db-mini-icon">✅</span>
+      <div class="db-mini-body">
+        <span>Tỷ lệ hoàn thành</span>
+        <strong>{{ completion_rate }}%</strong>
+        <small>{{ completed_order_count }}/{{ total_orders }} đơn hàng</small>
+      </div>
+    </a>
+  </section>
 </div>
 {% endblock %}
