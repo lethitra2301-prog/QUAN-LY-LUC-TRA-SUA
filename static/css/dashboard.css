@@ -338,3 +338,168 @@ body.dashboard-page .main {
     height: 210px;
     object-fit: cover;
 }
+
+/* Primary KPI Cards */
+.db-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.db-kpi-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px 22px;
+    background: var(--db-card);
+    border: 1px solid var(--db-line);
+    border-radius: 20px;
+    box-shadow: var(--db-shadow);
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.db-kpi-card::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 4px;
+    background: linear-gradient(90deg, #f3bfd0, #c66f8c);
+    opacity: 0.9;
+}
+
+.db-kpi-card.accent-gold::after {
+    background: linear-gradient(90deg, #f6d59e, #d9913b);
+}
+
+.db-kpi-card.accent-matcha::after {
+    background: linear-gradient(90deg, #b8e0be, #4f8a5b);
+}
+
+.db-kpi-card.accent-plum::after {
+    background: linear-gradient(90deg, #e1c0e8, #9c62a6);
+}
+
+.db-kpi-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--db-shadow-hover);
+    border-color: #e8c4d1;
+}
+
+.db-kpi-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.db-kpi-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--db-muted);
+}
+
+.db-kpi-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    flex-shrink: 0;
+    background: var(--db-rose-tint);
+}
+
+.db-kpi-card.accent-gold .db-kpi-icon {
+    background: #fff5e6;
+}
+
+.db-kpi-card.accent-matcha .db-kpi-icon {
+    background: #edf8ef;
+}
+
+.db-kpi-card.accent-plum .db-kpi-icon {
+    background: #f8effa;
+}
+
+.db-kpi-value {
+    font-size: 25px;
+    font-weight: 800;
+    color: var(--db-cocoa-dark);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.db-kpi-note {
+    font-size: 12px;
+    color: var(--db-muted);
+}
+
+/* Secondary Store Metrics Strip */
+.db-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.db-mini-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    background: #ffffff;
+    border: 1px solid var(--db-line);
+    border-radius: 16px;
+    text-decoration: none;
+    color: inherit;
+    box-shadow: 0 6px 18px rgba(185, 111, 137, 0.06);
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.db-mini-card:hover {
+    transform: translateY(-2px);
+    border-color: #e6bfd0;
+    box-shadow: 0 10px 24px rgba(185, 111, 137, 0.12);
+}
+
+.db-mini-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #fff0f4, #fbe3eb);
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.db-mini-body {
+    min-width: 0;
+}
+
+.db-mini-body span {
+    display: block;
+    font-size: 12px;
+    color: var(--db-muted);
+    font-weight: 500;
+}
+
+.db-mini-body strong {
+    display: block;
+    margin-top: 2px;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--db-rose-dark);
+    font-variant-numeric: tabular-nums;
+}
+
+.db-mini-body small {
+    display: block;
+    margin-top: 1px;
+    font-size: 11px;
+    color: #aa8f99;
+}
