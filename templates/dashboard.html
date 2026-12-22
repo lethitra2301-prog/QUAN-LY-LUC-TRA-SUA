@@ -208,5 +208,115 @@
       </div>
     {% endif %}
   </section>
+
+  <section class="db-content-grid" aria-label="Hoạt động gần đây và cảnh báo kho">
+    <div class="db-card">
+      <div class="db-card-head">
+        <div>
+          <h3>🧾 Đơn hàng gần đây</h3>
+          <p>5 đơn hàng mới nhất được ghi nhận trong hệ thống</p>
+        </div>
+        <a href="{{ url_for('orders.index') }}" class="db-card-link">Xem tất cả →</a>
+      </div>
+
+      {% if recent_orders %}
+        <div class="db-table-wrap">
+          <table class="db-table">
+            <thead>
+              <tr>
+                <th>Mã đơn</th>
+                <th>Khách hàng</th>
+                <th>Thời gian</th>
+                <th>Tổng tiền</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for order in recent_orders %}
+                {% if order.status == 'Hoàn thành' %}
+                  {% set badge_class = 'completed' %}
+                {% elif order.status == 'Chờ xử lý' %}
+                  {% set badge_class = 'pending' %}
+                {% elif order.status == 'Đang chuẩn bị' %}
+                  {% set badge_class = 'preparing' %}
+                {% elif order.status == 'Đã hủy' %}
+                  {% set badge_class = 'cancelled' %}
+                {% else %}
+                  {% set badge_class = 'default' %}
+                {% endif %}
+                <tr>
+                  <td>
+                    <a href="{{ url_for('orders.detail', order_id=order.id) }}" class="db-order-id">
+                      #{{ order.id }}
+                    </a>
+                  </td>
+                  <td>
+                    <span class="db-customer-name">{{ order.customer.name if order.customer else 'Khách lẻ' }}</span>
+                    <span class="db-order-sub">NV: {{ order.employee.name if order.employee else 'Chưa xác định' }}</span>
+                  </td>
+                  <td>
+                    {{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else '—' }}
+                  </td>
+                  <td class="db-order-amount">
+                    {{ "{:,.0f}".format(order.total or 0) }} đ
+                  </td>
+                  <td>
+                    <span class="db-badge {{ badge_class }}">{{ order.status }}</span>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="db-empty">
+          <div class="db-empty-icon">🧋</div>
+          <p>Chưa có đơn hàng nào được tạo.</p>
+          <a href="{{ url_for('orders.add') }}" class="db-action-btn primary">＋ Tạo đơn hàng đầu tiên</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="db-card">
+      <div class="db-card-head">
+        <div>
+          <h3>⚠️ Nguyên liệu sắp hết</h3>
+          <p>Các mặt hàng chạm hoặc dưới ngưỡng tồn tối thiểu</p>
+        </div>
+        <a href="{{ url_for('inventory.index') }}" class="db-card-link">Vào kho →</a>
+      </div>
+
+      {% if low_stock_ingredients %}
+        <div class="db-stock-list">
+          {% for item in low_stock_ingredients %}
+            {% set is_out = (item.quantity or 0) <= 0 %}
+            {% set stock_pct = 0 if is_out else ([((item.quantity / item.min_quantity) * 100)|round(0)|int, 100]|min if item.min_quantity and item.min_quantity > 0 else 0) %}
+            <div class="db-stock-item {% if is_out %}is-critical{% endif %}">
+              <div class="db-stock-top">
+                <div>
+                  <div class="db-stock-name">{{ item.name }}</div>
+                  <div class="db-stock-meta">
+                    Còn <strong>{{ "{:g}".format(item.quantity or 0) }}</strong> / tối thiểu {{ "{:g}".format(item.min_quantity or 0) }} {{ item.unit }}
+                  </div>
+                </div>
+                <span class="db-stock-tag">
+                  {% if is_out %}Hết hàng{% else %}Sắp hết{% endif %}
+                </span>
+              </div>
+              <div class="db-progress" aria-hidden="true">
+                <div class="db-progress-bar" style="width: {{ stock_pct if not is_out else 4 }}%;"></div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="db-stock-safe">
+          <div class="db-stock-safe-icon">🌿</div>
+          <strong>Kho nguyên liệu ổn định</strong>
+          <p>Hiện chưa có nguyên liệu nào dưới mức tồn tối thiểu.</p>
+        </div>
+      {% endif %}
+    </div>
+  </section>
 </div>
 {% endblock %}
