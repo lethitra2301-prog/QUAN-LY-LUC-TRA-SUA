@@ -848,3 +848,148 @@ body.dashboard-page .main {
     font-size: 12px;
     color: #5b8764;
 }
+
+/* Footer */
+.db-footer {
+    text-align: center;
+    padding: 6px 0 2px;
+    font-size: 12px;
+    color: #ad8d99;
+}
+
+/* Accessibility focus ring */
+body.dashboard-page .db-action-btn:focus-visible,
+body.dashboard-page .db-card-link:focus-visible,
+body.dashboard-page .db-kpi-card:focus-visible,
+body.dashboard-page .db-mini-card:focus-visible,
+body.dashboard-page .db-order-id:focus-visible {
+    outline: 3px solid rgba(198, 111, 140, 0.45);
+    outline-offset: 2px;
+}
+
+/* Subtle entrance animations */
+@keyframes db-fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.dashboard-shell > * {
+    animation: db-fade-up 0.4s ease both;
+}
+
+.dashboard-shell > *:nth-child(2) { animation-delay: 0.05s; }
+.dashboard-shell > *:nth-child(3) { animation-delay: 0.1s; }
+.dashboard-shell > *:nth-child(4) { animation-delay: 0.14s; }
+.dashboard-shell > *:nth-child(5) { animation-delay: 0.18s; }
+.dashboard-shell > *:nth-child(6) { animation-delay: 0.22s; }
+
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-shell > * {
+        animation: none;
+    }
+
+    body.dashboard-page .db-card,
+    body.dashboard-page .db-kpi-card,
+    body.dashboard-page .db-mini-card,
+    body.dashboard-page .db-action-btn,
+    body.dashboard-page .db-chart-bar {
+        transition: none;
+    }
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1200px) {
+    .db-kpi-grid,
+    .db-mini-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .db-content-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 980px) {
+    body.dashboard-page .main {
+        padding: 24px 20px 38px;
+    }
+
+    .db-hero {
+        grid-template-columns: 1fr;
+        padding: 26px 24px;
+    }
+
+    .db-hero-img-wrap {
+        max-width: 100%;
+    }
+
+    .db-hero-img-wrap img {
+        height: 190px;
+    }
+}
+
+@media (max-width: 650px) {
+    body.dashboard-page .main {
+        padding: 18px 14px 32px;
+    }
+
+    .db-header-info h1 {
+        font-size: 24px;
+    }
+
+    .db-hero h2 {
+        font-size: 22px;
+    }
+
+    .db-card {
+        padding: 18px;
+        border-radius: 18px;
+    }
+
+    .db-card-head {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .db-chart {
+        gap: 6px;
+        height: 210px;
+    }
+
+    .db-chart-track {
+        height: 140px;
+    }
+
+    .db-chart-val {
+        font-size: 10px;
+    }
+
+    .db-chart-label {
+        font-size: 10px;
+        padding: 2px 6px;
+    }
+}
+
+@media (max-width: 520px) {
+    .db-kpi-grid,
+    .db-mini-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .db-quick-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .db-action-btn {
+        justify-content: center;
+        padding: 11px 12px;
+        font-size: 12px;
+    }
+}
