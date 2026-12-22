@@ -1,0 +1,206 @@
+/* ===== LUC TRA SUA - DASHBOARD PAGE (AFTER LOGIN) ===== */
+
+body.dashboard-page {
+    --db-rose: #c66f8c;
+    --db-rose-dark: #a95370;
+    --db-rose-soft: #f8d5e0;
+    --db-rose-tint: #fff0f4;
+    --db-rose-bg: #fff8fa;
+    --db-cocoa: #654852;
+    --db-cocoa-dark: #4a333b;
+    --db-muted: #957982;
+    --db-line: #f1dfe5;
+    --db-card: #ffffff;
+    --db-matcha: #4f8a5b;
+    --db-matcha-bg: #edf8ef;
+    --db-amber: #b36b19;
+    --db-amber-bg: #fff4e5;
+    --db-danger: #b94a5a;
+    --db-danger-bg: #fff0f2;
+    --db-shadow: 0 10px 28px rgba(185, 111, 137, 0.09);
+    --db-shadow-hover: 0 16px 36px rgba(185, 111, 137, 0.16);
+    background: linear-gradient(180deg, #fff5f8 0%, #fffafb 48%, #fff7f9 100%);
+    color: var(--db-cocoa-dark);
+}
+
+/* Highlight current page in sidebar without editing base.html */
+body.dashboard-page .sidebar {
+    background: linear-gradient(180deg, #ffffff 0%, #fffafc 100%);
+    border-right-color: var(--db-line);
+    box-shadow: 4px 0 24px rgba(185, 111, 137, 0.05);
+}
+
+body.dashboard-page .sidebar .user {
+    background: linear-gradient(135deg, #fff0f4, #fce6ed);
+    border: 1px solid #f4d6e0;
+    font-weight: 600;
+    color: var(--db-rose-dark);
+}
+
+body.dashboard-page .sidebar nav a:first-child {
+    background: linear-gradient(120deg, #fce4ec, #fff0f4);
+    color: var(--db-rose-dark);
+    font-weight: 700;
+    box-shadow: inset 3px 0 0 var(--db-rose);
+}
+
+body.dashboard-page .main {
+    padding: 32px 38px 46px;
+    max-width: 1480px;
+}
+
+.dashboard-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+/* Header / Topline */
+.db-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.db-header-info .eyebrow {
+    color: var(--db-rose);
+    font-size: 11px;
+    letter-spacing: 2.2px;
+    font-weight: 800;
+    margin: 0 0 6px;
+}
+
+.db-header-info h1 {
+    font-size: 30px;
+    line-height: 1.25;
+    margin: 0 0 6px;
+    color: var(--db-cocoa-dark);
+    font-weight: 800;
+}
+
+.db-header-info .muted {
+    margin: 0;
+    color: var(--db-muted);
+    font-size: 14px;
+}
+
+.db-header-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+}
+
+.db-role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid var(--db-line);
+    color: var(--db-cocoa);
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(185, 111, 137, 0.06);
+}
+
+.db-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--db-matcha-bg);
+    border: 1px solid #d4ebd8;
+    color: var(--db-matcha);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.db-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #46a058;
+    box-shadow: 0 0 0 4px rgba(70, 160, 88, 0.18);
+}
+
+/* Shared card base */
+.db-card {
+    background: var(--db-card);
+    border: 1px solid var(--db-line);
+    border-radius: 22px;
+    padding: 24px;
+    box-shadow: var(--db-shadow);
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.db-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--db-shadow-hover);
+    border-color: #e9c9d5;
+}
+
+.db-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.db-card-head h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--db-cocoa-dark);
+}
+
+.db-card-head p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--db-muted);
+}
+
+.db-card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--db-rose-dark);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--db-rose-tint);
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.db-card-link:hover {
+    background: #fbdce6;
+    color: #8f3e5a;
+}
+
+.db-empty {
+    padding: 32px 18px;
+    text-align: center;
+    background: #fff9fb;
+    border: 1px dashed #ecd2dc;
+    border-radius: 16px;
+    color: var(--db-muted);
+}
+
+.db-empty-icon {
+    font-size: 32px;
+    margin-bottom: 8px;
+}
+
+.db-empty p {
+    margin: 0 0 12px;
+    font-size: 13px;
+}
