@@ -1,19 +1,18 @@
-
-from datetime import datetime, timedelta
-
-from flask import Flask, redirect, url_for, session, render_template
-from sqlalchemy import func
+﻿from flask import (
+    Flask, render_template, request,
+    redirect, url_for, session, flash
+)
+from werkzeug.security import (
+    generate_password_hash,
+    check_password_hash
+)
+from functools import wraps
 
 from config import Config
-from extensions import db
-from models import User, Product, Customer, Employee, Ingredient, Order
-from auth import auth_bp
-from products import products_bp
-from customers import customers_bp
-from employees import employees_bp
+from database import get_db, close_db, init_db
+
 from orders import orders_bp
-from inventory import inventory_bp
-from reports import reports_bp
+from invoices import invoice_bp
 
 
 def create_app(test_config=None):
@@ -23,117 +22,122 @@ def create_app(test_config=None):
     if test_config:
         app.config.update(test_config)
 
-    db.init_app(app)
+    app.teardown_appcontext(close_db)
 
-    app.register_blueprint(auth_bp)
-    app.register_blueprint(products_bp)
-    app.register_blueprint(customers_bp)
-    app.register_blueprint(employees_bp)
+    # Đăng ký chức năng quản lý đơn hàng và hóa đơn.
     app.register_blueprint(orders_bp)
-    app.register_blueprint(inventory_bp)
-    app.register_blueprint(reports_bp)
+    app.register_blueprint(invoice_bp)
+
+    def login_required(view):
+        @wraps(view)
+        def wrapped_view(**kwargs):
+            if "user_id" not in session:
+                flash("Vui lòng đăng nhập để tiếp tục.", "warning")
+                return redirect(url_for("login"))
+            return view(**kwargs)
+        return wrapped_view
+
+    # Yêu cầu đăng nhập khi truy cập đơn hàng hoặc hóa đơn.
+    @app.before_request
+    def protect_order_and_invoice_pages():
+        endpoint = request.endpoint or ""
+
+        if endpoint.startswith(("orders.", "invoices.")):
+            if "user_id" not in session:
+                flash("Vui lòng đăng nhập để tiếp tục.", "warning")
+                return redirect(url_for("login"))
 
     @app.route("/")
     def index():
-        if not session.get("user_id"):
-            return redirect(url_for("auth.login"))
+        if "user_id" in session:
+            return redirect(url_for("dashboard"))
+        return redirect(url_for("login"))
 
-        now = datetime.utcnow()
-        today_start = datetime(now.year, now.month, now.day)
-        tomorrow_start = today_start + timedelta(days=1)
-        week_start = today_start - timedelta(days=6)
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        if request.method == "POST":
+            username = request.form.get("username", "").strip()
+            password = request.form.get("password", "")
 
-        completed_orders = Order.query.filter_by(status="Hoàn thành")
+            db = get_db()
+            user = db.execute(
+                "SELECT * FROM users WHERE username = ?",
+                (username,)
+            ).fetchone()
 
-        total_revenue = (
-            completed_orders.with_entities(
-                func.coalesce(func.sum(Order.total), 0)
-            ).scalar() or 0
-        )
+            if user and check_password_hash(user["password"], password):
+                session.clear()
+                session["user_id"] = user["id"]
+                session["username"] = user["username"]
+                session["role"] = user["role"]
 
-        today_revenue = (
-            completed_orders.filter(
-                Order.created_at >= today_start,
-                Order.created_at < tomorrow_start
-            ).with_entities(
-                func.coalesce(func.sum(Order.total), 0)
-            ).scalar() or 0
-        )
+                flash("Đăng nhập thành công!", "success")
+                return redirect(url_for("dashboard"))
 
-        total_orders = Order.query.count()
-        completed_order_count = completed_orders.count()
+            flash("Tên đăng nhập hoặc mật khẩu không đúng.", "danger")
 
-        recent_orders = (
-            Order.query
-            .order_by(Order.created_at.desc())
-            .limit(5)
-            .all()
-        )
+        return render_template("login.html")
 
-        low_stock_ingredients = (
-            Ingredient.query
-            .filter(Ingredient.quantity <= Ingredient.min_quantity)
-            .order_by(Ingredient.quantity.asc())
-            .limit(5)
-            .all()
-        )
+    @app.route("/logout")
+    def logout():
+        session.clear()
+        flash("Bạn đã đăng xuất.", "success")
+        return redirect(url_for("login"))
 
-        week_orders = completed_orders.filter(
-            Order.created_at >= week_start,
-            Order.created_at < tomorrow_start
-        ).all()
+    @app.route("/dashboard")
+    @login_required
+    def dashboard():
+        db = get_db()
 
-        revenue_by_day = {}
+        product_count = db.execute(
+            "SELECT COUNT(*) FROM products"
+        ).fetchone()[0]
 
-        for order in week_orders:
-            day = order.created_at.date()
-            revenue_by_day[day] = (
-                revenue_by_day.get(day, 0) + order.total
-            )
+        customer_count = db.execute(
+            "SELECT COUNT(*) FROM customers"
+        ).fetchone()[0]
 
-        daily_sales = []
+        order_count = db.execute(
+            "SELECT COUNT(*) FROM orders"
+        ).fetchone()[0]
 
-        for offset in range(7):
-            day = (week_start + timedelta(days=offset)).date()
-            revenue = revenue_by_day.get(day, 0)
-
-            daily_sales.append({
-                "label": day.strftime("%d/%m"),
-                "revenue": revenue
-            })
-
-        max_revenue = max(
-            (item["revenue"] for item in daily_sales),
-            default=0
-        )
-
-        for item in daily_sales:
-            item["percentage"] = (
-                item["revenue"] / max_revenue * 100
-                if max_revenue else 0
-            )
+        revenue = db.execute(
+            "SELECT COALESCE(SUM(total), 0) FROM orders"
+        ).fetchone()[0]
 
         return render_template(
             "dashboard.html",
-            product_count=Product.query.count(),
-            customer_count=Customer.query.count(),
-            employee_count=Employee.query.count(),
-            ingredient_count=Ingredient.query.count(),
-            total_orders=total_orders,
-            completed_order_count=completed_order_count,
-            total_revenue=total_revenue,
-            today_revenue=today_revenue,
-            recent_orders=recent_orders,
-            low_stock_ingredients=low_stock_ingredients,
-            daily_sales=daily_sales
+            product_count=product_count,
+            customer_count=customer_count,
+            order_count=order_count,
+            revenue=revenue
         )
 
-    @app.context_processor
-    def inject_user():
-        return {
-            "current_user_name": session.get("full_name"),
-            "current_role": session.get("role")
-        }
+    @app.cli.command("init-db")
+    def initialize_database():
+        init_db()
+        db = get_db()
+
+        existing_user = db.execute(
+            "SELECT id FROM users WHERE username = ?",
+            ("admin",)
+        ).fetchone()
+
+        if not existing_user:
+            db.execute(
+                """
+                INSERT INTO users (username, password, role)
+                VALUES (?, ?, ?)
+                """,
+                (
+                    "admin",
+                    generate_password_hash("Admin@12345"),
+                    "admin"
+                )
+            )
+
+        db.commit()
+        print("Khoi tao co so du lieu thanh cong!")
 
     return app
 
