@@ -44,6 +44,25 @@ body.dashboard-page .sidebar nav a:first-child {
     box-shadow: inset 3px 0 0 var(--db-rose);
 }
 
+body.dashboard-page .sidebar form {
+    margin-top: auto;
+}
+
+body.dashboard-page .sidebar button.logout {
+    width: 100%;
+    border: 0;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+body.dashboard-page .sidebar button.logout:hover {
+    background: #ffe8ee;
+    color: var(--db-rose-dark);
+}
+
 body.dashboard-page .main {
     padding: 32px 38px 46px;
     max-width: 1480px;
