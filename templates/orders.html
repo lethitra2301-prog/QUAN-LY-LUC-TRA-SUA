@@ -1,42 +1,42 @@
-﻿
+
 {% extends "base.html" %}
 
-{% block title %}Quáº£n lÃ½ Ä‘Æ¡n hÃ ng{% endblock %}
+{% block title %}Quản lý đơn hàng{% endblock %}
 
 {% block content %}
 <div class="topline">
     <div>
-        <p class="eyebrow">QUáº¢N LÃ BÃN HÃ€NG</p>
-        <h1>Quáº£n lÃ½ Ä‘Æ¡n hÃ ng</h1>
-        <p class="muted">Theo dÃµi, tÃ¬m kiáº¿m vÃ  quáº£n lÃ½ cÃ¡c Ä‘Æ¡n hÃ ng cá»§a quÃ¡n.</p>
+        <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
+        <h1>Quản lý đơn hàng</h1>
+        <p class="muted">Theo dõi, tìm kiếm và quản lý các đơn hàng của quán.</p>
     </div>
 
     <div style="display:flex; gap:10px; flex-wrap:wrap;">
         <a href="{{ url_for('orders.export') }}" class="btn">
-            Xuáº¥t danh sÃ¡ch CSV
+            Xuất danh sách CSV
         </a>
         <a href="{{ url_for('orders.add') }}" class="btn">
-            + Táº¡o Ä‘Æ¡n hÃ ng
+            + Tạo đơn hàng
         </a>
     </div>
 </div>
 
 <div class="panel">
-    <h3>TÃ¬m kiáº¿m vÃ  lá»c Ä‘Æ¡n hÃ ng</h3>
+    <h3>Tìm kiếm và lọc đơn hàng</h3>
 
     <form method="GET" action="{{ url_for('orders.index') }}">
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:15px; align-items:end;">
             <div>
-                <label for="keyword">MÃ£ Ä‘Æ¡n hoáº·c tÃªn khÃ¡ch hÃ ng</label>
+                <label for="keyword">Mã đơn hoặc tên khách hàng</label>
                 <input type="text" id="keyword" name="keyword"
-                       placeholder="Nháº­p mÃ£ Ä‘Æ¡n hoáº·c tÃªn khÃ¡ch hÃ ng"
+                       placeholder="Nhập mã đơn hoặc tên khách hàng"
                        value="{{ keyword }}">
             </div>
 
             <div>
-                <label for="status">Tráº¡ng thÃ¡i</label>
+                <label for="status">Trạng thái</label>
                 <select id="status" name="status">
-                    <option value="">Táº¥t cáº£ tráº¡ng thÃ¡i</option>
+                    <option value="">Tất cả trạng thái</option>
                     {% for item in statuses %}
                     <option value="{{ item }}" {% if status == item %}selected{% endif %}>
                         {{ item }}
@@ -46,19 +46,19 @@
             </div>
 
             <div>
-                <label for="from_date">Tá»« ngÃ y</label>
+                <label for="from_date">Từ ngày</label>
                 <input type="date" id="from_date" name="from_date" value="{{ from_date }}">
             </div>
 
             <div>
-                <label for="to_date">Äáº¿n ngÃ y</label>
+                <label for="to_date">Đến ngày</label>
                 <input type="date" id="to_date" name="to_date" value="{{ to_date }}">
             </div>
 
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                <button type="submit" class="btn">TÃ¬m kiáº¿m</button>
+                <button type="submit" class="btn">Tìm kiếm</button>
                 <a href="{{ url_for('orders.index') }}" class="btn" style="background:#777;">
-                    XÃ³a lá»c
+                    Xóa lọc
                 </a>
             </div>
         </div>
@@ -66,10 +66,10 @@
 </div>
 
 <div class="panel">
-    <h3>Danh sÃ¡ch Ä‘Æ¡n hÃ ng</h3>
+    <h3>Danh sách đơn hàng</h3>
 
     <p class="muted">
-        Tá»•ng cá»™ng <strong>{{ pagination.total }}</strong> Ä‘Æ¡n hÃ ng.
+        Tổng cộng <strong>{{ pagination.total }}</strong> đơn hàng.
         Trang {{ pagination.page }} / {{ pagination.pages if pagination.pages > 0 else 1 }}.
     </p>
 
@@ -77,13 +77,13 @@
         <table>
             <thead>
                 <tr>
-                    <th>MÃ£ Ä‘Æ¡n</th>
-                    <th>KhÃ¡ch hÃ ng</th>
-                    <th>NhÃ¢n viÃªn</th>
-                    <th>NgÃ y táº¡o</th>
-                    <th>Tá»•ng tiá»n</th>
-                    <th>Tráº¡ng thÃ¡i</th>
-                    <th>Thao tÃ¡c</th>
+                    <th>Mã đơn</th>
+                    <th>Khách hàng</th>
+                    <th>Nhân viên</th>
+                    <th>Ngày tạo</th>
+                    <th>Tổng tiền</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
                 </tr>
             </thead>
 
@@ -91,21 +91,21 @@
                 {% for order in orders %}
                 <tr>
                     <td>#{{ order.id }}</td>
-                    <td>{{ order.customer.name if order.customer else "KhÃ¡ch láº»" }}</td>
-                    <td>{{ order.employee.name if order.employee else "ChÆ°a xÃ¡c Ä‘á»‹nh" }}</td>
-                    <td>{{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "â€”" }}</td>
-                    <td><strong>{{ "{:,.0f}".format(order.total) }} Ä‘</strong></td>
+                    <td>{{ order.customer.name if order.customer else "Khách lẻ" }}</td>
+                    <td>{{ order.employee.name if order.employee else "Chưa xác định" }}</td>
+                    <td>{{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "—" }}</td>
+                    <td><strong>{{ "{:,.0f}".format(order.total) }} đ</strong></td>
                     <td>{{ order.status }}</td>
                     <td>
                         <a href="{{ url_for('orders.detail', order_id=order.id) }}">
-                            Chi tiáº¿t
+                            Chi tiết
                         </a>
                     </td>
                 </tr>
                 {% else %}
                 <tr>
                     <td colspan="7" style="text-align:center; padding:30px;">
-                        KhÃ´ng tÃ¬m tháº¥y Ä‘Æ¡n hÃ ng phÃ¹ há»£p.
+                        Không tìm thấy đơn hàng phù hợp.
                     </td>
                 </tr>
                 {% endfor %}
@@ -119,7 +119,7 @@
         {% if pagination.has_prev %}
         <a class="btn"
            href="{{ url_for('orders.index', page=pagination.prev_num, keyword=keyword, status=status, from_date=from_date, to_date=to_date) }}">
-            Â« TrÆ°á»›c
+            « Trước
         </a>
         {% endif %}
 
@@ -136,14 +136,14 @@
                 </a>
                 {% endif %}
             {% else %}
-                <span>â€¦</span>
+                <span>…</span>
             {% endif %}
         {% endfor %}
 
         {% if pagination.has_next %}
         <a class="btn"
            href="{{ url_for('orders.index', page=pagination.next_num, keyword=keyword, status=status, from_date=from_date, to_date=to_date) }}">
-            Sau Â»
+            Sau »
         </a>
         {% endif %}
 
@@ -151,4 +151,3 @@
     {% endif %}
 </div>
 {% endblock %}
-

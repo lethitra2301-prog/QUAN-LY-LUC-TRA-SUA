@@ -1,15 +1,15 @@
-﻿{% extends "base.html" %}
-{% block title %}Quáº£n lÃ½ nhÃ¢n viÃªn{% endblock %}
+{% extends "base.html" %}
+{% block title %}Quản lý nhân viên{% endblock %}
 {% block content %}
 <div class="topline">
     <div>
-        <p class="eyebrow">QUáº¢N LÃ NHÃ‚N VIÃŠN</p>
-        <h1>Danh sÃ¡ch nhÃ¢n viÃªn</h1>
-        <p class="muted">Quáº£n lÃ½ thÃ´ng tin vÃ  hoáº¡t Ä‘á»™ng nhÃ¢n viÃªn cá»§a quÃ¡n.</p>
+        <p class="eyebrow">QUẢN LÝ NHÂN VIÊN</p>
+        <h1>Danh sách nhân viên</h1>
+        <p class="muted">Quản lý thông tin và hoạt động nhân viên của quán.</p>
     </div>
 
     <a href="{{ url_for('employees.form') }}" class="btn">
-        + ThÃªm nhÃ¢n viÃªn
+        + Thêm nhân viên
     </a>
 </div>
 
@@ -18,11 +18,11 @@
         <input
             type="text"
             name="q"
-            placeholder="TÃ¬m tÃªn, sá»‘ Ä‘iá»‡n thoáº¡i hoáº·c chá»©c vá»¥..."
+            placeholder="Tìm tên, số điện thoại hoặc chức vụ..."
             value="{{ request.args.get('q', '') }}"
         >
-        <button type="submit" class="btn">TÃ¬m kiáº¿m</button>
-        <a href="{{ url_for('employees.index') }}" class="btn secondary">LÃ m má»›i</a>
+        <button type="submit" class="btn">Tìm kiếm</button>
+        <a href="{{ url_for('employees.index') }}" class="btn secondary">Làm mới</a>
     </form>
 </div>
 
@@ -30,33 +30,33 @@
 <div class="panel">
     <h2>
         {% if employee.id %}
-            Chá»‰nh sá»­a nhÃ¢n viÃªn
+            Chỉnh sửa nhân viên
         {% else %}
-            ThÃªm nhÃ¢n viÃªn má»›i
+            Thêm nhân viên mới
         {% endif %}
     </h2>
 
     <form method="POST" class="form-grid">
         <label>
-            Há» vÃ  tÃªn *
+            Họ và tên *
             <input type="text" name="name"
                    value="{{ employee.name or '' }}" required>
         </label>
 
         <label>
-            Sá»‘ Ä‘iá»‡n thoáº¡i
+            Số điện thoại
             <input type="text" name="phone"
                    value="{{ employee.phone or '' }}">
         </label>
 
         <label>
-            Chá»©c vá»¥
+            Chức vụ
             <input type="text" name="position"
-                   value="{{ employee.position or 'NhÃ¢n viÃªn' }}">
+                   value="{{ employee.position or 'Nhân viên' }}">
         </label>
 
         <label>
-            LÆ°Æ¡ng (VNÄ)
+            Lương (VNĐ)
             <input type="number" name="salary" min="0"
                    value="{{ employee.salary or 0 }}" required>
         </label>
@@ -64,35 +64,35 @@
         <label class="check">
             <input type="checkbox" name="active"
                    {% if employee.active %}checked{% endif %}>
-            Äang lÃ m viá»‡c
+            Đang làm việc
         </label>
 
         <div class="full-width">
-            <button type="submit" class="btn">LÆ°u thÃ´ng tin</button>
-            <a href="{{ url_for('employees.index') }}" class="btn secondary">Há»§y</a>
+            <button type="submit" class="btn">Lưu thông tin</button>
+            <a href="{{ url_for('employees.index') }}" class="btn secondary">Hủy</a>
         </div>
     </form>
 </div>
 {% endif %}
 
 <div class="panel">
-    <h2>Danh sÃ¡ch nhÃ¢n viÃªn</h2>
+    <h2>Danh sách nhân viên</h2>
 
     <p class="muted">
-        Tá»•ng sá»‘ nhÃ¢n viÃªn: <strong>{{ employees|length }}</strong>
+        Tổng số nhân viên: <strong>{{ employees|length }}</strong>
     </p>
 
     <div class="table-wrap">
         <table>
             <thead>
                 <tr>
-                    <th>MÃ£ NV</th>
-                    <th>Há» vÃ  tÃªn</th>
-                    <th>Sá»‘ Ä‘iá»‡n thoáº¡i</th>
-                    <th>Chá»©c vá»¥</th>
-                    <th>LÆ°Æ¡ng</th>
-                    <th>Tráº¡ng thÃ¡i</th>
-                    <th>Thao tÃ¡c</th>
+                    <th>Mã NV</th>
+                    <th>Họ và tên</th>
+                    <th>Số điện thoại</th>
+                    <th>Chức vụ</th>
+                    <th>Lương</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
                 </tr>
             </thead>
 
@@ -101,30 +101,30 @@
                 <tr>
                     <td>{{ item.id }}</td>
                     <td><strong>{{ item.name }}</strong></td>
-                    <td>{{ item.phone or 'ChÆ°a cÃ³' }}</td>
-                    <td>{{ item.position or 'NhÃ¢n viÃªn' }}</td>
-                    <td>{{ "{:,.0f}".format(item.salary or 0) }} VNÄ</td>
+                    <td>{{ item.phone or 'Chưa có' }}</td>
+                    <td>{{ item.position or 'Nhân viên' }}</td>
+                    <td>{{ "{:,.0f}".format(item.salary or 0) }} VNĐ</td>
                     <td>
                         {% if item.active %}
-                            <span class="pill">Äang lÃ m viá»‡c</span>
+                            <span class="pill">Đang làm việc</span>
                         {% else %}
-                            <span class="low">ÄÃ£ nghá»‰</span>
+                            <span class="low">Đã nghỉ</span>
                         {% endif %}
                     </td>
                     <td>
-                        <a href="{{ url_for('employees.form', item_id=item.id) }}">Sá»­a</a>
+                        <a href="{{ url_for('employees.form', item_id=item.id) }}">Sửa</a>
 
                         <form method="POST"
                               action="{{ url_for('employees.delete', item_id=item.id) }}"
                               class="inline"
-                              onsubmit="return confirm('Báº¡n cÃ³ cháº¯c muá»‘n xÃ³a nhÃ¢n viÃªn nÃ y?');">
-                            <button type="submit" class="link danger-text">XÃ³a</button>
+                              onsubmit="return confirm('Bạn có chắc muốn xóa nhân viên này?');">
+                            <button type="submit" class="link danger-text">Xóa</button>
                         </form>
                     </td>
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="7">ChÆ°a cÃ³ nhÃ¢n viÃªn nÃ o.</td>
+                    <td colspan="7">Chưa có nhân viên nào.</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -133,4 +133,3 @@
 </div>
 
 {% endblock %}
-

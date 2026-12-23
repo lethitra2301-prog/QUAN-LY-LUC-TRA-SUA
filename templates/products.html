@@ -1,84 +1,91 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
-{% block title %}
-Sáº£n pháº©m
-{% endblock %}
+{% block title %}Qu?n l? s?n ph?m{% endblock %}
 
 {% block content %}
 
 <div class="topline">
     <div>
         <p class="eyebrow">MENU MANAGEMENT</p>
-        <h1>Quáº£n lÃ½ sáº£n pháº©m</h1>
+        <h1>Qu?n l? s?n ph?m</h1>
+        <p>Qu?n l? danh s?ch ?? u?ng c?a c?a h?ng</p>
     </div>
 
     <a class="btn" href="{{ url_for('products.form') }}">
-        ï¼‹ ThÃªm sáº£n pháº©m
+        ? Th?m s?n ph?m
     </a>
 </div>
 
-<form class="search">
+<form class="search" method="GET" action="{{ url_for('products.index') }}">
     <input
+        type="text"
         name="q"
-        placeholder="TÃ¬m tÃªn sáº£n pháº©m..."
-        value="{{ request.args.get('q','') }}"
+        placeholder="T?m t?n s?n ph?m..."
+        value="{{ request.args.get('q', '') }}"
     >
 
-    <button class="btn secondary">
-        TÃ¬m kiáº¿m
+    <button type="submit" class="btn secondary">
+        T?m ki?m
     </button>
+
+    {% if request.args.get('q') %}
+        <a class="btn secondary" href="{{ url_for('products.index') }}">
+            X?a t?m ki?m
+        </a>
+    {% endif %}
 </form>
 
-<div class="panel table-wrap">
-    <table>
-        <tr>
-            <th>TÃªn sáº£n pháº©m</th>
-            <th>Danh má»¥c</th>
-            <th>GiÃ¡ bÃ¡n</th>
-            <th>Tráº¡ng thÃ¡i</th>
-            <th>Thao tÃ¡c</th>
-        </tr>
+<div class="table-wrap">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>STT</th>
+                <th>T?n s?n ph?m</th>
+                <th>Danh m?c</th>
+                <th>Gi? b?n</th>
+                <th>M? t?</th>
+                <th>Thao t?c</th>
+            </tr>
+        </thead>
 
-        {% for p in products %}
-        <tr>
-            <td>
-                <b>{{ p.name }}</b>
-                <small>{{ p.description or '' }}</small>
-            </td>
+        <tbody>
+            {% for product in products %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td><strong>{{ product.name }}</strong></td>
+                <td>{{ product.category or 'Ch?a ph?n lo?i' }}</td>
+                <td>{{ "{:,.0f}".format(product.price or 0) }} ?</td>
+                <td>{{ product.description or '?' }}</td>
+                <td>
+                    <a
+                        class="btn secondary"
+                        href="{{ url_for('products.form', item_id=product.id) }}">
+                        S?a
+                    </a>
 
-            <td>{{ p.category }}</td>
-
-            <td>
-                {{ "{:,.0f}".format(p.price) }} Ä‘
-            </td>
-
-            <td>
-                {{ "Äang bÃ¡n" if p.active else "Ngá»«ng bÃ¡n" }}
-            </td>
-
-            <td>
-                <a href="{{ url_for('products.form', item_id=p.id) }}">
-                    Sá»­a
-                </a>
-
-                <form
-                    class="inline"
-                    method="post"
-                    action="{{ url_for('products.delete', item_id=p.id) }}"
-                    onsubmit="return confirm('XÃ³a sáº£n pháº©m nÃ y?')"
-                >
-                    <button class="link danger-text">
-                        XÃ³a
-                    </button>
-                </form>
-            </td>
-        </tr>
-
-        {% else %}
-        <tr>
-            <td colspan="5">ChÆ°a cÃ³ sáº£n pháº©m.</td>
-        </tr>
-        {% endfor %}
+                    <form
+                        method="POST"
+                        action="{{ url_for('products.delete', item_id=product.id) }}"
+                        style="display:inline"
+                        onsubmit="return confirm('B?n c? ch?c mu?n x?a s?n ph?m n?y kh?ng?');">
+                        <button type="submit" class="btn secondary">
+                            X?a
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" style="text-align:center; padding:24px;">
+                    {% if request.args.get('q') %}
+                        Kh?ng t?m th?y s?n ph?m ph? h?p.
+                    {% else %}
+                        Ch?a c? s?n ph?m n?o. H?y th?m s?n ph?m m?i.
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
     </table>
 </div>
 

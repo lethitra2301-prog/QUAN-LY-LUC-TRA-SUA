@@ -1,37 +1,37 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
-{% block title %}Táº¡o Ä‘Æ¡n hÃ ng{% endblock %}
+{% block title %}Tạo đơn hàng{% endblock %}
 
 {% block content %}
 <div class="topline">
     <div>
-        <p class="eyebrow">QUáº¢N LÃ BÃN HÃ€NG</p>
-        <h1>Táº¡o Ä‘Æ¡n hÃ ng má»›i</h1>
-        <p class="muted">Chá»n khÃ¡ch hÃ ng, nhÃ¢n viÃªn vÃ  sáº£n pháº©m cáº§n mua.</p>
+        <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
+        <h1>Tạo đơn hàng mới</h1>
+        <p class="muted">Chọn khách hàng, nhân viên và sản phẩm cần mua.</p>
     </div>
-    <a href="{{ url_for('orders.index') }}" class="btn secondary">Quay láº¡i</a>
+    <a href="{{ url_for('orders.index') }}" class="btn secondary">Quay lại</a>
 </div>
 
 <form method="POST">
     <div class="panel">
-        <h3>ThÃ´ng tin Ä‘Æ¡n hÃ ng</h3>
+        <h3>Thông tin đơn hàng</h3>
         <div class="form-grid">
             <label>
-                KhÃ¡ch hÃ ng
+                Khách hàng
                 <select name="customer_id">
-                    <option value="">KhÃ¡ch láº»</option>
+                    <option value="">Khách lẻ</option>
                     {% for customer in customers %}
                     <option value="{{ customer.id }}">
-                        {{ customer.name }} - {{ customer.phone or "KhÃ´ng cÃ³ SÄT" }}
+                        {{ customer.name }} - {{ customer.phone or "Không có SĐT" }}
                     </option>
                     {% endfor %}
                 </select>
             </label>
 
             <label>
-                NhÃ¢n viÃªn phá»¥ trÃ¡ch
+                Nhân viên phụ trách
                 <select name="employee_id">
-                    <option value="">ChÆ°a chá»n</option>
+                    <option value="">Chưa chọn</option>
                     {% for employee in employees %}
                     <option value="{{ employee.id }}">{{ employee.name }}</option>
                     {% endfor %}
@@ -41,8 +41,8 @@
     </div>
 
     <div class="panel" style="margin-top:20px;">
-        <h3>Chá»n sáº£n pháº©m</h3>
-        <p class="muted">TÃ­ch vÃ o sáº£n pháº©m muá»‘n mua vÃ  nháº­p sá»‘ lÆ°á»£ng tÆ°Æ¡ng á»©ng.</p>
+        <h3>Chọn sản phẩm</h3>
+        <p class="muted">Tích vào sản phẩm muốn mua và nhập số lượng tương ứng.</p>
 
         {% for product in products %}
         <div class="product-line">
@@ -50,22 +50,22 @@
                 <input type="checkbox" name="product_id" value="{{ product.id }}">
                 <span>
                     {{ product.name }}
-                    <small>ÄÆ¡n giÃ¡: {{ "{:,.0f}".format(product.price) }} Ä‘</small>
+                    <small>Đơn giá: {{ "{:,.0f}".format(product.price) }} đ</small>
                 </span>
             </label>
 
             <input type="number" name="quantity_{{ product.id }}"
                    min="1" value="1"
-                   aria-label="Sá»‘ lÆ°á»£ng {{ product.name }}">
+                   aria-label="Số lượng {{ product.name }}">
         </div>
         {% else %}
-        <p class="muted">Hiá»‡n chÆ°a cÃ³ sáº£n pháº©m Ä‘ang kinh doanh.</p>
+        <p class="muted">Hiện chưa có sản phẩm đang kinh doanh.</p>
         {% endfor %}
     </div>
 
     <button type="submit" class="btn full"
             {% if not products %}disabled{% endif %}>
-        LÆ°u Ä‘Æ¡n hÃ ng
+        Lưu đơn hàng
     </button>
 </form>
 {% endblock %}
