@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Quản lý mã giảm giá{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/orders.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="order-page">
+    <div class="topline">
+        <div>
+            <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
+            <h1>Mã giảm giá</h1>
+            <p class="muted">Tạo mã, đặt hạn sử dụng và điều kiện áp dụng.</p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a href="{{ url_for('orders.coupon_add') }}" class="btn">+ Tạo mã</a>
+            <a href="{{ url_for('orders.index') }}" class="btn secondary">Đơn hàng</a>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Mã</th>
+                        <th>Mức giảm</th>
+                        <th>Điều kiện tối thiểu</th>
+                        <th>Thời hạn</th>
+                        <th>Lượt dùng</th>
+                        <th>Trạng thái</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for coupon in coupons %}
+                    <tr>
+                        <td>
+                            <strong>{{ coupon.code }}</strong>
+                            {% if coupon.description %}<br>{{ coupon.description }}{% endif %}
+                        </td>
+                        <td>
+                            {% if coupon.discount_type == "percent" %}
+                                {{ coupon.discount_value }}%
+                            {% else %}
+                                {{ "{:,.0f}".format(coupon.discount_value) }} đ
+                            {% endif %}
+                        </td>
+                        <td>{{ "{:,.0f}".format(coupon.min_order_total) }} đ</td>
+                        <td>
+                            {{ coupon.starts_on or "Không giới hạn" }}
+                            –
+                            {{ coupon.expires_on or "Không giới hạn" }}
+                        </td>
+                        <td>
+                            {{ usage_counts.get(coupon.id, 0) }}
+                            {% if coupon.usage_limit %}/ {{ coupon.usage_limit }}{% endif %}
+                        </td>
+                        <td>{{ "Đang bật" if coupon.active else "Đã tắt" }}</td>
+                        <td>
+                            <a href="{{ url_for('orders.coupon_edit', coupon_id=coupon.id) }}">
+                                Chỉnh sửa
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" style="text-align:center; padding:24px;">
+                            Chưa có mã giảm giá.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

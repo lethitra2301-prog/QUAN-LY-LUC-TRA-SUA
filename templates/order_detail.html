@@ -67,13 +67,13 @@
 
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button type="button" class="btn" onclick="window.print()">
-                In hóa đơn
+                In phiếu đơn hàng
             </button>
 
             {% if order.invoice %}
             <a href="{{ url_for('invoices.detail', invoice_id=order.invoice.id) }}"
                class="btn secondary">
-                Xem hóa đơn
+                Xem / in hóa đơn {{ order.invoice.invoice_code }}
             </a>
             {% else %}
             <a href="{{ url_for('invoices.create', order_id=order.id) }}"
@@ -85,17 +85,25 @@
             <a href="{{ url_for('orders.index') }}" class="btn secondary">
                 Quay lại
             </a>
+            {% if can_edit %}
+            <a href="{{ url_for('orders.edit', order_id=order.id) }}" class="btn secondary">
+                Chỉnh sửa đơn hàng
+            </a>
+            {% endif %}
         </div>
     </div>
 
     <div class="panel">
         <div class="invoice-heading">
-            <h2>HÓA ĐƠN BÁN HÀNG</h2>
+            <h2>PHIẾU ĐƠN HÀNG</h2>
             <p>QUÁN TRÀ SỮA</p>
-            <p>Mã hóa đơn: #{{ order.id }}</p>
+            <p>Mã đơn hàng: #{{ order.id }}</p>
             <p>Ngày lập:
                 {{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "—" }}
             </p>
+            {% if order.invoice %}
+            <p>Mã hóa đơn: {{ order.invoice.invoice_code }}</p>
+            {% endif %}
         </div>
 
         <hr>
@@ -115,6 +123,18 @@
         <p>
             <strong>Nhân viên:</strong>
             {{ order.employee.name if order.employee else "Chưa xác định" }}
+        </p>
+
+        <p>
+            <strong>Địa chỉ giao hàng:</strong>
+            {{ order.delivery_address or "Không yêu cầu giao hàng" }}
+        </p>
+
+        <p>
+            <strong>Phương thức thanh toán:</strong>
+            {% if order.payment_method == "cash" %}Tiền mặt
+            {% elif order.payment_method == "card" %}Thẻ
+            {% else %}Chuyển khoản{% endif %}
         </p>
 
         <p>
@@ -176,7 +196,14 @@
         </div>
 
         <div class="invoice-total">
-            Tổng thanh toán: {{ "{:,.0f}".format(order.total) }} đ
+            <p>Tạm tính: {{ "{:,.0f}".format(order.subtotal) }} đ</p>
+            {% if order.discount_amount %}
+            <p>
+                Giảm giá{% if order.details.coupon_code %} ({{ order.details.coupon_code }}){% endif %}:
+                - {{ "{:,.0f}".format(order.discount_amount) }} đ
+            </p>
+            {% endif %}
+            <p>Tổng thanh toán: {{ "{:,.0f}".format(order.total) }} đ</p>
         </div>
 
         <hr>
@@ -187,28 +214,52 @@
         </div>
     </div>
 
+    {% if order.details and order.details.cancel_reason %}
+    <div class="panel">
+        <strong>Lý do hủy:</strong> {{ order.details.cancel_reason }}
+    </div>
+    {% endif %}
+
     <div class="panel no-print" style="margin-top:20px;">
         <h3>Cập nhật trạng thái đơn hàng</h3>
 
+        {% if next_statuses %}
         <form method="POST"
               action="{{ url_for('orders.update_status', order_id=order.id) }}">
 
             <label for="status">Trạng thái đơn hàng</label>
 
             <select name="status" id="status">
-                {% for status in ["Chờ xử lý", "Đang chuẩn bị", "Hoàn thành", "Đã hủy"] %}
-                <option value="{{ status }}"
-                    {% if order.status == status %}selected{% endif %}>
+                {% for status in next_statuses %}
+                <option value="{{ status }}">
                     {{ status }}
                 </option>
                 {% endfor %}
             </select>
 
+            <label for="cancel_reason">Lý do hủy (bắt buộc nếu chọn hủy)</label>
+            <textarea name="cancel_reason" id="cancel_reason" maxlength="255"
+                      rows="3"></textarea>
+
             <button type="submit" class="btn full">
                 Cập nhật trạng thái
             </button>
         </form>
+        {% else %}
+        <p class="muted">Đơn hàng đã ở trạng thái cuối, không thể chuyển tiếp.</p>
+        {% endif %}
     </div>
 
 </div>
+<script>
+    const statusSelect = document.getElementById("status");
+    const cancelReason = document.getElementById("cancel_reason");
+    if (statusSelect && cancelReason) {
+        const updateCancelReasonRequirement = () => {
+            cancelReason.required = statusSelect.value === "Đã hủy";
+        };
+        statusSelect.addEventListener("change", updateCancelReasonRequirement);
+        updateCancelReasonRequirement();
+    }
+</script>
 {% endblock %}
