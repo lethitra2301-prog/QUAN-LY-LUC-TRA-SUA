@@ -134,6 +134,26 @@ def test_reports_filter_1year(client):
     assert response.data.count(
         f'value="{end_date}"'.encode("utf-8")
     ) >= 1
+def test_product_sales_chart_calculates_percentages():
+    from types import SimpleNamespace
+    from reports import build_product_sales_chart_data
+
+    best_sellers = [
+        SimpleNamespace(product_name="Sản phẩm A", total_quantity=30),
+        SimpleNamespace(product_name="Sản phẩm B", total_quantity=20),
+        SimpleNamespace(product_name="Sản phẩm C", total_quantity=10),
+    ]
+
+    result = build_product_sales_chart_data(best_sellers)
+
+    assert result["labels"] == [
+        "Sản phẩm A",
+        "Sản phẩm B",
+        "Sản phẩm C"
+    ]
+    assert result["quantities"] == [30, 20, 10]
+    assert result["percentages"] == [50.0, 33.33, 16.67]
+
 
 def test_reports_invalid_date_uses_default_period(client):
     login_as_admin(client)
