@@ -1,6 +1,6 @@
-from sqlalchemy import text
+from extensions import db
+from models import User as UserRecord
 
-from .database import engine
 from .models import User
 
 
@@ -8,23 +8,18 @@ def get_user_by_username(username: str):
     if not username or not username.strip():
         return None
 
-    query = text("""
-        SELECT
-            id,
-            username,
-            password_hash,
-            full_name,
-            role,
-            active AS is_active,
-            CAST(NULL AS DATETIME2) AS created_at
-        FROM [user]
-        WHERE username = :username
-    """)
+    record = UserRecord.query.filter_by(
+        username=username.strip()
+    ).first()
 
-    with engine.connect() as connection:
-        row = connection.execute(
-            query,
-            {"username": username.strip()}
-        ).first()
+    if record is None:
+        return None
 
-    return User.from_database_row(row)
+    return User(
+        id=record.id,
+        username=record.username,
+        password_hash=record.password_hash,
+        full_name=record.full_name,
+        role=record.role,
+        is_active=record.active,
+    )
