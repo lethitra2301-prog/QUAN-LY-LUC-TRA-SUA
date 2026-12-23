@@ -19,6 +19,33 @@ from models import Order, OrderItem, Product, Employee
 from utils import login_required
 
 
+def build_product_sales_chart_data(best_sellers):
+    total_quantity = sum(
+        item.total_quantity or 0
+        for item in best_sellers
+    )
+
+    labels = []
+    quantities = []
+    percentages = []
+
+    for item in best_sellers:
+        quantity = item.total_quantity or 0
+
+        labels.append(item.product_name)
+        quantities.append(quantity)
+
+        percentage = (
+            round(quantity / total_quantity * 100, 2)
+            if total_quantity > 0 else 0
+        )
+        percentages.append(percentage)
+
+    return {
+        "labels": labels,
+        "quantities": quantities,
+        "percentages": percentages
+    }
 reports_bp = Blueprint(
     "reports",
     __name__,
