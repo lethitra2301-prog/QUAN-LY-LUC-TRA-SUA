@@ -150,3 +150,65 @@ class Invoice(db.Model):
     paid_at = db.Column(db.DateTime)
     note = db.Column(db.String(255))
     order = db.relationship("Order", back_populates="invoice")
+
+
+class ImportSlip(db.Model):
+    """Phiếu nhập kho."""
+    id = db.Column(db.Integer, primary_key=True)
+    slip_code = db.Column(db.String(30), unique=True, nullable=False)
+    total_amount = db.Column(db.Numeric(15, 2), nullable=False, default=0)
+    note = db.Column(db.Unicode(255))
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        nullable=False
+    )
+
+    details = db.relationship(
+        "ImportSlipDetail",
+        backref="import_slip",
+        cascade="all, delete-orphan"
+    )
+
+
+class ImportSlipDetail(db.Model):
+    """Chi tiết nguyên liệu trong phiếu nhập."""
+    id = db.Column(db.Integer, primary_key=True)
+    import_slip_id = db.Column(
+        db.Integer,
+        db.ForeignKey("import_slip.id"),
+        nullable=False
+    )
+    ingredient_id = db.Column(
+        db.Integer,
+        db.ForeignKey("ingredient.id"),
+        nullable=False
+    )
+    quantity = db.Column(db.Float, nullable=False)
+    unit_price = db.Column(db.Numeric(15, 2), nullable=False)
+    line_total = db.Column(db.Numeric(15, 2), nullable=False)
+
+    ingredient = db.relationship("Ingredient")
+
+
+class IngredientPriceHistory(db.Model):
+    """Lịch sử giá nhập của từng nguyên liệu."""
+    id = db.Column(db.Integer, primary_key=True)
+    ingredient_id = db.Column(
+        db.Integer,
+        db.ForeignKey("ingredient.id"),
+        nullable=False
+    )
+    import_slip_id = db.Column(
+        db.Integer,
+        db.ForeignKey("import_slip.id"),
+        nullable=False
+    )
+    unit_price = db.Column(db.Numeric(15, 2), nullable=False)
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        nullable=False
+    )
+
+    ingredient = db.relationship("Ingredient")

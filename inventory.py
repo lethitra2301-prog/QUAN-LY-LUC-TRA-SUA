@@ -1,4 +1,8 @@
+
 import math
+from datetime import datetime
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from uuid import uuid4
 
 from flask import (
     Blueprint, render_template, request,
@@ -6,7 +10,13 @@ from flask import (
 )
 
 from extensions import db
-from models import Ingredient, StockMovement
+from models import (
+    Ingredient,
+    StockMovement,
+    ImportSlip,
+    ImportSlipDetail,
+    IngredientPriceHistory
+)
 from utils import login_required
 
 
@@ -15,6 +25,8 @@ inventory_bp = Blueprint(
     __name__,
     url_prefix="/inventory"
 )
+
+CENT = Decimal("0.01")
 
 
 def get_positive_number(value):
@@ -36,6 +48,20 @@ def get_non_negative_number(value):
             return None
         return number
     except (ValueError, TypeError):
+        return None
+
+
+def get_valid_price(value):
+    """Chuyển đơn giá thành Decimal không âm, tối đa 2 chữ số thập phân."""
+    try:
+        price = Decimal(str(value).strip())
+
+        if not price.is_finite() or price < 0:
+            return None
+
+        return price.quantize(CENT, rounding=ROUND_HALF_UP)
+
+    except (InvalidOperation, ValueError, TypeError):
         return None
 
 
@@ -168,8 +194,10 @@ def add_ingredient():
 @login_required
 def edit_ingredient(ingredient_id):
     ingredient = db.session.get(Ingredient, ingredient_id)
+
     if ingredient is None:
         abort(404)
+
     name = request.form.get("name", "").strip()
     unit = request.form.get("unit", "").strip()
 
@@ -212,16 +240,25 @@ def edit_ingredient(ingredient_id):
 @login_required
 def delete_ingredient(ingredient_id):
     ingredient = db.session.get(Ingredient, ingredient_id)
+
     if ingredient is None:
         abort(404)
 
-    has_history = StockMovement.query.filter_by(
+    has_movement = StockMovement.query.filter_by(
         ingredient_id=ingredient.id
     ).first()
 
-    if has_history:
+    has_import_detail = ImportSlipDetail.query.filter_by(
+        ingredient_id=ingredient.id
+    ).first()
+
+    has_price_history = IngredientPriceHistory.query.filter_by(
+        ingredient_id=ingredient.id
+    ).first()
+
+    if has_movement or has_import_detail or has_price_history:
         flash(
-            "Nguyên liệu đã có lịch sử nhập xuất nên không thể xóa.",
+            "Nguyên liệu đã có lịch sử nhập xuất hoặc lịch sử giá nên không thể xóa.",
             "danger"
         )
         return redirect(url_for("inventory.index"))
@@ -250,6 +287,7 @@ def movement():
         return redirect(url_for("inventory.index"))
 
     ingredient = db.session.get(Ingredient, ingredient_id)
+
     if ingredient is None:
         abort(404)
 
@@ -313,5 +351,169 @@ def movement():
                 "Giao dịch thất bại. Vui lòng thử lại.",
                 "danger"
             )
+
+    return redirect(url_for("inventory.index"))
+
+
+@inventory_bp.route("/import-slip", methods=["POST"])
+@login_required
+def create_import_slip():
+    """Tạo phiếu nhập kho gồm nhiều nguyên liệu."""
+
+    ingredient_ids = request.form.getlist("ingredient_id")
+    quantities = request.form.getlist("quantity")
+    unit_prices = request.form.getlist("unit_price")
+    note = request.form.get("note", "").strip()
+
+    if len(note) > 255:
+        flash("Ghi chú không được vượt quá 255 ký tự.", "danger")
+        return redirect(url_for("inventory.index"))
+
+    if not ingredient_ids:
+        flash("Phiếu nhập phải có ít nhất một nguyên liệu.", "danger")
+        return redirect(url_for("inventory.index"))
+
+    if not (
+        len(ingredient_ids)
+        == len(quantities)
+        == len(unit_prices)
+    ):
+        flash("Dữ liệu các dòng nhập không hợp lệ.", "danger")
+        return redirect(url_for("inventory.index"))
+
+    if len(set(ingredient_ids)) != len(ingredient_ids):
+        flash(
+            "Mỗi nguyên liệu chỉ được xuất hiện một lần trong một phiếu nhập.",
+            "danger"
+        )
+        return redirect(url_for("inventory.index"))
+
+    validated_items = []
+    total_amount = Decimal("0.00")
+
+    # Kiểm tra toàn bộ dữ liệu trước khi cập nhật database.
+    for raw_id, raw_quantity, raw_price in zip(
+        ingredient_ids,
+        quantities,
+        unit_prices,
+        strict=True
+    ):
+        try:
+            ingredient_id = int(raw_id)
+        except (ValueError, TypeError):
+            flash("Nguyên liệu được chọn không hợp lệ.", "danger")
+            return redirect(url_for("inventory.index"))
+
+        ingredient = db.session.get(Ingredient, ingredient_id)
+
+        if ingredient is None:
+            flash("Có nguyên liệu không còn tồn tại.", "danger")
+            return redirect(url_for("inventory.index"))
+
+        quantity = get_positive_number(raw_quantity)
+        unit_price = get_valid_price(raw_price)
+
+        if quantity is None:
+            flash(
+                f"Số lượng nhập của {ingredient.name} phải lớn hơn 0.",
+                "danger"
+            )
+            return redirect(url_for("inventory.index"))
+
+        if unit_price is None:
+            flash(
+                f"Đơn giá của {ingredient.name} không hợp lệ.",
+                "danger"
+            )
+            return redirect(url_for("inventory.index"))
+
+        line_total = (
+            Decimal(str(quantity)) * unit_price
+        ).quantize(CENT, rounding=ROUND_HALF_UP)
+
+        total_amount += line_total
+
+        validated_items.append({
+            "ingredient": ingredient,
+            "quantity": quantity,
+            "unit_price": unit_price,
+            "line_total": line_total
+        })
+
+    total_amount = total_amount.quantize(
+        CENT,
+        rounding=ROUND_HALF_UP
+    )
+
+    try:
+        # Mã phiếu tự sinh, tránh trùng mã khi tạo liên tiếp.
+        slip_code = (
+            f"PN-{datetime.now().strftime('%Y%m%d-%H%M%S')}-"
+            f"{uuid4().hex[:6].upper()}"
+        )
+
+        slip = ImportSlip(
+            slip_code=slip_code,
+            total_amount=total_amount,
+            note=note or None
+        )
+
+        db.session.add(slip)
+        db.session.flush()
+
+        for item in validated_items:
+            ingredient = item["ingredient"]
+            quantity = item["quantity"]
+            unit_price = item["unit_price"]
+            line_total = item["line_total"]
+
+            # Cập nhật tồn kho.
+            ingredient.quantity += quantity
+
+            # Lưu chi tiết phiếu nhập.
+            detail = ImportSlipDetail(
+                import_slip_id=slip.id,
+                ingredient_id=ingredient.id,
+                quantity=quantity,
+                unit_price=unit_price,
+                line_total=line_total
+            )
+
+            # Lưu lịch sử giá nhập.
+            price_history = IngredientPriceHistory(
+                ingredient_id=ingredient.id,
+                import_slip_id=slip.id,
+                unit_price=unit_price
+            )
+
+            # Ghi nhận giao dịch nhập kho.
+            stock_movement = StockMovement(
+                ingredient_id=ingredient.id,
+                movement_type="IN",
+                quantity=quantity,
+                note=f"Nhập theo phiếu {slip_code}"
+            )
+
+            db.session.add_all([
+                detail,
+                price_history,
+                stock_movement
+            ])
+
+        # Chỉ commit khi tất cả dữ liệu đã được thêm thành công.
+        db.session.commit()
+
+        flash(
+            f"Tạo phiếu nhập {slip_code} thành công. "
+            f"Tổng tiền: {total_amount:,.0f} VNĐ.",
+            "success"
+        )
+
+    except Exception:
+        db.session.rollback()
+        flash(
+            "Tạo phiếu nhập thất bại. Dữ liệu kho chưa được thay đổi.",
+            "danger"
+        )
 
     return redirect(url_for("inventory.index"))
