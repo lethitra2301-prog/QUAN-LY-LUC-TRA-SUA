@@ -1,4 +1,3 @@
-
 import os
 import uuid
 
@@ -10,13 +9,13 @@ from flask import (
     url_for,
     flash,
     abort,
-    current_app
+    current_app,
 )
 
 from werkzeug.utils import secure_filename
 
 from extensions import db
-from models import Product
+from models import Product, Order, OrderItem
 from utils import login_required
 
 
@@ -31,20 +30,11 @@ products_bp = Blueprint(
 # CẤU HÌNH UPLOAD ẢNH SẢN PHẨM
 # ==================================================
 
-ALLOWED_IMAGE_EXTENSIONS = {
-    "jpg",
-    "jpeg",
-    "png",
-    "webp"
-}
+ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
 
 
 def get_product_upload_folder():
-    """
-    Xác định thư mục lưu ảnh sản phẩm.
-    Đường dẫn: static/uploads/products/
-    """
-
+    """Thư mục lưu ảnh: static/uploads/products/."""
     return os.path.join(
         current_app.root_path,
         "static",
@@ -54,11 +44,7 @@ def get_product_upload_folder():
 
 
 def save_product_image(file):
-    """
-    Lưu ảnh sản phẩm.
-    Trả về tên file ảnh sau khi lưu.
-    """
-
+    """Lưu ảnh sản phẩm và trả về tên file đã tạo."""
     if not file or not file.filename:
         return None
 
@@ -70,23 +56,15 @@ def save_product_image(file):
     extension = filename.rsplit(".", 1)[1].lower()
 
     if extension not in ALLOWED_IMAGE_EXTENSIONS:
-        raise ValueError(
-            "Chỉ chấp nhận ảnh JPG, JPEG, PNG hoặc WEBP."
-        )
+        raise ValueError("Chỉ chấp nhận ảnh JPG, JPEG, PNG hoặc WEBP.")
 
     upload_folder = get_product_upload_folder()
-
     os.makedirs(upload_folder, exist_ok=True)
 
     new_filename = f"{uuid.uuid4().hex}.{extension}"
-
-    save_path = os.path.join(
-        upload_folder,
-        new_filename
-    )
+    save_path = os.path.join(upload_folder, new_filename)
 
     file.save(save_path)
-
     return new_filename
 
 
@@ -98,80 +76,35 @@ def save_product_image(file):
 @products_bp.route("/")
 @login_required
 def index():
-
-    # Nhận dữ liệu từ bộ lọc
     q = request.args.get("q", "").strip()
     category = request.args.get("category", "").strip()
     price_range = request.args.get("price_range", "").strip()
 
-    # Truy vấn sản phẩm
     query = Product.query
 
-    # ----------------------------------------------
-    # 1. TÌM KIẾM THEO TÊN
-    # ----------------------------------------------
-
     if q:
-        query = query.filter(
-            Product.name.contains(q)
-        )
-
-    # ----------------------------------------------
-    # 2. LỌC THEO DANH MỤC
-    # ----------------------------------------------
+        query = query.filter(Product.name.contains(q))
 
     if category:
-        query = query.filter(
-            Product.category == category
-        )
-
-    # ----------------------------------------------
-    # 3. LỌC THEO KHOẢNG GIÁ
-    # ----------------------------------------------
+        query = query.filter(Product.category == category)
 
     if price_range == "under_20":
-
-        query = query.filter(
-            Product.price < 20000
-        )
-
+        query = query.filter(Product.price < 20000)
     elif price_range == "20_40":
-
         query = query.filter(
             Product.price >= 20000,
             Product.price <= 40000
         )
-
     elif price_range == "40_60":
-
         query = query.filter(
             Product.price > 40000,
             Product.price <= 60000
         )
-
     elif price_range == "over_60":
+        query = query.filter(Product.price > 60000)
 
-        query = query.filter(
-            Product.price > 60000
-        )
-
-    # ----------------------------------------------
-    # 4. SẮP XẾP VÀ LẤY DANH SÁCH
-    # ----------------------------------------------
-
-    products = query.order_by(
-        Product.id.desc()
-    ).all()
-
-    # ----------------------------------------------
-    # 5. LẤY TỔNG SỐ SẢN PHẨM
-    # ----------------------------------------------
-
+    products = query.order_by(Product.id.desc()).all()
     total_products = Product.query.count()
-
-    # ----------------------------------------------
-    # 6. LẤY DANH SÁCH DANH MỤC
-    # ----------------------------------------------
 
     categories = (
         db.session.query(Product.category)
@@ -183,10 +116,7 @@ def index():
         .order_by(Product.category.asc())
         .all()
     )
-
-    categories = [
-        item[0] for item in categories
-    ]
+    categories = [item[0] for item in categories]
 
     return render_template(
         "products.html",
@@ -200,98 +130,114 @@ def index():
 
 
 # ==================================================
+# CHI TIẾT SẢN PHẨM
+# Chỉ đọc dữ liệu từ các model hiện có, không đổi database.
+# Doanh thu chỉ tính đơn có trạng thái "Hoàn thành".
+# ==================================================
+
+@products_bp.route("/<int:item_id>")
+@login_required
+def detail(item_id):
+    item = db.session.get(Product, item_id)
+
+    if item is None:
+        abort(404)
+
+    sales = (
+        db.session.query(
+            db.func.coalesce(db.func.sum(OrderItem.quantity), 0),
+            db.func.coalesce(
+                db.func.sum(OrderItem.quantity * OrderItem.unit_price),
+                0
+            ),
+            db.func.count(db.distinct(Order.id))
+        )
+        .join(Order, OrderItem.order_id == Order.id)
+        .filter(
+            OrderItem.product_id == item.id,
+            Order.status == "Hoàn thành"
+        )
+        .one()
+    )
+
+    sold_quantity = int(sales[0] or 0)
+    revenue = int(sales[1] or 0)
+    completed_order_count = int(sales[2] or 0)
+
+    return render_template(
+        "product_detail.html",
+        item=item,
+        sold_quantity=sold_quantity,
+        revenue=revenue,
+        completed_order_count=completed_order_count
+    )
+
+
+# ==================================================
 # THÊM VÀ CHỈNH SỬA SẢN PHẨM
-# GIỮ NGUYÊN CHỨC NĂNG UPLOAD ẢNH
+# Giữ nguyên các trường dữ liệu hiện tại.
 # ==================================================
 
 @products_bp.route("/add", methods=["GET", "POST"])
 @products_bp.route("/<int:item_id>/edit", methods=["GET", "POST"])
 @login_required
 def form(item_id=None):
-
     item = (
         db.session.get(Product, item_id)
-        if item_id
+        if item_id is not None
         else Product()
     )
 
-    if item_id and item is None:
+    if item_id is not None and item is None:
         abort(404)
 
     if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        category = request.form.get("category", "Lục trà").strip()
+        description = request.form.get("description", "").strip()
 
-        name = request.form.get(
-            "name", ""
-        ).strip()
-
-        category = request.form.get(
-            "category", "Lục trà"
-        ).strip()
-
-        description = request.form.get(
-            "description", ""
-        ).strip()
-
-        # Kiểm tra giá bán
         try:
-            price = int(
-                request.form.get("price", "0")
-            )
-        except ValueError:
+            price = int(request.form.get("price", "0"))
+        except (TypeError, ValueError):
             price = -1
 
         if not name or price < 0:
-
             flash(
                 "Tên sản phẩm và giá hợp lệ là bắt buộc.",
                 "danger"
             )
+            return render_template("product_form.html", item=item)
 
-        else:
+        image_file = request.files.get("image")
+        new_image_filename = None
 
-            image_file = request.files.get("image")
+        try:
+            if image_file and image_file.filename:
+                new_image_filename = save_product_image(image_file)
 
-            new_image_filename = None
+            item.name = name
+            item.category = category or "Lục trà"
+            item.price = price
+            item.description = description
+            item.active = request.form.get("active") == "on"
 
-            try:
+            # Không chọn ảnh mới thì giữ nguyên ảnh cũ.
+            if new_image_filename:
+                item.image_filename = new_image_filename
 
-                # Nếu người dùng chọn ảnh mới thì lưu ảnh
-                if image_file and image_file.filename:
+            db.session.add(item)
+            db.session.commit()
 
-                    new_image_filename = save_product_image(
-                        image_file
-                    )
+            flash("Lưu sản phẩm thành công.", "success")
+            return redirect(url_for("products.index"))
 
-                # Cập nhật thông tin sản phẩm
-                item.name = name
-                item.category = category or "Lục trà"
-                item.price = price
-                item.description = description
-
-                item.active = (
-                    request.form.get("active") == "on"
-                )
-
-                # Có ảnh mới thì cập nhật ảnh mới.
-                # Không chọn ảnh thì giữ nguyên ảnh cũ.
-                if new_image_filename:
-                    item.image_filename = new_image_filename
-
-                db.session.add(item)
-                db.session.commit()
-
-                flash(
-                    "Lưu sản phẩm thành công.",
-                    "success"
-                )
-
-                return redirect(
-                    url_for("products.index")
-                )
-
-            except ValueError as e:
-
-                flash(str(e), "danger")
+        except ValueError as error:
+            db.session.rollback()
+            flash(str(error), "danger")
+        except Exception:
+            db.session.rollback()
+            current_app.logger.exception("Lỗi khi lưu sản phẩm")
+            flash("Không thể lưu sản phẩm. Vui lòng thử lại.", "danger")
 
     return render_template(
         "product_form.html",
@@ -301,29 +247,27 @@ def form(item_id=None):
 
 # ==================================================
 # XÓA SẢN PHẨM
+# Giữ nguyên hành vi xóa hiện tại của dự án.
 # ==================================================
 
 @products_bp.route("/<int:item_id>/delete", methods=["POST"])
 @login_required
 def delete(item_id):
-
-    item = db.session.get(
-        Product,
-        item_id
-    )
+    item = db.session.get(Product, item_id)
 
     if item is None:
         abort(404)
 
-    db.session.delete(item)
-    db.session.commit()
+    try:
+        db.session.delete(item)
+        db.session.commit()
+        flash("Đã xóa sản phẩm.", "success")
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("Lỗi khi xóa sản phẩm")
+        flash(
+            "Không thể xóa sản phẩm này. Có thể sản phẩm đã phát sinh đơn hàng.",
+            "danger"
+        )
 
-    flash(
-        "Đã xóa sản phẩm.",
-        "success"
-    )
-
-    return redirect(
-        url_for("products.index")
-    )
-
+    return redirect(url_for("products.index"))
