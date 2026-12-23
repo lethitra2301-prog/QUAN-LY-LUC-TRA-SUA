@@ -154,6 +154,8 @@ BEGIN
         CONSTRAINT FK_invoice_order
             FOREIGN KEY (order_id) REFERENCES [order](id)
     );
+END
+GO
 
 -- 10. Bảng import_slip
 IF OBJECT_ID('dbo.import_slip', 'U') IS NULL

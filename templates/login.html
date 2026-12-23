@@ -1,4 +1,4 @@
-﻿
+
 {% extends "base.html" %}
 
 {% block title %}Đăng nhập | Quán Lục Trà Sữa{% endblock %}
@@ -37,7 +37,7 @@
             {% endfor %}
         {% endwith %}
 
-        <form method="POST" action="{{ url_for('auth.login') }}">
+        <form method="POST" action="{{ url_for('member1_auth.login') }}">
 
             <div class="milk-input-group">
                 <label for="username">Tên đăng nhập</label>
@@ -66,7 +66,7 @@
         </form>
 
         <div class="milk-footer">
-            Chưa có tài khoản? <a href="{{ url_for('auth.register') }}">Đăng ký tại đây</a>
+            Chưa có tài khoản? <a href="{{ url_for('member1_auth.register') }}">Đăng ký tại đây</a>
             <br>© 2026 Quán Lục Trà Sữa
         </div>
     </div>
