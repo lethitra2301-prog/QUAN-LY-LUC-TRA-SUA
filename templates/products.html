@@ -29,4 +29,57 @@ Sản phẩm
     </button>
 </form>
 
+<div class="panel table-wrap">
+    <table>
+        <tr>
+            <th>Tên sản phẩm</th>
+            <th>Danh mục</th>
+            <th>Giá bán</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
+        </tr>
+
+        {% for p in products %}
+        <tr>
+            <td>
+                <b>{{ p.name }}</b>
+                <small>{{ p.description or '' }}</small>
+            </td>
+
+            <td>{{ p.category }}</td>
+
+            <td>
+                {{ "{:,.0f}".format(p.price) }} đ
+            </td>
+
+            <td>
+                {{ "Đang bán" if p.active else "Ngừng bán" }}
+            </td>
+
+            <td>
+                <a href="{{ url_for('products.form', item_id=p.id) }}">
+                    Sửa
+                </a>
+
+                <form
+                    class="inline"
+                    method="post"
+                    action="{{ url_for('products.delete', item_id=p.id) }}"
+                    onsubmit="return confirm('Xóa sản phẩm này?')"
+                >
+                    <button class="link danger-text">
+                        Xóa
+                    </button>
+                </form>
+            </td>
+        </tr>
+
+        {% else %}
+        <tr>
+            <td colspan="5">Chưa có sản phẩm.</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
 {% endblock %}
