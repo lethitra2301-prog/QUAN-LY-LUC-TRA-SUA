@@ -36,7 +36,7 @@ def sales_client():
         "employees.index",
         "inventory.index",
         "reports.index",
-        "auth.logout",
+        "member1_auth.logout",
     )):
         app.add_url_rule(
             f"/test-stub/{index}",
