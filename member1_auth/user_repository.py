@@ -8,7 +8,7 @@ def get_user_by_username(username: str):
     if not username or not username.strip():
         return None
 
-    record = UserRecord.query.filter_by(
+    record = db.session.query(UserRecord).filter_by(
         username=username.strip()
     ).first()
 
