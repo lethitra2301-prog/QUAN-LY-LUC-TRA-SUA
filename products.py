@@ -75,3 +75,6 @@ def delete(item_id):
     flash("Đã xóa sản phẩm.", "success")
 
     return redirect(url_for("products.index"))
+    
+
+
