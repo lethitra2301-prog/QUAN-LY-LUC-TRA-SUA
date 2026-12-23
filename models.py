@@ -92,6 +92,19 @@ class StockMovement(db.Model):
     ingredient = db.relationship("Ingredient", backref="movements")
 
 
+class Coupon(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(30), unique=True, nullable=False)
+    description = db.Column(db.Unicode(255))
+    discount_type = db.Column(db.String(10), nullable=False)
+    discount_value = db.Column(db.Integer, nullable=False)
+    min_order_total = db.Column(db.Integer, nullable=False, default=0)
+    starts_on = db.Column(db.Date)
+    expires_on = db.Column(db.Date)
+    usage_limit = db.Column(db.Integer)
+    active = db.Column(db.Boolean, nullable=False, default=True)
+
+
 class Order(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     customer_id = db.Column(db.Integer, db.ForeignKey("customer.id"))
@@ -114,7 +127,49 @@ class Order(db.Model):
         backref="order",
         cascade="all, delete-orphan"
     )
+    details = db.relationship(
+        "OrderDetails",
+        back_populates="order",
+        uselist=False,
+        cascade="all, delete-orphan"
+    )
     invoice = db.relationship("Invoice", back_populates="order", uselist=False)
+
+    @property
+    def subtotal(self):
+        return self.details.subtotal if self.details else self.total
+
+    @property
+    def discount_amount(self):
+        return self.details.discount_amount if self.details else 0
+
+    @property
+    def delivery_address(self):
+        return self.details.delivery_address if self.details else ""
+
+    @property
+    def payment_method(self):
+        return self.details.payment_method if self.details else "cash"
+
+
+class OrderDetails(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(
+        db.Integer,
+        db.ForeignKey("order.id"),
+        nullable=False,
+        unique=True
+    )
+    subtotal = db.Column(db.Integer, nullable=False)
+    discount_amount = db.Column(db.Integer, nullable=False, default=0)
+    delivery_address = db.Column(db.Unicode(255))
+    payment_method = db.Column(db.String(20), nullable=False, default="cash")
+    coupon_id = db.Column(db.Integer, db.ForeignKey("coupon.id"))
+    coupon_code = db.Column(db.String(30))
+    cancel_reason = db.Column(db.Unicode(255))
+    order = db.relationship("Order", back_populates="details")
+    coupon = db.relationship("Coupon")
+
 
 class OrderItem(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -155,3 +210,64 @@ class Invoice(db.Model):
     paid_at = db.Column(db.DateTime)
     note = db.Column(db.String(255))
     order = db.relationship("Order", back_populates="invoice")
+    transactions = db.relationship(
+        "InvoiceTransaction",
+        back_populates="invoice",
+        cascade="all, delete-orphan",
+        order_by="InvoiceTransaction.created_at"
+    )
+
+    @property
+    def amount_paid(self):
+        payment_transactions = [
+            transaction for transaction in self.transactions
+            if transaction.transaction_type == "payment"
+        ]
+        if payment_transactions:
+            return sum(transaction.amount for transaction in payment_transactions)
+        if (
+            self.payment_status in {"paid", "refunded"}
+            or any(
+                transaction.transaction_type == "refund"
+                for transaction in self.transactions
+            )
+        ):
+            return self.total_amount
+        return 0
+
+    @property
+    def amount_refunded(self):
+        return sum(
+            transaction.amount
+            for transaction in self.transactions
+            if transaction.transaction_type == "refund"
+        )
+
+    @property
+    def net_paid(self):
+        return self.amount_paid - self.amount_refunded
+
+    @property
+    def balance_due(self):
+        if self.payment_status in {"cancelled", "refunded"}:
+            return 0
+        return max(self.total_amount - self.net_paid, 0)
+
+
+class InvoiceTransaction(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    invoice_id = db.Column(
+        db.Integer,
+        db.ForeignKey("invoice.id"),
+        nullable=False
+    )
+    transaction_type = db.Column(db.String(20), nullable=False)
+    amount = db.Column(db.Integer, nullable=False, default=0)
+    payment_method = db.Column(db.String(20))
+    note = db.Column(db.Unicode(255))
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        nullable=False
+    )
+    invoice = db.relationship("Invoice", back_populates="transactions")

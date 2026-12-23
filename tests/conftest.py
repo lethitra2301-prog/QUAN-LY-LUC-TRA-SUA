@@ -4,10 +4,11 @@ from flask import Flask
 from extensions import db
 from models import User
 from auth import auth_bp as old_auth_bp
-from member1_auth.routes import auth_bp
+from member1_auth.routes import auth_bp as member1_auth_bp
 from products import products_bp
 from customers import customers_bp
 from employees import employees_bp
+from orders import orders_bp
 from inventory import inventory_bp
 from reports import reports_bp
 
@@ -30,28 +31,17 @@ def app():
     db.init_app(app)
 
     app.register_blueprint(old_auth_bp)
-    app.register_blueprint(auth_bp)
+    app.register_blueprint(member1_auth_bp)
     app.register_blueprint(products_bp)
     app.register_blueprint(customers_bp)
     app.register_blueprint(employees_bp)
+    app.register_blueprint(orders_bp)
     app.register_blueprint(inventory_bp)
     app.register_blueprint(reports_bp)
 
     @app.route("/", endpoint="index")
     def test_dashboard():
         return "Tổng quan cửa hàng"
-
-    app.add_url_rule(
-        "/test-orders/",
-        endpoint="orders.index",
-        view_func=lambda: "Đơn hàng"
-    )
-
-    app.add_url_rule(
-        "/orders/",
-        endpoint="orders_stub",
-        view_func=lambda: "Đơn hàng danh sách"
-    )
 
     with app.app_context():
         db.create_all()

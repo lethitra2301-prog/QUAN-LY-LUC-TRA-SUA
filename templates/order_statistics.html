@@ -135,6 +135,21 @@
         </div>
 
         <div class="statistics-card">
+            <p>Đơn chờ xác nhận</p>
+            <h2>{{ pending_count }}</h2>
+        </div>
+
+        <div class="statistics-card">
+            <p>Đơn đã hủy</p>
+            <h2>{{ cancelled_count }}</h2>
+        </div>
+
+        <div class="statistics-card">
+            <p>Tổng giá trị đơn hàng</p>
+            <h2>{{ "{:,.0f}".format(total_order_value) }} đ</h2>
+        </div>
+
+        <div class="statistics-card">
             <p>Tổng doanh thu</p>
             <h2>{{ "{:,.0f}".format(total_revenue) }} đ</h2>
         </div>

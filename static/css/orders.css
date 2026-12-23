@@ -166,6 +166,26 @@
     color: #a93c4d;
 }
 
+.order-page .invoice-status {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.order-page .invoice-status.is-paid {
+    background: #f5d2df;
+    color: #842546;
+}
+
+.order-page .invoice-status.is-unpaid {
+    background: #fff0f5;
+    color: #a13b5e;
+}
+
 .statistics-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));

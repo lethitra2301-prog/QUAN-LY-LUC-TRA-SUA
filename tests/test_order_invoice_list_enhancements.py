@@ -1,0 +1,459 @@
+from datetime import date, datetime, timedelta
+
+import pytest
+from flask import Flask
+
+from extensions import db
+from invoices import invoice_bp
+from models import Coupon, Customer, Invoice, Order, OrderDetails, Product
+from orders import orders_bp
+
+
+@pytest.fixture
+def sales_client():
+    app = Flask(
+        __name__,
+        template_folder="../templates",
+        static_folder="../static",
+    )
+    app.config.update(
+        TESTING=True,
+        SECRET_KEY="test",
+        SQLALCHEMY_DATABASE_URI="sqlite://",
+        SQLALCHEMY_TRACK_MODIFICATIONS=False,
+    )
+    db.init_app(app)
+    app.register_blueprint(orders_bp)
+    app.register_blueprint(invoice_bp)
+
+    def stub():
+        return ""
+
+    for index, endpoint in enumerate((
+        "index",
+        "products.index",
+        "customers.index",
+        "employees.index",
+        "inventory.index",
+        "reports.index",
+        "auth.logout",
+        "member1_auth.logout",
+    )):
+        app.add_url_rule(
+            f"/test-stub/{index}",
+            endpoint=endpoint,
+            view_func=stub,
+        )
+
+    with app.app_context():
+        db.create_all()
+        customer = Customer(name="Khách thử", phone="0900000000")
+        product = Product(
+            name="Trà sữa thử",
+            category="Trà sữa",
+            price=30000,
+            active=True,
+        )
+        first_order = Order(
+            customer=customer,
+            total=100000,
+            status="Hoàn thành",
+            created_at=datetime(2024, 1, 1, 10, 0),
+        )
+        second_order = Order(
+            customer=customer,
+            total=80000,
+            status="Chờ xử lý",
+            created_at=datetime(2024, 1, 2, 10, 0),
+        )
+        third_order = Order(
+            customer=customer,
+            total=50000,
+            status="Đang chuẩn bị",
+            created_at=datetime(2024, 1, 3, 10, 0),
+        )
+        db.session.add_all([
+            customer, product, first_order, second_order, third_order
+        ])
+        db.session.flush()
+
+        db.session.add_all([
+            Invoice(
+                invoice_code="HD000001",
+                order=first_order,
+                subtotal=100000,
+                discount_amount=0,
+                total_amount=100000,
+                payment_method="cash",
+                payment_status="unpaid",
+                issued_at=datetime(2024, 1, 1, 23, 0),
+            ),
+            Invoice(
+                invoice_code="HD000002",
+                order=second_order,
+                subtotal=80000,
+                discount_amount=5000,
+                total_amount=75000,
+                payment_method="transfer",
+                payment_status="paid",
+                issued_at=datetime(2024, 1, 2, 23, 59),
+            ),
+        ])
+        db.session.commit()
+
+    client = app.test_client()
+    with client.session_transaction() as session:
+        session["user_id"] = 1
+        session["role"] = "admin"
+
+    yield client
+
+    with app.app_context():
+        db.session.remove()
+        db.drop_all()
+
+
+def test_order_list_shows_invoice_and_payment_status(sales_client):
+    response = sales_client.get("/orders/")
+
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    assert "Đã thanh toán" in page
+    assert "Chưa thanh toán" in page
+    assert "Chưa lập hóa đơn" in page
+
+
+def test_invoice_date_filter_includes_the_entire_end_date(sales_client):
+    response = sales_client.get(
+        "/invoices/?from_date=2024-01-02&to_date=2024-01-02"
+    )
+
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    assert "HD000002" in page
+    assert "HD000001" not in page
+
+
+def test_invoice_csv_export_respects_date_and_payment_filters(sales_client):
+    response = sales_client.get(
+        "/invoices/export?from_date=2024-01-02&to_date=2024-01-02"
+        "&status=paid"
+    )
+
+    assert response.status_code == 200
+    assert response.mimetype == "text/csv"
+    assert "attachment; filename=danhsach_hoadon.csv" in response.headers[
+        "Content-Disposition"
+    ]
+    csv_text = response.get_data(as_text=True)
+    assert csv_text.startswith("\ufeff")
+    assert "HD000002" in csv_text
+    assert "Đã thanh toán" in csv_text
+    assert "HD000001" not in csv_text
+
+
+def test_order_search_finds_customer_by_numeric_phone(sales_client):
+    response = sales_client.get("/orders/?keyword=0900000000")
+
+    assert response.status_code == 200
+    assert "Khách thử" in response.get_data(as_text=True)
+
+
+def test_order_sort_by_total_is_available(sales_client):
+    response = sales_client.get("/orders/?sort=total_desc")
+
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    assert page.index("#1") < page.index("#2") < page.index("#3")
+
+
+def test_order_and_coupon_pages_render(sales_client):
+    for path in (
+        "/orders/add",
+        "/orders/1",
+        "/orders/coupons",
+        "/orders/coupons/add",
+    ):
+        response = sales_client.get(path)
+        assert response.status_code == 200, path
+
+
+def test_coupon_applies_to_order_and_is_copied_to_invoice(sales_client):
+    client = sales_client
+    with client.application.app_context():
+        product = Product.query.filter_by(name="Trà sữa thử").one()
+        customer = Customer.query.filter_by(name="Khách thử").one()
+
+    response = client.post(
+        "/orders/coupons/add",
+        data={
+            "code": "TEA10",
+            "description": "Giảm 10 phần trăm",
+            "discount_type": "percent",
+            "discount_value": "10",
+            "min_order_total": "50000",
+            "starts_on": (date.today() - timedelta(days=1)).isoformat(),
+            "expires_on": (date.today() + timedelta(days=7)).isoformat(),
+            "usage_limit": "1",
+            "active": "on",
+        },
+    )
+    assert response.status_code == 302
+
+    response = client.post(
+        "/orders/add",
+        data={
+            "customer_id": str(customer.id),
+            "employee_id": "",
+            "delivery_address": "12 Đường Trà",
+            "payment_method": "transfer",
+            "coupon_code": "tea10",
+            "product_id": [str(product.id)],
+            f"quantity_{product.id}": "2",
+        },
+    )
+    assert response.status_code == 302
+
+    with client.application.app_context():
+        order = Order.query.order_by(Order.id.desc()).first()
+        order_id = order.id
+        assert order.total == 54000
+        assert order.subtotal == 60000
+        assert order.discount_amount == 6000
+        assert order.details.coupon_code == "TEA10"
+        assert order.delivery_address == "12 Đường Trà"
+        assert order.payment_method == "transfer"
+
+    response = client.post(f"/invoices/create/{order_id}")
+    assert response.status_code == 302
+
+    with client.application.app_context():
+        invoice = Invoice.query.filter_by(order_id=order_id).one()
+        assert invoice.subtotal == 60000
+        assert invoice.discount_amount == 6000
+        assert invoice.total_amount == 54000
+        assert invoice.payment_method == "transfer"
+
+
+def test_pending_order_can_be_edited_and_processed_order_cannot(sales_client):
+    client = sales_client
+    with client.application.app_context():
+        customer = Customer.query.filter_by(name="Khách thử").one()
+        product = Product.query.filter_by(name="Trà sữa thử").one()
+        order = Order(
+            customer=customer,
+            total=30000,
+            status="Chờ xác nhận",
+            details=OrderDetails(subtotal=30000),
+        )
+        db.session.add(order)
+        db.session.flush()
+        order_id = order.id
+        product_id = product.id
+        db.session.commit()
+
+    response = client.post(
+        f"/orders/{order_id}/edit",
+        data={
+            "customer_id": "",
+            "employee_id": "",
+            "delivery_address": "Địa chỉ mới",
+            "payment_method": "cash",
+            "coupon_code": "",
+            "product_id": [str(product_id)],
+            f"quantity_{product_id}": "2",
+        },
+    )
+    assert response.status_code == 302
+    with client.application.app_context():
+        order = db.session.get(Order, order_id)
+        assert order.total == 60000
+        assert order.delivery_address == "Địa chỉ mới"
+
+        order.status = "Đã xác nhận"
+        db.session.commit()
+
+    response = client.get(f"/orders/{order_id}/edit")
+    assert response.status_code == 302
+
+
+def test_order_status_requires_valid_transition_and_cancel_reason(sales_client):
+    client = sales_client
+    with client.application.app_context():
+        order = Order.query.filter_by(status="Đang chuẩn bị").one()
+        order_id = order.id
+
+    response = client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Hoàn thành"},
+    )
+    assert response.status_code == 302
+    with client.application.app_context():
+        order = db.session.get(Order, order_id)
+        assert order.status == "Đang chuẩn bị"
+
+    response = client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Đã hủy", "cancel_reason": "Khách đổi ý"},
+    )
+    assert response.status_code == 302
+    with client.application.app_context():
+        order = db.session.get(Order, order_id)
+        assert order.status == "Đã hủy"
+        assert order.details.cancel_reason == "Khách đổi ý"
+
+
+def test_partial_payment_and_refund_update_invoice_balance(sales_client):
+    client = sales_client
+
+    response = client.post(
+        "/invoices/1/pay",
+        data={"amount": "30000", "payment_method": "card"},
+    )
+    assert response.status_code == 302
+    with client.application.app_context():
+        invoice = db.session.get(Invoice, 1)
+        assert invoice.payment_status == "partial"
+        assert invoice.net_paid == 30000
+        assert invoice.balance_due == 70000
+
+    response = client.post(
+        "/invoices/1/pay",
+        data={"amount": "70000", "payment_method": "card"},
+    )
+    assert response.status_code == 302
+    with client.application.app_context():
+        invoice = db.session.get(Invoice, 1)
+        assert invoice.payment_status == "paid"
+        assert invoice.balance_due == 0
+
+    response = client.post(
+        "/invoices/1/refund",
+        data={"amount": "10000", "reason": "Hoàn một phần"},
+    )
+    assert response.status_code == 302
+    with client.application.app_context():
+        invoice = db.session.get(Invoice, 1)
+        assert invoice.payment_status == "partial"
+        assert invoice.net_paid == 90000
+        assert invoice.balance_due == 10000
+
+
+def test_payment_cannot_exceed_invoice_balance(sales_client):
+    response = sales_client.post(
+        "/invoices/1/pay",
+        data={"amount": "100001", "payment_method": "cash"},
+    )
+
+    assert response.status_code == 302
+    with sales_client.application.app_context():
+        invoice = db.session.get(Invoice, 1)
+        assert invoice.payment_status == "unpaid"
+        assert invoice.transactions == []
+
+
+def test_refunding_legacy_paid_invoice_preserves_payment_balance(sales_client):
+    client = sales_client
+
+    response = client.post(
+        "/invoices/2/refund",
+        data={"amount": "5000", "reason": "Hoàn một phần"},
+    )
+    assert response.status_code == 302
+    with client.application.app_context():
+        invoice = db.session.get(Invoice, 2)
+        assert invoice.payment_status == "partial"
+        assert invoice.amount_paid == 75000
+        assert invoice.net_paid == 70000
+        assert invoice.balance_due == 5000
+
+    response = client.post(
+        "/invoices/2/pay",
+        data={"amount": "5000", "payment_method": "cash"},
+    )
+    assert response.status_code == 302
+    with client.application.app_context():
+        invoice = db.session.get(Invoice, 2)
+        assert invoice.payment_status == "paid"
+        assert invoice.amount_paid == 80000
+        assert invoice.net_paid == 75000
+        assert invoice.balance_due == 0
+
+
+def test_invoice_can_be_downloaded_as_pdf(sales_client):
+    response = sales_client.get("/invoices/1/pdf")
+
+    assert response.status_code == 200
+    assert response.mimetype == "application/pdf"
+    assert response.data.startswith(b"%PDF-")
+
+
+def test_invoice_detail_renders_payment_controls(sales_client):
+    response = sales_client.get("/invoices/1")
+
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    assert "Lịch sử thanh toán" in page
+    assert "Ghi nhận thanh toán" in page
+
+
+def test_cancelling_zero_value_order_cancels_its_invoice(sales_client):
+    with sales_client.application.app_context():
+        customer = Customer.query.filter_by(name="Khách thử").one()
+        order = Order(
+            customer=customer,
+            total=0,
+            status="Chờ xác nhận",
+            details=OrderDetails(subtotal=0),
+        )
+        invoice = Invoice(
+            invoice_code="HD000003",
+            order=order,
+            total_amount=0,
+            payment_status="paid",
+        )
+        db.session.add_all([order, invoice])
+        db.session.commit()
+        order_id = order.id
+        invoice_id = invoice.id
+
+    response = sales_client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Đã hủy", "cancel_reason": "Đơn thử"},
+    )
+    assert response.status_code == 302
+    with sales_client.application.app_context():
+        invoice = db.session.get(Invoice, invoice_id)
+        assert invoice.payment_status == "cancelled"
+        assert invoice.transactions[0].transaction_type == "cancellation"
+
+
+def test_expired_coupon_is_rejected_when_creating_order(sales_client):
+    with sales_client.application.app_context():
+        coupon = Coupon(
+            code="EXPIRED",
+            discount_type="fixed",
+            discount_value=5000,
+            expires_on=date.today() - timedelta(days=1),
+        )
+        db.session.add(coupon)
+        db.session.commit()
+        customer = Customer.query.filter_by(name="Khách thử").one()
+        product = Product.query.filter_by(name="Trà sữa thử").one()
+        original_order_count = Order.query.count()
+
+    response = sales_client.post(
+        "/orders/add",
+        data={
+            "customer_id": str(customer.id),
+            "delivery_address": "",
+            "payment_method": "cash",
+            "coupon_code": "EXPIRED",
+            "product_id": [str(product.id)],
+            f"quantity_{product.id}": "1",
+        },
+    )
+
+    assert response.status_code == 302
+    with sales_client.application.app_context():
+        assert Order.query.count() == original_order_count

@@ -65,10 +65,16 @@ http://127.0.0.1:5000
 
 ### 4.4. Quản lý đơn hàng và hóa đơn
 
-- Theo dõi danh sách đơn hàng.
-- Tạo đơn hàng mới.
-- Xem chi tiết đơn hàng.
-- Theo dõi thông tin hóa đơn.
+- Tìm đơn theo mã đơn, tên hoặc số điện thoại khách hàng; lọc theo ngày và trạng thái, sắp xếp và phân trang.
+- Tạo đơn với khách hàng, sản phẩm, số lượng, địa chỉ giao hàng và phương thức thanh toán.
+- Quản lý mã giảm giá theo phần trăm hoặc số tiền, thời hạn, giá trị đơn tối thiểu và giới hạn lượt sử dụng.
+- Chỉnh sửa đơn đang chờ xác nhận; cập nhật trạng thái theo quy trình và ghi lý do khi hủy.
+- Xem thông tin đơn, sản phẩm, giảm giá, tổng tiền và trạng thái hóa đơn.
+- Lập tối đa một hóa đơn cho mỗi đơn hàng; lọc, tìm, sắp xếp, phân trang và xuất danh sách hóa đơn ra CSV.
+- Ghi nhận thanh toán một phần/nhiều lần, theo dõi số dư, đổi phương thức, hoàn tiền hoặc hủy hóa đơn theo quyền.
+- In hóa đơn hoặc tải hóa đơn PDF. Hóa đơn hiện chưa áp dụng thuế; gửi email chưa được hỗ trợ.
+
+Các bảng phụ trợ cho mã giảm giá, thông tin đơn và giao dịch hóa đơn được tạo bởi `db.create_all()` trong `init_db.py` khi khởi tạo ứng dụng.
 
 ### 4.5. Quản lý kho và báo cáo
 

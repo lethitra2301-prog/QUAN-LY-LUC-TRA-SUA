@@ -13,8 +13,12 @@
         <h1>Hóa đơn {{ invoice.invoice_code }}</h1>
     </div>
     <div>
-        <button type="button" class="btn" onclick="window.print()">In hóa đơn</button>
-        <a href="{{ url_for('invoices.index') }}" class="btn secondary">Danh sách</a>
+        <div style="display:flex; gap:9px; flex-wrap:wrap;">
+            <button type="button" class="btn" onclick="window.print()">In hóa đơn</button>
+            <a href="{{ url_for('invoices.download_pdf', invoice_id=invoice.id) }}"
+               class="btn secondary">Tải PDF</a>
+            <a href="{{ url_for('invoices.index') }}" class="btn secondary">Danh sách</a>
+        </div>
     </div>
 </div>
 
@@ -31,6 +35,14 @@
         <p>
             <span>Khách hàng</span>
             <strong>{{ invoice.order.customer.name if invoice.order.customer else "Khách lẻ" }}</strong>
+        </p>
+        <p>
+            <span>Số điện thoại</span>
+            <strong>{{ invoice.order.customer.phone if invoice.order.customer and invoice.order.customer.phone else "—" }}</strong>
+        </p>
+        <p>
+            <span>Địa chỉ nhận hàng</span>
+            <strong>{{ invoice.order.delivery_address or "Không yêu cầu giao hàng" }}</strong>
         </p>
         <p>
             <span>Ngày lập</span>
@@ -72,6 +84,10 @@
             <span>Tổng thanh toán</span>
             <strong>{{ "{:,.0f}".format(invoice.total_amount) }} đ</strong>
         </p>
+        <p><span>Thuế</span><strong>0 đ</strong></p>
+        <p><span>Đã thanh toán</span><strong>{{ "{:,.0f}".format(invoice.net_paid) }} đ</strong></p>
+        <p><span>Đã hoàn tiền</span><strong>{{ "{:,.0f}".format(invoice.amount_refunded) }} đ</strong></p>
+        <p><span>Còn nợ</span><strong>{{ "{:,.0f}".format(invoice.balance_due) }} đ</strong></p>
     </div>
 
     <div class="invoice-footer-meta">
@@ -86,7 +102,11 @@
         <p>
             <span>Trạng thái</span>
             <strong class="invoice-status {{ 'is-paid' if invoice.payment_status == 'paid' else 'is-unpaid' }}">
-                {{ "Đã thanh toán" if invoice.payment_status == "paid" else "Chưa thanh toán" }}
+                {% if invoice.payment_status == "paid" %}Đã thanh toán
+                {% elif invoice.payment_status == "partial" %}Thanh toán một phần
+                {% elif invoice.payment_status == "refunded" %}Đã hoàn tiền
+                {% elif invoice.payment_status == "cancelled" %}Đã hủy
+                {% else %}Chưa thanh toán{% endif %}
             </strong>
         </p>
     </div>
@@ -96,13 +116,126 @@
 
     <p class="invoice-thanks">Cảm ơn quý khách và hẹn gặp lại!</p>
 </div>
-</div>
 
-{% if invoice.payment_status != "paid" %}
-<form method="POST"
-      action="{{ url_for('invoices.pay', invoice_id=invoice.id) }}"
-      class="invoice-pay-form no-print">
-    <button type="submit" class="btn">Xác nhận đã thanh toán</button>
-</form>
-{% endif %}
+<section class="panel no-print">
+    <h3>Lịch sử thanh toán</h3>
+    <div class="table-wrap">
+        <table class="invoice-table">
+            <thead>
+                <tr>
+                    <th>Thời gian</th>
+                    <th>Giao dịch</th>
+                    <th>Số tiền</th>
+                    <th>Phương thức</th>
+                    <th>Ghi chú</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for transaction in invoice.transactions %}
+                <tr>
+                    <td>{{ transaction.created_at.strftime("%d/%m/%Y %H:%M") }}</td>
+                    <td>
+                        {% if transaction.transaction_type == "payment" %}Thanh toán
+                        {% elif transaction.transaction_type == "refund" %}Hoàn tiền
+                        {% else %}Hủy hóa đơn{% endif %}
+                    </td>
+                    <td>{{ "{:,.0f}".format(transaction.amount) }} đ</td>
+                    <td>
+                        {% if transaction.payment_method == "cash" %}Tiền mặt
+                        {% elif transaction.payment_method == "card" %}Thẻ
+                        {% elif transaction.payment_method == "transfer" %}Chuyển khoản
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>{{ transaction.note or "—" }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" style="text-align:center;">Chưa có giao dịch chi tiết.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if invoice.payment_status in ["unpaid", "partial"] and invoice.balance_due > 0 %}
+    <form method="POST"
+          action="{{ url_for('invoices.pay', invoice_id=invoice.id) }}"
+          class="invoice-transaction-form">
+        <h4>Ghi nhận thanh toán</h4>
+        <label>
+            Số tiền nhận
+            <input type="number" name="amount" min="1"
+                   max="{{ invoice.balance_due }}"
+                   value="{{ invoice.balance_due }}" required>
+        </label>
+        <label>
+            Phương thức
+            <select name="payment_method" required>
+                <option value="cash" {% if invoice.payment_method == "cash" %}selected{% endif %}>Tiền mặt</option>
+                <option value="card" {% if invoice.payment_method == "card" %}selected{% endif %}>Thẻ</option>
+                <option value="transfer" {% if invoice.payment_method == "transfer" %}selected{% endif %}>Chuyển khoản</option>
+            </select>
+        </label>
+        <label>
+            Ghi chú
+            <input type="text" name="note" maxlength="255">
+        </label>
+        <button type="submit" class="btn">Lưu khoản thanh toán</button>
+    </form>
+    {% endif %}
+
+    {% if invoice.payment_status not in ["cancelled", "refunded"] %}
+    <form method="POST"
+          action="{{ url_for('invoices.update_payment_method', invoice_id=invoice.id) }}"
+          class="invoice-transaction-form">
+        <h4>Cập nhật phương thức thanh toán</h4>
+        <select name="payment_method" required>
+            <option value="cash" {% if invoice.payment_method == "cash" %}selected{% endif %}>Tiền mặt</option>
+            <option value="card" {% if invoice.payment_method == "card" %}selected{% endif %}>Thẻ</option>
+            <option value="transfer" {% if invoice.payment_method == "transfer" %}selected{% endif %}>Chuyển khoản</option>
+        </select>
+        <button type="submit" class="btn secondary">Cập nhật phương thức</button>
+    </form>
+    {% endif %}
+
+    {% if session.get("role") == "admin" and invoice.net_paid > 0 %}
+    <form method="POST"
+          action="{{ url_for('invoices.refund', invoice_id=invoice.id) }}"
+          class="invoice-transaction-form">
+        <h4>Ghi nhận hoàn tiền</h4>
+        <label>
+            Số tiền hoàn
+            <input type="number" name="amount" min="1"
+                   max="{{ invoice.net_paid }}" required>
+        </label>
+        <label>
+            Lý do hoàn tiền
+            <textarea name="reason" maxlength="255" required></textarea>
+        </label>
+        <button type="submit" class="btn"
+                onclick="return confirm('Xác nhận ghi nhận khoản hoàn tiền này?')">
+            Xác nhận hoàn tiền
+        </button>
+    </form>
+    {% endif %}
+
+    {% if session.get("role") == "admin"
+          and invoice.payment_status != "cancelled"
+          and invoice.net_paid == 0 %}
+    <form method="POST"
+          action="{{ url_for('invoices.cancel', invoice_id=invoice.id) }}"
+          class="invoice-transaction-form">
+        <h4>Hủy hóa đơn</h4>
+        <label>
+            Lý do hủy
+            <textarea name="reason" maxlength="255" required></textarea>
+        </label>
+        <button type="submit" class="btn"
+                onclick="return confirm('Xác nhận hủy hóa đơn?')">
+            Hủy hóa đơn
+        </button>
+    </form>
+    {% endif %}
+</section>
+</div>
 {% endblock %}
