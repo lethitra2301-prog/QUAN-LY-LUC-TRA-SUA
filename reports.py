@@ -16,8 +16,8 @@ from utils import login_required
 reports_bp = Blueprint("reports", __name__, url_prefix="/reports")
 
 
-COMPLETED_STATUS = "HoÃ n thÃ nh"
-CANCELLED_STATUS = "Ä£ há»§y"
+COMPLETED_STATUS = "Hoàn thành"
+CANCELLED_STATUS = "Đã hủy"
 
 
 def build_product_sales_chart_data(best_sellers):
