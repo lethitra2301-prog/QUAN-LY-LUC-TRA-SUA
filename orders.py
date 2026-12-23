@@ -124,7 +124,9 @@ def index():
     except (ValueError, TypeError):
         page = 1
 
-    pagination = query.order_by(
+    pagination = query.options(
+        joinedload(Order.invoice)
+    ).order_by(
         Order.created_at.desc()
     ).paginate(
         page=page,

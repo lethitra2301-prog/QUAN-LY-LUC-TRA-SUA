@@ -87,6 +87,7 @@
                     <th>Ngày tạo</th>
                     <th>Tổng tiền</th>
                     <th>Trạng thái</th>
+                    <th>Hóa đơn / thanh toán</th>
                     <th>Thao tác</th>
                 </tr>
             </thead>
@@ -109,6 +110,18 @@
                         </span>
                     </td>
                     <td>
+                        {% if order.invoice %}
+                        <a href="{{ url_for('invoices.detail', invoice_id=order.invoice.id) }}">
+                            <span class="invoice-status {{ 'is-paid' if order.invoice.payment_status == 'paid' else 'is-unpaid' }}">
+                                {{ "Đã thanh toán" if order.invoice.payment_status == "paid" else "Chưa thanh toán" }}
+                            </span>
+                        </a>
+                        {% else %}
+                        <span class="invoice-status is-unpaid">Chưa lập hóa đơn</span>
+                        <a href="{{ url_for('invoices.create', order_id=order.id) }}">Lập hóa đơn</a>
+                        {% endif %}
+                    </td>
+                    <td>
                         <a href="{{ url_for('orders.detail', order_id=order.id) }}">
                             Chi tiết
                         </a>
@@ -116,7 +129,7 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="7" style="text-align:center; padding:30px;">
+                    <td colspan="8" style="text-align:center; padding:30px;">
                         Không tìm thấy đơn hàng phù hợp.
                     </td>
                 </tr>

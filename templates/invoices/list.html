@@ -13,7 +13,11 @@
         <h1>Danh sách hóa đơn</h1>
         <p class="muted">Tra cứu hóa đơn và theo dõi tình trạng thanh toán.</p>
     </div>
-    <a href="{{ url_for('orders.index') }}" class="btn secondary">← Đơn hàng</a>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="{{ url_for('invoices.export', keyword=keyword, status=selected_status, from_date=from_date, to_date=to_date) }}"
+           class="btn">Xuất CSV</a>
+        <a href="{{ url_for('orders.index') }}" class="btn secondary">← Đơn hàng</a>
+    </div>
 </div>
 
 <section class="panel invoice-filter">
@@ -34,6 +38,14 @@
                     Đã thanh toán
                 </option>
             </select>
+        </label>
+        <label>
+            Từ ngày lập
+            <input type="date" name="from_date" value="{{ from_date }}">
+        </label>
+        <label>
+            Đến ngày lập
+            <input type="date" name="to_date" value="{{ to_date }}">
         </label>
         <div class="invoice-filter-actions">
             <button type="submit" class="btn">Lọc hóa đơn</button>
@@ -85,7 +97,7 @@
                 {% else %}
                 <tr>
                     <td colspan="7" style="text-align:center;">
-                        Chưa có hóa đơn.
+                        Không tìm thấy hóa đơn phù hợp.
                     </td>
                 </tr>
                 {% endfor %}

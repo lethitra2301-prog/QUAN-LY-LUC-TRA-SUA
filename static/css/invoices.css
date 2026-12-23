@@ -28,7 +28,11 @@
 
 .invoice-filter-form {
     display: grid;
-    grid-template-columns: minmax(240px, 1.5fr) minmax(180px, 1fr) auto;
+    grid-template-columns:
+        minmax(240px, 1.5fr)
+        minmax(180px, 1fr)
+        repeat(2, minmax(150px, 1fr))
+        auto;
     align-items: end;
     gap: 16px;
 }
