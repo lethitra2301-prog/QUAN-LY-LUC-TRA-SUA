@@ -22,6 +22,7 @@ def index():
         "products.html",
         products=query.order_by(Product.id.desc()).all()
     )
+
 @products_bp.route("/add", methods=["GET", "POST"])
 @products_bp.route("/<int:item_id>/edit", methods=["GET", "POST"])
 @login_required
@@ -30,3 +31,6 @@ def form(item_id=None):
 
     if item_id and item is None:
         abort(404)
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
