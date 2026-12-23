@@ -7,7 +7,9 @@ import invoices as invoice_module
 from extensions import db
 from invoices import invoice_bp
 from models import (
-    Coupon, Customer, Invoice, Order, OrderDetails, Product, SalesAuditLog
+    Coupon, Customer, Ingredient, Invoice, Order, OrderDetails,
+    OrderIngredientMovement, OrderItem, Product, ProductIngredient,
+    SalesAuditLog
 )
 from orders import orders_bp
 
@@ -321,6 +323,118 @@ def test_order_status_requires_valid_transition_and_cancel_reason(sales_client):
             entity_id=order_id,
             action="status_changed",
         ).count() == 1
+
+
+def _create_order_for_stock_test(client, stock_quantity, recipe_quantity=None):
+    with client.application.app_context():
+        customer = Customer.query.filter_by(name="Khách thử").one()
+        product = Product.query.filter_by(name="Trà sữa thử").one()
+        ingredient = Ingredient(
+            name="Trà đen kiểm thử",
+            unit="g",
+            quantity=stock_quantity,
+        )
+        order = Order(
+            customer=customer,
+            total=30000,
+            status="Đã xác nhận",
+            details=OrderDetails(subtotal=30000),
+        )
+        db.session.add_all([ingredient, order])
+        db.session.flush()
+        db.session.add(OrderItem(
+            order_id=order.id,
+            product_id=product.id,
+            quantity=2,
+            unit_price=15000,
+        ))
+        if recipe_quantity is not None:
+            db.session.add(ProductIngredient(
+                product_id=product.id,
+                ingredient_id=ingredient.id,
+                quantity=recipe_quantity,
+            ))
+        db.session.commit()
+        return order.id, ingredient.id
+
+
+def test_processing_order_requires_product_recipe(sales_client):
+    order_id, ingredient_id = _create_order_for_stock_test(
+        sales_client,
+        stock_quantity=10,
+    )
+
+    response = sales_client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Đang xử lý"},
+        follow_redirects=True,
+    )
+
+    assert "chưa được cấu hình định mức" in response.get_data(as_text=True)
+    with sales_client.application.app_context():
+        assert db.session.get(Order, order_id).status == "Đã xác nhận"
+        assert db.session.get(Ingredient, ingredient_id).quantity == 10
+        assert OrderIngredientMovement.query.filter_by(
+            order_id=order_id
+        ).count() == 0
+
+
+def test_processing_order_checks_stock_before_deducting(sales_client):
+    order_id, ingredient_id = _create_order_for_stock_test(
+        sales_client,
+        stock_quantity=1,
+        recipe_quantity=1,
+    )
+
+    response = sales_client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Đang xử lý"},
+        follow_redirects=True,
+    )
+
+    assert "Không đủ Trà đen kiểm thử" in response.get_data(as_text=True)
+    with sales_client.application.app_context():
+        assert db.session.get(Order, order_id).status == "Đã xác nhận"
+        assert db.session.get(Ingredient, ingredient_id).quantity == 1
+        assert OrderIngredientMovement.query.filter_by(
+            order_id=order_id
+        ).count() == 0
+
+
+def test_processing_order_deducts_stock_and_cancellation_restores_it(
+    sales_client,
+):
+    order_id, ingredient_id = _create_order_for_stock_test(
+        sales_client,
+        stock_quantity=10,
+        recipe_quantity=0.25,
+    )
+
+    response = sales_client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Đang xử lý"},
+    )
+    assert response.status_code == 302
+    with sales_client.application.app_context():
+        assert db.session.get(Ingredient, ingredient_id).quantity == 9.5
+        deduction = OrderIngredientMovement.query.filter_by(
+            order_id=order_id,
+            movement_type="OUT",
+        ).one()
+        assert deduction.quantity == 0.5
+
+    response = sales_client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Đã hủy", "cancel_reason": "Khách đổi ý"},
+    )
+    assert response.status_code == 302
+    with sales_client.application.app_context():
+        assert db.session.get(Order, order_id).status == "Đã hủy"
+        assert db.session.get(Ingredient, ingredient_id).quantity == 10
+        assert OrderIngredientMovement.query.filter_by(
+            order_id=order_id,
+            movement_type="IN",
+        ).one().quantity == 0.5
 
 
 def test_partial_payment_and_refund_update_invoice_balance(sales_client):

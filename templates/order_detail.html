@@ -220,6 +220,37 @@
     </div>
     {% endif %}
 
+    {% if ingredient_movements %}
+    <section class="panel no-print">
+        <h3>Lịch sử nguyên liệu của đơn hàng</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Nguyên liệu</th>
+                        <th>Biến động</th>
+                        <th>Số lượng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movement in ingredient_movements %}
+                    <tr>
+                        <td>{{ movement.created_at.strftime("%d/%m/%Y %H:%M") }}</td>
+                        <td>{{ movement.ingredient.name }}</td>
+                        <td>
+                            {% if movement.movement_type == "IN" %}Hoàn kho
+                            {% else %}Trừ kho{% endif %}
+                        </td>
+                        <td>{{ movement.quantity }} {{ movement.ingredient.unit }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+
     <section class="panel no-print">
         <h3>Nhật ký hoạt động đơn hàng</h3>
         <div class="table-wrap">

@@ -1,5 +1,7 @@
 from extensions import db
-from models import Ingredient, StockMovement
+from models import (
+    Ingredient, Product, ProductIngredient, StockMovement
+)
 
 
 def login(client):
@@ -37,6 +39,9 @@ def test_inventory_page_after_login(client):
     response = client.get("/inventory/")
 
     assert response.status_code == 200
+    assert "Định mức nguyên liệu theo sản phẩm" in response.get_data(
+        as_text=True
+    )
 
 
 def test_add_ingredient(client, app):
@@ -159,3 +164,64 @@ def test_stock_out_exceeding_quantity(client, app):
         ingredient = db.session.get(Ingredient, ingredient_id)
 
         assert ingredient.quantity == 10
+
+
+def test_product_recipe_can_be_created_updated_and_deleted(client, app):
+    login(client)
+    with app.app_context():
+        product = Product(name="Trà đào", price=25000)
+        ingredient = Ingredient(name="Trà đen", unit="g", quantity=500)
+        db.session.add_all([product, ingredient])
+        db.session.commit()
+        product_id = product.id
+        ingredient_id = ingredient.id
+
+    response = client.post(
+        "/inventory/recipe",
+        data={
+            "product_id": str(product_id),
+            "ingredient_id": str(ingredient_id),
+            "quantity": "12.5",
+        },
+    )
+    assert response.status_code == 302
+    with app.app_context():
+        recipe = ProductIngredient.query.one()
+        recipe_id = recipe.id
+        assert recipe.quantity == 12.5
+
+    response = client.post(
+        f"/inventory/recipe/{recipe_id}/edit",
+        data={"quantity": "15"},
+    )
+    assert response.status_code == 302
+    with app.app_context():
+        assert db.session.get(ProductIngredient, recipe_id).quantity == 15
+
+    response = client.post(f"/inventory/recipe/{recipe_id}/delete")
+    assert response.status_code == 302
+    with app.app_context():
+        assert db.session.get(ProductIngredient, recipe_id) is None
+
+
+def test_product_recipe_rejects_non_positive_quantity(client, app):
+    login(client)
+    with app.app_context():
+        product = Product(name="Trà đào", price=25000)
+        ingredient = Ingredient(name="Trà đen", unit="g", quantity=500)
+        db.session.add_all([product, ingredient])
+        db.session.commit()
+        product_id = product.id
+        ingredient_id = ingredient.id
+
+    response = client.post(
+        "/inventory/recipe",
+        data={
+            "product_id": str(product_id),
+            "ingredient_id": str(ingredient_id),
+            "quantity": "0",
+        },
+    )
+    assert response.status_code == 302
+    with app.app_context():
+        assert ProductIngredient.query.count() == 0

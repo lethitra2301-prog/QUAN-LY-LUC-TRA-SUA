@@ -1,6 +1,7 @@
 
 import csv
 import io
+import math
 import re
 from datetime import datetime, timedelta, date
 
@@ -14,8 +15,9 @@ from sqlalchemy.orm import joinedload, selectinload
 
 from extensions import db
 from models import (
-    Coupon, Customer, Employee, InvoiceTransaction, Order, OrderDetails,
-    OrderItem, Product, SalesAuditLog
+    Coupon, Customer, Employee, Ingredient, InvoiceTransaction,
+    Order, OrderDetails, OrderIngredientMovement, OrderItem,
+    Product, ProductIngredient, SalesAuditLog
 )
 from sales_audit import record_sales_event
 from utils import admin_required, login_required
@@ -274,6 +276,104 @@ def _order_audit_snapshot(order):
             for item in order.items
         ],
     }
+
+
+def _deduct_order_ingredients(order):
+    if not order.items:
+        raise ValueError("Đơn hàng chưa có sản phẩm để xuất nguyên liệu.")
+    if OrderIngredientMovement.query.filter_by(order_id=order.id).first():
+        raise ValueError(
+            "Kho đã ghi nhận biến động cho đơn này; cần kiểm tra lịch sử trước khi xử lý lại."
+        )
+
+    product_ids = {item.product_id for item in order.items}
+    recipes = ProductIngredient.query.filter(
+        ProductIngredient.product_id.in_(product_ids)
+    ).order_by(ProductIngredient.ingredient_id).with_for_update().all()
+    recipes_by_product = {}
+    for recipe in recipes:
+        recipes_by_product.setdefault(recipe.product_id, []).append(recipe)
+
+    requirements = {}
+    for item in order.items:
+        product_recipes = recipes_by_product.get(item.product_id, [])
+        if not product_recipes:
+            raise ValueError(
+                f"Sản phẩm “{item.product.name}” chưa được cấu hình định mức nguyên liệu."
+            )
+        for recipe in product_recipes:
+            if not math.isfinite(recipe.quantity) or recipe.quantity <= 0:
+                raise ValueError(
+                    f"Định mức của nguyên liệu “{recipe.ingredient.name}” "
+                    "không hợp lệ; vui lòng kiểm tra lại."
+                )
+            requirements[recipe.ingredient_id] = (
+                requirements.get(recipe.ingredient_id, 0)
+                + recipe.quantity * item.quantity
+            )
+
+    ingredients = {
+        ingredient.id: ingredient
+        for ingredient in Ingredient.query.filter(
+            Ingredient.id.in_(requirements)
+        ).order_by(Ingredient.id).with_for_update().all()
+    }
+    for ingredient_id, quantity in requirements.items():
+        ingredient = ingredients.get(ingredient_id)
+        if ingredient is None:
+            raise ValueError("Không tìm thấy nguyên liệu trong kho.")
+        if ingredient.quantity < quantity:
+            raise ValueError(
+                f"Không đủ {ingredient.name}: cần {quantity:g} {ingredient.unit}, "
+                f"hiện còn {ingredient.quantity:g} {ingredient.unit}."
+            )
+
+    for ingredient_id, quantity in requirements.items():
+        ingredient = ingredients[ingredient_id]
+        ingredient.quantity -= quantity
+        db.session.add(OrderIngredientMovement(
+            order_id=order.id,
+            ingredient_id=ingredient_id,
+            movement_type="OUT",
+            quantity=quantity,
+            note=f"Xuất kho cho đơn hàng #{order.id}",
+        ))
+
+
+def _restore_order_ingredients(order):
+    movements = OrderIngredientMovement.query.filter_by(
+        order_id=order.id
+    ).order_by(OrderIngredientMovement.ingredient_id).with_for_update().all()
+    outstanding = {}
+    for movement in movements:
+        direction = 1 if movement.movement_type == "OUT" else -1
+        outstanding[movement.ingredient_id] = (
+            outstanding.get(movement.ingredient_id, 0)
+            + direction * movement.quantity
+        )
+
+    ingredients = {
+        ingredient.id: ingredient
+        for ingredient in Ingredient.query.filter(
+            Ingredient.id.in_(outstanding)
+        ).order_by(Ingredient.id).with_for_update().all()
+    }
+    for ingredient_id, quantity in outstanding.items():
+        if quantity <= 0:
+            continue
+        ingredient = ingredients.get(ingredient_id)
+        if ingredient is None:
+            raise ValueError(
+                "Không tìm thấy nguyên liệu đã xuất; không thể hoàn kho."
+            )
+        ingredient.quantity += quantity
+        db.session.add(OrderIngredientMovement(
+            order_id=order.id,
+            ingredient_id=ingredient_id,
+            movement_type="IN",
+            quantity=quantity,
+            note=f"Hoàn kho do hủy đơn hàng #{order.id}",
+        ))
 
 
 def _parse_coupon_form():
@@ -612,6 +712,9 @@ def detail(order_id):
             entity_type="order",
             entity_id=order.id,
         ).order_by(SalesAuditLog.created_at.desc()).limit(50).all(),
+        ingredient_movements=OrderIngredientMovement.query.filter_by(
+            order_id=order.id
+        ).order_by(OrderIngredientMovement.created_at.desc()).all(),
         next_statuses=STATUS_TRANSITIONS.get(order.status, ()),
         can_edit=(
             order.status in EDITABLE_STATUSES and order.invoice is None
@@ -657,39 +760,42 @@ def update_status(order_id):
         )
         return redirect(url_for("orders.detail", order_id=order.id))
 
-    if status == "Đã hủy":
-        if order.details is None:
-            order.details = OrderDetails(subtotal=order.total)
-        order.details.cancel_reason = cancel_reason
-        if (
-            order.invoice
-            and order.invoice.net_paid == 0
-            and order.invoice.payment_status not in {"refunded", "cancelled"}
-        ):
-            invoice_before = {
-                "payment_status": order.invoice.payment_status,
-                "balance_due": order.invoice.balance_due,
-            }
-            order.invoice.payment_status = "cancelled"
-            order.invoice.transactions.append(InvoiceTransaction(
-                transaction_type="cancellation",
-                amount=0,
-                note=cancel_reason,
-            ))
-            record_sales_event(
-                "invoice",
-                order.invoice.id,
-                "cancelled",
-                f"Hóa đơn bị hủy theo đơn hàng #{order.id}.",
-                before=invoice_before,
-                after={
+    try:
+        if status == "Đang xử lý":
+            _deduct_order_ingredients(order)
+        if status == "Đã hủy":
+            _restore_order_ingredients(order)
+            if order.details is None:
+                order.details = OrderDetails(subtotal=order.total)
+            order.details.cancel_reason = cancel_reason
+            if (
+                order.invoice
+                and order.invoice.net_paid == 0
+                and order.invoice.payment_status not in {"refunded", "cancelled"}
+            ):
+                invoice_before = {
                     "payment_status": order.invoice.payment_status,
                     "balance_due": order.invoice.balance_due,
-                },
-            )
+                }
+                order.invoice.payment_status = "cancelled"
+                order.invoice.transactions.append(InvoiceTransaction(
+                    transaction_type="cancellation",
+                    amount=0,
+                    note=cancel_reason,
+                ))
+                record_sales_event(
+                    "invoice",
+                    order.invoice.id,
+                    "cancelled",
+                    f"Hóa đơn bị hủy theo đơn hàng #{order.id}.",
+                    before=invoice_before,
+                    after={
+                        "payment_status": order.invoice.payment_status,
+                        "balance_due": order.invoice.balance_due,
+                    },
+                )
 
-    order.status = status
-    try:
+        order.status = status
         record_sales_event(
             "order",
             order.id,
@@ -705,6 +811,9 @@ def update_status(order_id):
         )
         db.session.commit()
         flash("Cập nhật trạng thái đơn hàng thành công.", "success")
+    except ValueError as error:
+        db.session.rollback()
+        flash(str(error), "danger")
     except SQLAlchemyError:
         db.session.rollback()
         flash("Không thể cập nhật trạng thái đơn hàng.", "danger")

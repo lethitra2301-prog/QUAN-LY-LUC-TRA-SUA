@@ -4,9 +4,13 @@ from flask import (
     Blueprint, render_template, request,
     redirect, url_for, flash, abort
 )
+from sqlalchemy.exc import SQLAlchemyError
 
 from extensions import db
-from models import Ingredient, StockMovement
+from models import (
+    Ingredient, OrderIngredientMovement, Product, ProductIngredient,
+    StockMovement
+)
 from utils import login_required, admin_required
 
 
@@ -76,6 +80,9 @@ def index():
     movements = StockMovement.query.order_by(
         StockMovement.created_at.desc()
     ).limit(50).all()
+    order_movements = OrderIngredientMovement.query.order_by(
+        OrderIngredientMovement.created_at.desc()
+    ).limit(50).all()
 
     total_ingredients = len(all_ingredients)
 
@@ -93,8 +100,14 @@ def index():
         "inventory.html",
         ingredients=ingredients,
         all_ingredients=all_ingredients,
+        products=Product.query.order_by(Product.name.asc()).all(),
+        recipes=ProductIngredient.query.join(Product).join(Ingredient).order_by(
+            Product.name.asc(),
+            Ingredient.name.asc()
+        ).all(),
         search=search,
         movements=movements,
+        order_movements=order_movements,
         total_ingredients=total_ingredients,
         low_stock_count=low_stock_count,
         out_of_stock_count=out_of_stock_count
@@ -218,10 +231,16 @@ def delete_ingredient(ingredient_id):
     has_history = StockMovement.query.filter_by(
         ingredient_id=ingredient.id
     ).first()
+    has_order_history = OrderIngredientMovement.query.filter_by(
+        ingredient_id=ingredient.id
+    ).first()
+    has_recipe = ProductIngredient.query.filter_by(
+        ingredient_id=ingredient.id
+    ).first()
 
-    if has_history:
+    if has_history or has_order_history or has_recipe:
         flash(
-            "Nguyên liệu đã có lịch sử nhập xuất nên không thể xóa.",
+            "Nguyên liệu đang được dùng trong định mức hoặc lịch sử kho nên không thể xóa.",
             "danger"
         )
         return redirect(url_for("inventory.index"))
@@ -235,6 +254,86 @@ def delete_ingredient(ingredient_id):
         db.session.rollback()
         flash("Không thể xóa nguyên liệu.", "danger")
 
+    return redirect(url_for("inventory.index"))
+
+
+@inventory_bp.route("/recipe", methods=["POST"])
+@admin_required
+def add_recipe():
+    try:
+        product_id = int(request.form.get("product_id", ""))
+        ingredient_id = int(request.form.get("ingredient_id", ""))
+    except (TypeError, ValueError):
+        flash("Vui lòng chọn sản phẩm và nguyên liệu hợp lệ.", "danger")
+        return redirect(url_for("inventory.index"))
+
+    quantity = get_positive_number(request.form.get("quantity", ""))
+    if quantity is None:
+        flash("Định mức phải là số hợp lệ lớn hơn 0.", "danger")
+        return redirect(url_for("inventory.index"))
+    if not db.session.get(Product, product_id):
+        flash("Sản phẩm không tồn tại.", "danger")
+        return redirect(url_for("inventory.index"))
+    if not db.session.get(Ingredient, ingredient_id):
+        flash("Nguyên liệu không tồn tại.", "danger")
+        return redirect(url_for("inventory.index"))
+    if ProductIngredient.query.filter_by(
+        product_id=product_id,
+        ingredient_id=ingredient_id
+    ).first():
+        flash("Nguyên liệu đã có trong định mức sản phẩm này.", "danger")
+        return redirect(url_for("inventory.index"))
+
+    db.session.add(ProductIngredient(
+        product_id=product_id,
+        ingredient_id=ingredient_id,
+        quantity=quantity,
+    ))
+    try:
+        db.session.commit()
+        flash("Đã thêm nguyên liệu vào định mức sản phẩm.", "success")
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash("Không thể lưu định mức. Vui lòng thử lại.", "danger")
+    return redirect(url_for("inventory.index"))
+
+
+@inventory_bp.route("/recipe/<int:recipe_id>/edit", methods=["POST"])
+@admin_required
+def edit_recipe(recipe_id):
+    recipe = db.session.get(ProductIngredient, recipe_id)
+    if recipe is None:
+        abort(404)
+
+    quantity = get_positive_number(request.form.get("quantity", ""))
+    if quantity is None:
+        flash("Định mức phải là số hợp lệ lớn hơn 0.", "danger")
+        return redirect(url_for("inventory.index"))
+
+    recipe.quantity = quantity
+    try:
+        db.session.commit()
+        flash("Đã cập nhật định mức sản phẩm.", "success")
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash("Không thể cập nhật định mức. Vui lòng thử lại.", "danger")
+    return redirect(url_for("inventory.index"))
+
+
+@inventory_bp.route("/recipe/<int:recipe_id>/delete", methods=["POST"])
+@admin_required
+def delete_recipe(recipe_id):
+    recipe = db.session.get(ProductIngredient, recipe_id)
+    if recipe is None:
+        abort(404)
+
+    db.session.delete(recipe)
+    try:
+        db.session.commit()
+        flash("Đã xóa nguyên liệu khỏi định mức sản phẩm.", "success")
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash("Không thể xóa định mức. Vui lòng thử lại.", "danger")
     return redirect(url_for("inventory.index"))
 
 
