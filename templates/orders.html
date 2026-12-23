@@ -16,9 +16,17 @@
     </div>
 
     <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <a href="{{ url_for('orders.export') }}" class="btn">
+        <a href="{{ url_for('orders.export', keyword=keyword, status=status, from_date=from_date, to_date=to_date, sort=sort) }}" class="btn">
             Xuất danh sách CSV
         </a>
+        <a href="{{ url_for('orders.statistics') }}" class="btn secondary">
+            Thống kê
+        </a>
+        {% if session.get('role') == 'admin' %}
+        <a href="{{ url_for('orders.coupons_index') }}" class="btn secondary">
+            Mã giảm giá
+        </a>
+        {% endif %}
         <a href="{{ url_for('orders.add') }}" class="btn">
             + Tạo đơn hàng
         </a>
@@ -31,9 +39,9 @@
     <form method="GET" action="{{ url_for('orders.index') }}">
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:15px; align-items:end;">
             <div>
-                <label for="keyword">Mã đơn hoặc tên khách hàng</label>
+                <label for="keyword">Mã đơn, tên hoặc số điện thoại</label>
                 <input type="text" id="keyword" name="keyword"
-                       placeholder="Nhập mã đơn hoặc tên khách hàng"
+                       placeholder="Nhập mã đơn, tên hoặc số điện thoại"
                        value="{{ keyword }}">
             </div>
 
@@ -57,6 +65,24 @@
             <div>
                 <label for="to_date">Đến ngày</label>
                 <input type="date" id="to_date" name="to_date" value="{{ to_date }}">
+            </div>
+
+            <div>
+                <label for="sort">Sắp xếp</label>
+                <select id="sort" name="sort">
+                    <option value="date_desc" {% if sort == "date_desc" %}selected{% endif %}>
+                        Ngày mới nhất
+                    </option>
+                    <option value="date_asc" {% if sort == "date_asc" %}selected{% endif %}>
+                        Ngày cũ nhất
+                    </option>
+                    <option value="total_desc" {% if sort == "total_desc" %}selected{% endif %}>
+                        Tổng tiền cao đến thấp
+                    </option>
+                    <option value="total_asc" {% if sort == "total_asc" %}selected{% endif %}>
+                        Tổng tiền thấp đến cao
+                    </option>
+                </select>
             </div>
 
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -87,6 +113,7 @@
                     <th>Ngày tạo</th>
                     <th>Tổng tiền</th>
                     <th>Trạng thái</th>
+                    <th>Hóa đơn / thanh toán</th>
                     <th>Thao tác</th>
                 </tr>
             </thead>
@@ -109,6 +136,23 @@
                         </span>
                     </td>
                     <td>
+                        {% if order.invoice %}
+                        <a href="{{ url_for('invoices.detail', invoice_id=order.invoice.id) }}">
+                            <span class="invoice-status {{ 'is-paid' if order.invoice.payment_status == 'paid' else 'is-unpaid' }}">
+                                {{ "Đã thanh toán" if order.invoice.payment_status == "paid" else "Chưa thanh toán" }}
+                            </span>
+                        </a>
+                        {% else %}
+                        <span class="invoice-status is-unpaid">Chưa lập hóa đơn</span>
+                        <a href="{{ url_for('invoices.create', order_id=order.id) }}">Lập hóa đơn</a>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if order.status in ["Chờ xác nhận", "Chờ xử lý"] and not order.invoice %}
+                        <a href="{{ url_for('orders.edit', order_id=order.id) }}">
+                            Chỉnh sửa ·
+                        </a>
+                        {% endif %}
                         <a href="{{ url_for('orders.detail', order_id=order.id) }}">
                             Chi tiết
                         </a>
@@ -116,7 +160,7 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="7" style="text-align:center; padding:30px;">
+                    <td colspan="8" style="text-align:center; padding:30px;">
                         Không tìm thấy đơn hàng phù hợp.
                     </td>
                 </tr>
@@ -130,7 +174,7 @@
 
         {% if pagination.has_prev %}
         <a class="btn"
-           href="{{ url_for('orders.index', page=pagination.prev_num, keyword=keyword, status=status, from_date=from_date, to_date=to_date) }}">
+           href="{{ url_for('orders.index', page=pagination.prev_num, keyword=keyword, status=status, from_date=from_date, to_date=to_date, sort=sort) }}">
             « Trước
         </a>
         {% endif %}
@@ -143,7 +187,7 @@
                 </span>
                 {% else %}
                 <a class="btn"
-                   href="{{ url_for('orders.index', page=page_num, keyword=keyword, status=status, from_date=from_date, to_date=to_date) }}">
+                   href="{{ url_for('orders.index', page=page_num, keyword=keyword, status=status, from_date=from_date, to_date=to_date, sort=sort) }}">
                     {{ page_num }}
                 </a>
                 {% endif %}
@@ -154,7 +198,7 @@
 
         {% if pagination.has_next %}
         <a class="btn"
-           href="{{ url_for('orders.index', page=pagination.next_num, keyword=keyword, status=status, from_date=from_date, to_date=to_date) }}">
+           href="{{ url_for('orders.index', page=pagination.next_num, keyword=keyword, status=status, from_date=from_date, to_date=to_date, sort=sort) }}">
             Sau »
         </a>
         {% endif %}
