@@ -73,10 +73,11 @@ http://127.0.0.1:5000
 - Lập tối đa một hóa đơn cho mỗi đơn hàng; lọc, tìm, sắp xếp, phân trang và xuất danh sách hóa đơn ra CSV.
 - Ghi nhận thanh toán một phần/nhiều lần, theo dõi số dư, đổi phương thức, hoàn tiền hoặc hủy hóa đơn theo quyền.
 - In hóa đơn, tải PDF hoặc gửi PDF qua email khi đã cấu hình SMTP.
-- Hóa đơn hiện chưa áp dụng thuế và PDF hiện tại không thay thế hóa đơn điện tử hợp lệ.
+- Hóa đơn hiện chưa áp dụng thuế; tích hợp hóa đơn điện tử đang chờ nhóm chọn nhà cung cấp. PDF hiện tại không thay thế hóa đơn điện tử hợp lệ.
 
 Các bảng phụ trợ cho mã giảm giá, thông tin đơn và giao dịch hóa đơn được tạo bởi `db.create_all()` trong `init_db.py` khi khởi tạo ứng dụng.
 Xem [hướng dẫn cấu hình SMTP](./EMAIL-SETUP.md) trước khi bật gửi email trên Render.
+Xem [trạng thái tích hợp hóa đơn điện tử](./E-INVOICE-STATUS.md) để biết các quyết định còn cần thống nhất.
 
 ### 4.5. Quản lý kho và báo cáo
 
