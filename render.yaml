@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: quanluc-tra-sua
+    runtime: python
+    plan: free
+    region: singapore
+    branch: fix
+    buildCommand: pip install -r requirements.txt
+    startCommand: python init_render_db.py && gunicorn app:app --bind 0.0.0.0:$PORT
+    healthCheckPath: /login
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: quanluc-tra-sua-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: INITIAL_ADMIN_USERNAME
+        sync: false
+      - key: INITIAL_ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+
+databases:
+  - name: quanluc-tra-sua-db
+    databaseName: quanluc_tra_sua
+    user: quanluc
+    plan: free
+    region: singapore
+    ipAllowList: []

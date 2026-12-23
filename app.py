@@ -7,6 +7,7 @@ from sqlalchemy import func
 from config import Config
 from extensions import db
 from models import User, Product, Customer, Employee, Ingredient, Order
+
 from member1_auth.routes import auth_bp
 from products import products_bp
 from customers import customers_bp
@@ -16,8 +17,53 @@ from inventory import inventory_bp
 from reports import reports_bp
 from invoices import invoice_bp
 
+
+def register_auth_aliases(app):
+    """
+    Tạo thêm endpoint auth.* làm bí danh cho member1_auth.*.
+    Giữ nguyên Blueprint member1_auth đang được sử dụng.
+    """
+
+    original_endpoints = [
+        endpoint
+        for endpoint in list(app.view_functions.keys())
+        if endpoint.startswith("member1_auth.")
+    ]
+
+    for original_endpoint in original_endpoints:
+        alias_endpoint = original_endpoint.replace(
+            "member1_auth.",
+            "auth.",
+            1
+        )
+
+        if alias_endpoint in app.view_functions:
+            continue
+
+        view_func = app.view_functions[original_endpoint]
+
+        original_rules = [
+            rule
+            for rule in app.url_map.iter_rules()
+            if rule.endpoint == original_endpoint
+        ]
+
+        for rule in original_rules:
+            methods = set(rule.methods or {"GET"})
+            methods.discard("HEAD")
+            methods.discard("OPTIONS")
+
+            app.add_url_rule(
+                rule.rule,
+                endpoint=alias_endpoint,
+                view_func=view_func,
+                methods=methods
+            )
+
+
 def create_app(test_config=None):
     app = Flask(__name__)
+
     app.config.from_object(Config)
 
     if test_config:
@@ -25,6 +71,7 @@ def create_app(test_config=None):
 
     db.init_app(app)
 
+    # Đăng ký các Blueprint
     app.register_blueprint(auth_bp)
     app.register_blueprint(products_bp)
     app.register_blueprint(customers_bp)
@@ -34,17 +81,28 @@ def create_app(test_config=None):
     app.register_blueprint(inventory_bp)
     app.register_blueprint(reports_bp)
 
+    # Tạo bí danh auth.* cho member1_auth.*
+    register_auth_aliases(app)
+
     @app.route("/")
     def index():
         if not session.get("user_id"):
             return redirect(url_for("member1_auth.login"))
 
         now = datetime.utcnow()
-        today_start = datetime(now.year, now.month, now.day)
+
+        today_start = datetime(
+            now.year,
+            now.month,
+            now.day
+        )
+
         tomorrow_start = today_start + timedelta(days=1)
         week_start = today_start - timedelta(days=6)
 
-        completed_orders = Order.query.filter_by(status="Hoàn thành")
+        completed_orders = Order.query.filter_by(
+            status="Hoàn thành"
+        )
 
         total_revenue = (
             completed_orders.with_entities(
@@ -56,9 +114,11 @@ def create_app(test_config=None):
             completed_orders.filter(
                 Order.created_at >= today_start,
                 Order.created_at < tomorrow_start
-            ).with_entities(
+            )
+            .with_entities(
                 func.coalesce(func.sum(Order.total), 0)
-            ).scalar() or 0
+            )
+            .scalar() or 0
         )
 
         total_orders = Order.query.count()
@@ -73,7 +133,9 @@ def create_app(test_config=None):
 
         low_stock_ingredients = (
             Ingredient.query
-            .filter(Ingredient.quantity <= Ingredient.min_quantity)
+            .filter(
+                Ingredient.quantity <= Ingredient.min_quantity
+            )
             .order_by(Ingredient.quantity.asc())
             .limit(5)
             .all()
@@ -88,6 +150,7 @@ def create_app(test_config=None):
 
         for order in week_orders:
             day = order.created_at.date()
+
             revenue_by_day[day] = (
                 revenue_by_day.get(day, 0) + order.total
             )
@@ -111,7 +174,8 @@ def create_app(test_config=None):
         for item in daily_sales:
             item["percentage"] = (
                 item["revenue"] / max_revenue * 100
-                if max_revenue else 0
+                if max_revenue
+                else 0
             )
 
         return render_template(
@@ -143,4 +207,9 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(
+        host="127.0.0.1",
+        port=5000,
+        debug=True,
+        use_reloader=False
+    )
