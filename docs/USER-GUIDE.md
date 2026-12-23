@@ -72,15 +72,22 @@ http://127.0.0.1:5000
 - Xem thông tin đơn, sản phẩm, giảm giá, tổng tiền và trạng thái hóa đơn.
 - Lập tối đa một hóa đơn cho mỗi đơn hàng; lọc, tìm, sắp xếp, phân trang và xuất danh sách hóa đơn ra CSV.
 - Ghi nhận thanh toán một phần/nhiều lần, theo dõi số dư, đổi phương thức, hoàn tiền hoặc hủy hóa đơn theo quyền.
-- In hóa đơn hoặc tải hóa đơn PDF. Hóa đơn hiện chưa áp dụng thuế; gửi email chưa được hỗ trợ.
+- In hóa đơn, tải PDF hoặc gửi PDF qua email khi đã cấu hình SMTP.
+- Hóa đơn hiện chưa áp dụng thuế; tích hợp hóa đơn điện tử đang chờ nhóm chọn nhà cung cấp. PDF hiện tại không thay thế hóa đơn điện tử hợp lệ.
 
 Các bảng phụ trợ cho mã giảm giá, thông tin đơn và giao dịch hóa đơn được tạo bởi `db.create_all()` trong `init_db.py` khi khởi tạo ứng dụng.
+Xem [hướng dẫn cấu hình SMTP](./EMAIL-SETUP.md) trước khi bật gửi email trên Render.
+Xem [trạng thái tích hợp hóa đơn điện tử](./E-INVOICE-STATUS.md) để biết các quyết định còn cần thống nhất.
 
 ### 4.5. Quản lý kho và báo cáo
 
 - Theo dõi thông tin hàng tồn kho.
 - Quản lý hoạt động nhập, xuất kho.
+- Cấu hình định mức nguyên liệu cho từng sản phẩm; khi đơn chuyển sang “Đang xử lý”, hệ thống kiểm tra và trừ kho tự động.
+- Nếu đơn đang xử lý bị hủy trước khi giao, hệ thống hoàn nguyên liệu về kho và lưu lịch sử biến động.
 - Xem báo cáo hoạt động kinh doanh.
+
+Các bảng định mức sản phẩm và biến động kho theo đơn hàng được tạo bởi `db.create_all()` khi khởi tạo ứng dụng.
 
 ## 5. Lưu ý khi sử dụng
 

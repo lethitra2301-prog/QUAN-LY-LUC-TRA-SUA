@@ -83,6 +83,57 @@ class StockMovement(db.Model):
     ingredient = db.relationship("Ingredient", backref="movements")
 
 
+class ProductIngredient(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    product_id = db.Column(
+        db.Integer,
+        db.ForeignKey("product.id"),
+        nullable=False
+    )
+    ingredient_id = db.Column(
+        db.Integer,
+        db.ForeignKey("ingredient.id"),
+        nullable=False
+    )
+    quantity = db.Column(db.Float, nullable=False)
+    product = db.relationship("Product", backref="recipe_ingredients")
+    ingredient = db.relationship("Ingredient", backref="product_recipes")
+    __table_args__ = (
+        db.UniqueConstraint(
+            "product_id",
+            "ingredient_id",
+            name="uq_product_ingredient_recipe"
+        ),
+    )
+
+
+class OrderIngredientMovement(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(
+        db.Integer,
+        db.ForeignKey("order.id"),
+        nullable=False
+    )
+    ingredient_id = db.Column(
+        db.Integer,
+        db.ForeignKey("ingredient.id"),
+        nullable=False
+    )
+    movement_type = db.Column(db.String(10), nullable=False)
+    quantity = db.Column(db.Float, nullable=False)
+    note = db.Column(db.Unicode(255))
+    created_at = db.Column(
+        db.DateTime,
+        default=utc_now,
+        nullable=False
+    )
+    order = db.relationship("Order", backref="ingredient_movements")
+    ingredient = db.relationship(
+        "Ingredient",
+        backref="order_movements"
+    )
+
+
 class Coupon(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     code = db.Column(db.String(30), unique=True, nullable=False)
@@ -315,8 +366,20 @@ class InvoiceTransaction(db.Model):
         default=utc_now,
         nullable=False
     )
-
     invoice = db.relationship("Invoice", back_populates="transactions")
+
+
+class SalesAuditLog(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    entity_type = db.Column(db.String(20), nullable=False, index=True)
+    entity_id = db.Column(db.Integer, nullable=False, index=True)
+    action = db.Column(db.String(40), nullable=False)
+    actor_user_id = db.Column(db.Integer)
+    actor_name = db.Column(db.Unicode(120), nullable=False)
+    actor_role = db.Column(db.String(20))
+    summary = db.Column(db.Unicode(255), nullable=False)
+    details_json = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=utc_now, nullable=False)
 
 
 class ImportSlip(db.Model):

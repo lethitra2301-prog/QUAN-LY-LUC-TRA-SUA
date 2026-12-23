@@ -3,9 +3,14 @@ from datetime import date, datetime, timedelta
 import pytest
 from flask import Flask
 
+import invoices as invoice_module
 from extensions import db
 from invoices import invoice_bp
-from models import Coupon, Customer, Invoice, Order, OrderDetails, Product
+from models import (
+    Coupon, Customer, Ingredient, Invoice, Order, OrderDetails,
+    OrderIngredientMovement, OrderItem, Product, ProductIngredient,
+    SalesAuditLog
+)
 from orders import orders_bp
 
 
@@ -223,6 +228,13 @@ def test_coupon_applies_to_order_and_is_copied_to_invoice(sales_client):
         assert order.details.coupon_code == "TEA10"
         assert order.delivery_address == "12 Đường Trà"
         assert order.payment_method == "transfer"
+        audit = SalesAuditLog.query.filter_by(
+            entity_type="order",
+            entity_id=order_id,
+            action="created",
+        ).one()
+        assert audit.actor_user_id == 1
+        assert '"total": 54000' in audit.details_json
 
     response = client.post(f"/invoices/create/{order_id}")
     assert response.status_code == 302
@@ -233,6 +245,11 @@ def test_coupon_applies_to_order_and_is_copied_to_invoice(sales_client):
         assert invoice.discount_amount == 6000
         assert invoice.total_amount == 54000
         assert invoice.payment_method == "transfer"
+        assert SalesAuditLog.query.filter_by(
+            entity_type="invoice",
+            entity_id=invoice.id,
+            action="created",
+        ).count() == 1
 
 
 def test_pending_order_can_be_edited_and_processed_order_cannot(sales_client):
@@ -301,6 +318,123 @@ def test_order_status_requires_valid_transition_and_cancel_reason(sales_client):
         order = db.session.get(Order, order_id)
         assert order.status == "Đã hủy"
         assert order.details.cancel_reason == "Khách đổi ý"
+        assert SalesAuditLog.query.filter_by(
+            entity_type="order",
+            entity_id=order_id,
+            action="status_changed",
+        ).count() == 1
+
+
+def _create_order_for_stock_test(client, stock_quantity, recipe_quantity=None):
+    with client.application.app_context():
+        customer = Customer.query.filter_by(name="Khách thử").one()
+        product = Product.query.filter_by(name="Trà sữa thử").one()
+        ingredient = Ingredient(
+            name="Trà đen kiểm thử",
+            unit="g",
+            quantity=stock_quantity,
+        )
+        order = Order(
+            customer=customer,
+            total=30000,
+            status="Đã xác nhận",
+            details=OrderDetails(subtotal=30000),
+        )
+        db.session.add_all([ingredient, order])
+        db.session.flush()
+        db.session.add(OrderItem(
+            order_id=order.id,
+            product_id=product.id,
+            quantity=2,
+            unit_price=15000,
+        ))
+        if recipe_quantity is not None:
+            db.session.add(ProductIngredient(
+                product_id=product.id,
+                ingredient_id=ingredient.id,
+                quantity=recipe_quantity,
+            ))
+        db.session.commit()
+        return order.id, ingredient.id
+
+
+def test_processing_order_requires_product_recipe(sales_client):
+    order_id, ingredient_id = _create_order_for_stock_test(
+        sales_client,
+        stock_quantity=10,
+    )
+
+    response = sales_client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Đang xử lý"},
+        follow_redirects=True,
+    )
+
+    assert "chưa được cấu hình định mức" in response.get_data(as_text=True)
+    with sales_client.application.app_context():
+        assert db.session.get(Order, order_id).status == "Đã xác nhận"
+        assert db.session.get(Ingredient, ingredient_id).quantity == 10
+        assert OrderIngredientMovement.query.filter_by(
+            order_id=order_id
+        ).count() == 0
+
+
+def test_processing_order_checks_stock_before_deducting(sales_client):
+    order_id, ingredient_id = _create_order_for_stock_test(
+        sales_client,
+        stock_quantity=1,
+        recipe_quantity=1,
+    )
+
+    response = sales_client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Đang xử lý"},
+        follow_redirects=True,
+    )
+
+    assert "Không đủ Trà đen kiểm thử" in response.get_data(as_text=True)
+    with sales_client.application.app_context():
+        assert db.session.get(Order, order_id).status == "Đã xác nhận"
+        assert db.session.get(Ingredient, ingredient_id).quantity == 1
+        assert OrderIngredientMovement.query.filter_by(
+            order_id=order_id
+        ).count() == 0
+
+
+def test_processing_order_deducts_stock_and_cancellation_restores_it(
+    sales_client,
+):
+    order_id, ingredient_id = _create_order_for_stock_test(
+        sales_client,
+        stock_quantity=10,
+        recipe_quantity=0.25,
+    )
+
+    response = sales_client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Đang xử lý"},
+    )
+    assert response.status_code == 302
+    with sales_client.application.app_context():
+        assert db.session.get(Ingredient, ingredient_id).quantity == 9.5
+        deduction = OrderIngredientMovement.query.filter_by(
+            order_id=order_id,
+            movement_type="OUT",
+        ).one()
+        assert deduction.quantity == 0.5
+
+    response = sales_client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Đã hủy", "cancel_reason": "Khách đổi ý"},
+    )
+    assert response.status_code == 302
+    with sales_client.application.app_context():
+        assert db.session.get(Order, order_id).status == "Đã hủy"
+        assert db.session.get(Ingredient, ingredient_id).quantity == 10
+        assert OrderIngredientMovement.query.filter_by(
+            order_id=order_id,
+            movement_type="IN",
+        ).one().quantity == 0.5
 
 
 def test_partial_payment_and_refund_update_invoice_balance(sales_client):
@@ -316,6 +450,11 @@ def test_partial_payment_and_refund_update_invoice_balance(sales_client):
         assert invoice.payment_status == "partial"
         assert invoice.net_paid == 30000
         assert invoice.balance_due == 70000
+        assert SalesAuditLog.query.filter_by(
+            entity_type="invoice",
+            entity_id=1,
+            action="payment_recorded",
+        ).count() == 1
 
     response = client.post(
         "/invoices/1/pay",
@@ -386,6 +525,104 @@ def test_invoice_can_be_downloaded_as_pdf(sales_client):
     assert response.status_code == 200
     assert response.mimetype == "application/pdf"
     assert response.data.startswith(b"%PDF-")
+
+
+def test_invoice_email_attaches_pdf_and_records_audit(
+    sales_client,
+    monkeypatch,
+):
+    with sales_client.application.app_context():
+        customer = Customer.query.filter_by(name="Khách thử").one()
+        customer.email = "customer@example.test"
+        db.session.commit()
+
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.test")
+    monkeypatch.setenv("SMTP_PORT", "587")
+    monkeypatch.setenv("SMTP_FROM", "shop@example.test")
+    monkeypatch.setenv("SMTP_USERNAME", "shop")
+    monkeypatch.setenv("SMTP_PASSWORD", "test-password")
+    monkeypatch.setenv("SMTP_USE_TLS", "true")
+    sent_messages = []
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout):
+            assert host == "smtp.example.test"
+            assert port == 587
+            assert timeout == 20
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+        def starttls(self, context):
+            assert context is not None
+
+        def login(self, username, password):
+            assert username == "shop"
+            assert password == "test-password"
+
+        def send_message(self, message):
+            sent_messages.append(message)
+
+    monkeypatch.setattr(invoice_module.smtplib, "SMTP", FakeSMTP)
+    response = sales_client.post("/invoices/1/email")
+
+    assert response.status_code == 302
+    assert len(sent_messages) == 1
+    message = sent_messages[0]
+    assert message["To"] == "customer@example.test"
+    attachments = list(message.iter_attachments())
+    assert len(attachments) == 1
+    assert attachments[0].get_filename() == "HD000001.pdf"
+    assert attachments[0].get_content().startswith(b"%PDF-")
+    with sales_client.application.app_context():
+        assert SalesAuditLog.query.filter_by(
+            entity_type="invoice",
+            entity_id=1,
+            action="emailed",
+        ).count() == 1
+
+
+def test_invoice_email_requires_customer_email(sales_client):
+    response = sales_client.post("/invoices/1/email")
+
+    assert response.status_code == 302
+    with sales_client.application.app_context():
+        assert SalesAuditLog.query.filter_by(
+            entity_type="invoice",
+            entity_id=1,
+            action="emailed",
+        ).count() == 0
+
+
+def test_invoice_email_reports_missing_smtp_configuration(
+    sales_client,
+    monkeypatch,
+):
+    with sales_client.application.app_context():
+        customer = Customer.query.filter_by(name="Khách thử").one()
+        customer.email = "customer@example.test"
+        db.session.commit()
+    monkeypatch.delenv("SMTP_HOST", raising=False)
+    monkeypatch.delenv("SMTP_FROM", raising=False)
+
+    response = sales_client.post(
+        "/invoices/1/email",
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert "Chưa cấu hình SMTP_HOST và SMTP_FROM" in response.get_data(
+        as_text=True
+    )
+    with sales_client.application.app_context():
+        assert SalesAuditLog.query.filter_by(
+            entity_type="invoice",
+            entity_id=1,
+            action="emailed",
+        ).count() == 0
 
 
 def test_invoice_detail_renders_payment_controls(sales_client):

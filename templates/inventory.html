@@ -754,6 +754,83 @@
     </section>
 
     <section class="inv-card">
+        <h2 class="inv-card-title">🧾 Định mức nguyên liệu theo sản phẩm</h2>
+        <p class="inv-note">
+            Nhập lượng nguyên liệu cần dùng cho một sản phẩm. Khi đơn chuyển sang
+            “Đang xử lý”, hệ thống sẽ kiểm tra và trừ kho theo định mức này.
+        </p>
+        {% if products and ingredients %}
+        <form method="POST" action="{{ url_for('inventory.add_recipe') }}">
+            <div class="inv-form-grid">
+                <div class="inv-field">
+                    <label for="recipe-product">Sản phẩm</label>
+                    <select id="recipe-product" name="product_id" required>
+                        {% for product in products %}
+                        <option value="{{ product.id }}">{{ product.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="inv-field">
+                    <label for="recipe-ingredient">Nguyên liệu</label>
+                    <select id="recipe-ingredient" name="ingredient_id" required>
+                        {% for item in all_ingredients %}
+                        <option value="{{ item.id }}">{{ item.name }} ({{ item.unit }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="inv-field">
+                    <label for="recipe-quantity">Định mức cho một sản phẩm</label>
+                    <input id="recipe-quantity" type="number" name="quantity"
+                           min="0.000001" step="any" required>
+                </div>
+                <button class="inv-btn" type="submit">Thêm định mức</button>
+            </div>
+        </form>
+        {% else %}
+        <p class="inv-empty">Cần có ít nhất một sản phẩm và nguyên liệu để cấu hình định mức.</p>
+        {% endif %}
+
+        <div class="inv-table-wrap" style="margin-top:16px;">
+            <table class="inv-table">
+                <thead>
+                    <tr>
+                        <th>Sản phẩm</th>
+                        <th>Nguyên liệu</th>
+                        <th>Định mức / sản phẩm</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for recipe in recipes %}
+                    <tr>
+                        <td class="inv-name">{{ recipe.product.name }}</td>
+                        <td>{{ recipe.ingredient.name }} ({{ recipe.ingredient.unit }})</td>
+                        <td>
+                            <form class="inv-actions" method="POST"
+                                  action="{{ url_for('inventory.edit_recipe', recipe_id=recipe.id) }}">
+                                <input aria-label="Định mức {{ recipe.product.name }} - {{ recipe.ingredient.name }}"
+                                       type="number" name="quantity" min="0.000001"
+                                       step="any" value="{{ recipe.quantity }}" required>
+                                <button class="inv-btn inv-btn-secondary" type="submit">Lưu</button>
+                            </form>
+                        </td>
+                        <td>
+                            <form method="POST"
+                                  action="{{ url_for('inventory.delete_recipe', recipe_id=recipe.id) }}"
+                                  onsubmit="return confirm('Xóa nguyên liệu này khỏi định mức sản phẩm?')">
+                                <button class="inv-btn inv-btn-danger" type="submit">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4" class="inv-empty">Chưa cấu hình định mức nguyên liệu.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="inv-card">
         <h2 class="inv-card-title">📋 Lịch sử nhập xuất kho</h2>
 
         <div class="inv-table-wrap">
@@ -798,6 +875,46 @@
                             Chưa có lịch sử nhập xuất kho
                         </td>
                     </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="inv-card">
+        <h2 class="inv-card-title">📦 Biến động kho theo đơn hàng</h2>
+        <div class="inv-table-wrap">
+            <table class="inv-table">
+                <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Đơn hàng</th>
+                        <th>Nguyên liệu</th>
+                        <th>Loại giao dịch</th>
+                        <th>Số lượng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movement in order_movements %}
+                    <tr>
+                        <td>{{ movement.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                        <td>
+                            <a href="{{ url_for('orders.detail', order_id=movement.order_id) }}">
+                                #{{ movement.order_id }}
+                            </a>
+                        </td>
+                        <td class="inv-name">{{ movement.ingredient.name }}</td>
+                        <td>
+                            {% if movement.movement_type == 'IN' %}
+                            <span class="inv-history-type in">↑ Hoàn kho</span>
+                            {% else %}
+                            <span class="inv-history-type out">↓ Trừ kho</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ movement.quantity }} {{ movement.ingredient.unit }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="inv-empty">Chưa có biến động kho theo đơn hàng.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
