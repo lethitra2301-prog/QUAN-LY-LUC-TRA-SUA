@@ -34,3 +34,8 @@ def form(item_id=None):
 
     if request.method == "POST":
         name = request.form.get("name", "").strip()
+
+        try:
+            price = int(request.form.get("price", "0"))
+        except ValueError:
+            price = -1
