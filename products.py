@@ -1,11 +1,13 @@
-
-from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
+from flask import Blueprint, render_template, request, redirect, url_for, flash
 from extensions import db
 from models import Product
 from utils import login_required
 
-products_bp = Blueprint("products", __name__, url_prefix="/products")
-
+products_bp = Blueprint(
+    'products',
+    __name__,
+    url_prefix='/products'
+)
 
 @products_bp.route("/")
 @login_required
@@ -20,7 +22,6 @@ def index():
         "products.html",
         products=query.order_by(Product.id.desc()).all()
     )
-
 
 @products_bp.route("/add", methods=["GET", "POST"])
 @products_bp.route("/<int:item_id>/edit", methods=["GET", "POST"])
@@ -56,6 +57,7 @@ def form(item_id=None):
 
             return redirect(url_for("products.index"))
 
+
     return render_template("product_form.html", item=item)
 
 
@@ -73,3 +75,6 @@ def delete(item_id):
     flash("Đã xóa sản phẩm.", "success")
 
     return redirect(url_for("products.index"))
+    
+
+
