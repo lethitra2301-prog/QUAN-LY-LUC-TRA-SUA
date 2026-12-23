@@ -1,4 +1,4 @@
-
+﻿
 {% extends 'base.html' %}
 
 {% block title %}Quản lý kho nguyên liệu{% endblock %}
@@ -181,6 +181,54 @@
     color: #a83f4d;
 }
 
+.inv-search-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.inv-search-form input {
+    flex: 1;
+    min-width: 200px;
+    padding: 11px 12px;
+    border: 1px solid #ead9dd;
+    border-radius: 10px;
+    background: #fffdfd;
+    color: #63464a;
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+}
+
+.inv-search-form input:focus {
+    border-color: #d99aaa;
+    box-shadow: 0 0 0 3px rgba(217, 154, 170, .15);
+}
+
+.inv-search-form button {
+    border: 0;
+    border-radius: 10px;
+    padding: 11px 16px;
+    background: #d98fa2;
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.inv-search-form button:hover {
+    background: #c8798e;
+}
+
+.inv-search-form a {
+    color: #a45f72;
+    font-size: 13px;
+    text-decoration: none;
+}
+
 .inv-table-wrap {
     width: 100%;
     overflow-x: auto;
@@ -355,6 +403,72 @@
         font-size: 21px;
     }
 }
+
+/* Phieu nhap kho nhieu nguyen lieu */
+.import-slip-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1.2fr 1.2fr auto;
+    gap: 12px;
+    align-items: end;
+    padding: 14px;
+    margin-bottom: 12px;
+    border: 1px solid #f2e3e6;
+    border-radius: 12px;
+    background: #fffafa;
+}
+.import-slip-row .inv-field input,
+.import-slip-row .inv-field select {
+    width: 100%;
+}
+.import-slip-line-total {
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    font-weight: 800;
+    color: #a45f72;
+}
+.import-slip-remove {
+    border: 1px solid #f0cbd4;
+    background: #fff0f3;
+    color: #b45e73;
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+}
+.import-slip-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px;
+    margin: 14px 0;
+    background: #fff0f3;
+    border-radius: 12px;
+    color: #795d62;
+}
+.import-slip-total {
+    font-size: 22px;
+    font-weight: 800;
+    color: #b45e73;
+}
+.import-slip-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+}
+@media (max-width: 900px) {
+    .import-slip-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 560px) {
+    .import-slip-row {
+        grid-template-columns: 1fr;
+    }
+}
+
 </style>
 
 <div class="inv-page">
@@ -423,16 +537,76 @@
             </form>
         </section>
 
+
         <section class="inv-card">
+            <h2 class="inv-card-title">?? L?p phi?u nh?p kho</h2>
+            {% if ingredients %}
+            <form id="import-slip-form" method="POST"
+                  action="{{ url_for('inventory.create_import_slip') }}">
+                <div id="import-slip-rows">
+                    <div class="import-slip-row">
+                        <div class="inv-field">
+                            <label>Nguy?n li?u</label>
+                            <select name="ingredient_id" required>
+                                <option value="">-- Ch?n nguy?n li?u --</option>
+                                {% for item in ingredients %}
+                                <option value="{{ item.id }}">
+                                    {{ item.name }} ({{ item.unit }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="inv-field">
+                            <label>S? l??ng</label>
+                            <input type="number" name="quantity" min="0.01"
+                                   step="0.01" placeholder="S? l??ng" required>
+                        </div>
+                        <div class="inv-field">
+                            <label>??n gi? (VN?)</label>
+                            <input type="number" name="unit_price" min="0"
+                                   step="0.01" placeholder="??n gi?" required>
+                        </div>
+                        <div class="inv-field">
+                            <label>Th?nh ti?n</label>
+                            <div class="import-slip-line-total">0 ?</div>
+                        </div>
+                        <button type="button" class="import-slip-remove"
+                                onclick="removeImportRow(this)">X?a</button>
+                    </div>
+                </div>
+
+                <div class="import-slip-summary">
+                    <strong>T?ng ti?n phi?u nh?p</strong>
+                    <span class="import-slip-total" id="import-slip-total">0 ?</span>
+                </div>
+
+                <div class="inv-field">
+                    <label for="import-slip-note">Ghi ch? phi?u nh?p</label>
+                    <input id="import-slip-note" type="text" name="note"
+                           maxlength="255" placeholder="Ghi ch? (kh?ng b?t bu?c)">
+                </div>
+
+                <div class="import-slip-actions">
+                    <button type="button" class="inv-btn"
+                            onclick="addImportRow()">+ Th?m nguy?n li?u</button>
+                    <button type="submit" class="inv-btn">L?u phi?u nh?p kho</button>
+                </div>
+            </form>
+            {% else %}
+            <p class="inv-empty">Ch?a c? nguy?n li?u. H?y th?m nguy?n li?u tr??c khi l?p phi?u nh?p.</p>
+            {% endif %}
+        </section>
+
+<section class="inv-card">
             <h2 class="inv-card-title">🔄 Nhập / xuất kho</h2>
 
-            {% if ingredients %}
+            {% if all_ingredients %}
             <form method="POST" action="{{ url_for('inventory.movement') }}">
                 <div class="inv-form-grid">
                     <div class="inv-field">
                         <label for="inv-ingredient">Chọn nguyên liệu</label>
                         <select id="inv-ingredient" name="ingredient_id" required>
-                            {% for item in ingredients %}
+                            {% for item in all_ingredients %}
                             <option value="{{ item.id }}">
                                 {{ item.name }} (còn {{ item.quantity }} {{ item.unit }})
                             </option>
@@ -475,7 +649,19 @@
 
     <section class="inv-card">
         <h2 class="inv-card-title">🧋 Danh sách nguyên liệu</h2>
+        <form method="GET" action="{{ url_for('inventory.index') }}" class="inv-search-form">
+            <input
+        type="text"
+        name="search"
+        placeholder="Tìm nguyên liệu theo tên..."
+        value="{{ search }}"
+            >
+            <button type="submit">Tìm kiếm</button>
 
+            {% if search %}
+                <a href="{{ url_for('inventory.index') }}">Xóa tìm kiếm</a>
+            {% endif %}
+        </form>
         <div class="inv-table-wrap">
             <table class="inv-table">
                 <thead>
@@ -730,5 +916,66 @@
     </section>
 
 </div>
+
+
+<script>
+(function () {
+    const rowsContainer = document.getElementById("import-slip-rows");
+    if (!rowsContainer) return;
+
+    function formatMoney(value) {
+        return new Intl.NumberFormat("vi-VN", {
+            maximumFractionDigits: 2
+        }).format(value) + " ?";
+    }
+
+    function updateImportTotals() {
+        let grandTotal = 0;
+
+        rowsContainer.querySelectorAll(".import-slip-row").forEach(function (row) {
+            const quantity = Number(row.querySelector('[name="quantity"]').value) || 0;
+            const price = Number(row.querySelector('[name="unit_price"]').value) || 0;
+            const lineTotal = quantity * price;
+
+            row.querySelector(".import-slip-line-total").textContent =
+                formatMoney(lineTotal);
+            grandTotal += lineTotal;
+        });
+
+        document.getElementById("import-slip-total").textContent =
+            formatMoney(grandTotal);
+
+        const removeButtons = rowsContainer.querySelectorAll(".import-slip-remove");
+        removeButtons.forEach(function (button) {
+            button.disabled = removeButtons.length === 1;
+        });
+    }
+
+    window.addImportRow = function () {
+        const firstRow = rowsContainer.querySelector(".import-slip-row");
+        const newRow = firstRow.cloneNode(true);
+
+        newRow.querySelectorAll("input").forEach(function (input) {
+            input.value = "";
+        });
+        newRow.querySelector("select").selectedIndex = 0;
+        newRow.querySelector(".import-slip-line-total").textContent = "0 ?";
+
+        rowsContainer.appendChild(newRow);
+        updateImportTotals();
+    };
+
+    window.removeImportRow = function (button) {
+        if (rowsContainer.querySelectorAll(".import-slip-row").length <= 1) return;
+        button.closest(".import-slip-row").remove();
+        updateImportTotals();
+    };
+
+    rowsContainer.addEventListener("input", updateImportTotals);
+    rowsContainer.addEventListener("change", updateImportTotals);
+    updateImportTotals();
+})();
+</script>
+
 
 {% endblock %}

@@ -3,7 +3,8 @@ from flask import Flask
 
 from extensions import db
 from models import User
-from auth import auth_bp
+from auth import auth_bp as old_auth_bp
+from member1_auth.routes import auth_bp as member1_auth_bp
 from products import products_bp
 from customers import customers_bp
 from employees import employees_bp
@@ -29,7 +30,8 @@ def app():
 
     db.init_app(app)
 
-    app.register_blueprint(auth_bp)
+    app.register_blueprint(old_auth_bp)
+    app.register_blueprint(member1_auth_bp)
     app.register_blueprint(products_bp)
     app.register_blueprint(customers_bp)
     app.register_blueprint(employees_bp)

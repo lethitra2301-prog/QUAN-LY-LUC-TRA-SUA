@@ -11,7 +11,8 @@ _engine = None
 
 
 def get_engine():
-    """Create the engine lazily so importing the module does not require configuration."""
+    """Tạo engine theo yêu cầu (lazy) để import module không bao giờ crash
+    khi chưa cấu hình DATABASE_URL."""
     global _engine
 
     if _engine is None:
@@ -20,17 +21,15 @@ def get_engine():
                 "Chưa cấu hình DATABASE_URL trong file .env"
             )
 
-        database_url = DATABASE_URL
-        if database_url.startswith("postgres://"):
-            database_url = database_url.replace("postgres://", "postgresql://", 1)
-
-        _engine = create_engine(database_url, pool_pre_ping=True)
+        _engine = create_engine(
+            DATABASE_URL,
+            pool_pre_ping=True,
+        )
 
     return _engine
 
 
 def test_connection():
-    engine = get_engine()
-    with engine.connect() as connection:
-        connection.execute(text("SELECT 1")).scalar_one()
-        return engine.url.database
+    with get_engine().connect() as connection:
+        result = connection.execute(text("SELECT DB_NAME()"))
+        return result.scalar()
