@@ -1,4 +1,4 @@
-﻿
+
 {% extends "base.html" %}
 
 {% block content %}
@@ -589,69 +589,6 @@
 
 </div>
 
-<style>
-.rep-revenue-charts {
-    margin: 25px 0;
-}
-.rep-revenue-charts h3 {
-    margin-bottom: 18px;
-    font-weight: 700;
-}
-.rep-revenue-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
-}
-.rep-revenue-card {
-    background: #fff;
-    border-radius: 12px;
-    padding: 20px;
-    box-shadow: 0 2px 10px rgba(0,0,0,.07);
-    min-width: 0;
-}
-.rep-revenue-card h4 {
-    margin: 0 0 15px;
-    font-size: 16px;
-    font-weight: 700;
-}
-.rep-revenue-canvas {
-    position: relative;
-    height: 280px;
-}
-@media (max-width: 768px) {
-    .rep-revenue-grid {
-        grid-template-columns: 1fr;
-    }
-}
-</style>
-
-<section class="rep-revenue-charts">
-    <h3>BIỂU ĐỒ DOANH THU</h3>
-
-    <div class="rep-revenue-grid">
-        <div class="rep-revenue-card">
-            <h4>Doanh thu theo tuần</h4>
-            <div class="rep-revenue-canvas">
-                <canvas id="revenueWeekChart"></canvas>
-            </div>
-        </div>
-
-        <div class="rep-revenue-card">
-            <h4>Doanh thu theo tháng</h4>
-            <div class="rep-revenue-canvas">
-                <canvas id="revenueMonthChart"></canvas>
-            </div>
-        </div>
-
-        <div class="rep-revenue-card">
-            <h4>Doanh thu theo năm</h4>
-            <div class="rep-revenue-canvas">
-                <canvas id="revenueYearChart"></canvas>
-            </div>
-        </div>
-    </div>
-</section>
-
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
@@ -719,91 +656,4 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 </script>
-<script>
-(function () {
-    const revenueCharts = {{ revenue_charts | tojson }};
-
-    function formatMoney(value) {
-        return new Intl.NumberFormat("vi-VN").format(value || 0) + " đ";
-    }
-
-    function createRevenueChart(canvasId, chartData, chartTitle) {
-        const canvas = document.getElementById(canvasId);
-
-        if (!canvas || !chartData || !chartData.labels) {
-            return;
-        }
-
-        new Chart(canvas, {
-            type: "line",
-            data: {
-                labels: chartData.labels,
-                datasets: [{
-                    label: chartTitle,
-                    data: chartData.values,
-                    borderColor: "#2563eb",
-                    backgroundColor: "rgba(37, 99, 235, 0.12)",
-                    borderWidth: 3,
-                    fill: true,
-                    tension: 0.35,
-                    pointRadius: 4,
-                    pointHoverRadius: 6
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                interaction: {
-                    intersect: false,
-                    mode: "index"
-                },
-                plugins: {
-                    legend: {
-                        display: true,
-                        position: "top"
-                    },
-                    tooltip: {
-                        callbacks: {
-                            label: function(context) {
-                                return chartTitle + ": " + formatMoney(context.raw);
-                            }
-                        }
-                    }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: {
-                            callback: function(value) {
-                                return formatMoney(value);
-                            }
-                        }
-                    }
-                }
-            }
-        });
-    }
-
-    createRevenueChart(
-        "revenueWeekChart",
-        revenueCharts.week,
-        "Doanh thu tuần"
-    );
-
-    createRevenueChart(
-        "revenueMonthChart",
-        revenueCharts.month,
-        "Doanh thu tháng"
-    );
-
-    createRevenueChart(
-        "revenueYearChart",
-        revenueCharts.year,
-        "Doanh thu năm"
-    );
-})();
-</script>
-
 {% endblock %}
-
-

@@ -1,5 +1,4 @@
-﻿
-<!doctype html>
+﻿<!doctype html>
 <html lang="vi">
 <head>
   <meta charset="utf-8">
@@ -21,12 +20,12 @@
     <a href="{{ url_for('customers.index') }}">♡ Khách hàng</a>
     <a href="{{ url_for('employees.index') }}">♙ Nhân viên</a>
     <a href="{{ url_for('orders.index') }}">▤ Đơn hàng</a>
-    <a href="{{ url_for('invoices.index') }}">▤ Hóa đơn</a>
+    <a href="/invoices/">▤ Hóa đơn</a>
     <a href="{{ url_for('inventory.index') }}">▦ Kho nguyên liệu</a>
     <a href="{{ url_for('reports.index') }}">▥ Báo cáo</a>
   </nav>
 
-  <form method="POST" action="{{ url_for('member1_auth.logout') }}">
+  <form method="POST" action="{{ url_for('auth.logout') }}">
     <button class="logout" type="submit">Đăng xuất ↗</button>
   </form>
 </aside>
@@ -44,5 +43,3 @@
 
 </body>
 </html>
-
-

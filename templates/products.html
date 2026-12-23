@@ -1,15 +1,13 @@
-
+﻿
 {% extends "base.html" %}
 
-{% block title %}
-Sản phẩm
-{% endblock %}
+{% block title %}Qu?n l? s?n ph?m{% endblock %}
 
 {% block content %}
 
 <style>
     /* =====================================
-       TỔNG QUAN SẢN PHẨM
+       Tá»”NG QUAN Sáº¢N PHáº¨M
     ===================================== */
 
     .product-total {
@@ -48,7 +46,7 @@ Sản phẩm
 
 
     /* =====================================
-       BỘ LỌC VÀ TÌM KIẾM
+       Bá»˜ Lá»ŒC VÃ€ TÃŒM KIáº¾M
     ===================================== */
 
     .product-filter {
@@ -96,7 +94,7 @@ Sản phẩm
 
 
     /* =====================================
-       LƯỚI SẢN PHẨM
+       LÆ¯á»šI Sáº¢N PHáº¨M
     ===================================== */
 
     .product-grid {
@@ -123,7 +121,7 @@ Sản phẩm
 
 
     /* =====================================
-       ẢNH SẢN PHẨM
+       áº¢NH Sáº¢N PHáº¨M
     ===================================== */
 
     .product-card-image {
@@ -146,7 +144,7 @@ Sản phẩm
 
 
     /* =====================================
-       THÔNG TIN SẢN PHẨM
+       THÃ”NG TIN Sáº¢N PHáº¨M
     ===================================== */
 
     .product-card-body {
@@ -190,7 +188,7 @@ Sản phẩm
 
 
     /* =====================================
-       TRẠNG THÁI
+       TRáº NG THÃI
     ===================================== */
 
     .product-status {
@@ -213,7 +211,7 @@ Sản phẩm
 
 
     /* =====================================
-       NÚT THAO TÁC
+       NÃšT THAO TÃC
     ===================================== */
 
     .product-card-actions {
@@ -247,7 +245,7 @@ Sản phẩm
 
 
     /* =====================================
-       KHÔNG CÓ SẢN PHẨM
+       KHÃ”NG CÃ“ Sáº¢N PHáº¨M
     ===================================== */
 
     .empty-products {
@@ -317,204 +315,74 @@ Sản phẩm
 
 
 <!-- =====================================
-     TIÊU ĐỀ TRANG
+     TIÃŠU Äá»€ TRANG
 ===================================== -->
 
 <div class="topline">
 
     <div>
-
-        <p class="eyebrow">
-            MENU MANAGEMENT
-        </p>
-
-        <h1>
-            Quản lý sản phẩm
-        </h1>
-
+        <p class="eyebrow">MENU MANAGEMENT</p>
+        <h1>Quản lý sản phẩm</h1>
         <p class="product-total">
             Tổng số sản phẩm hiện tại:
             <strong>{{ total_products }}</strong>
         </p>
-
     </div>
 
-    <a
-        class="btn"
-        href="{{ url_for('products.form') }}"
-    >
-        ＋ Thêm sản phẩm
+    <a class="btn" href="{{ url_for('products.form') }}">
+        + Thêm sản phẩm
     </a>
-
 </div>
 
-
-<!-- =====================================
-     THỐNG KÊ SẢN PHẨM
-===================================== -->
-
-<div class="product-summary">
-
-    <div class="summary-item">
-        Tổng sản phẩm:
-        <strong>{{ total_products }}</strong>
-    </div>
-
-    <div class="summary-item">
-        Kết quả tìm được:
-        <strong>{{ products|length }}</strong>
-    </div>
-
-</div>
-
-
-<!-- =====================================
-     TÌM KIẾM VÀ LỌC SẢN PHẨM
-===================================== -->
-
-<form
-    class="product-filter"
-    method="get"
-    action="{{ url_for('products.index') }}"
->
-
-    <!-- Tìm kiếm -->
-
+<form class="search" method="GET" action="{{ url_for('products.index') }}">
     <input
         type="text"
         name="q"
-        placeholder="🔍 Tìm tên sản phẩm..."
+        placeholder="Tìm tên sản phẩm..."
         value="{{ q }}"
     >
 
-
-    <!-- Lọc danh mục -->
-
     <select name="category">
-
-        <option value="">
-            Tất cả danh mục
-        </option>
-
+        <option value="">Tất cả danh mục</option>
         {% for c in categories %}
-
-            <option
-                value="{{ c }}"
-                {% if selected_category == c %}selected{% endif %}
-            >
+            <option value="{{ c }}" {% if selected_category == c %}selected{% endif %}>
                 {{ c }}
             </option>
-
         {% endfor %}
-
     </select>
-
-
-    <!-- Lọc khoảng giá -->
 
     <select name="price_range">
-
-        <option value="">
-            Tất cả mức giá
-        </option>
-
-        <option
-            value="under_20"
-            {% if selected_price == "under_20" %}selected{% endif %}
-        >
-            Dưới 20.000đ
-        </option>
-
-        <option
-            value="20_40"
-            {% if selected_price == "20_40" %}selected{% endif %}
-        >
-            20.000đ - 40.000đ
-        </option>
-
-        <option
-            value="40_60"
-            {% if selected_price == "40_60" %}selected{% endif %}
-        >
-            Trên 40.000đ - 60.000đ
-        </option>
-
-        <option
-            value="over_60"
-            {% if selected_price == "over_60" %}selected{% endif %}
-        >
-            Trên 60.000đ
-        </option>
-
+        <option value="">Tất cả mức giá</option>
+        <option value="under_20" {% if selected_price == "under_20" %}selected{% endif %}>Dưới 20.000đ</option>
+        <option value="20_40" {% if selected_price == "20_40" %}selected{% endif %}>20.000đ - 40.000đ</option>
+        <option value="40_60" {% if selected_price == "40_60" %}selected{% endif %}>Trên 40.000đ - 60.000đ</option>
+        <option value="over_60" {% if selected_price == "over_60" %}selected{% endif %}>Trên 60.000đ</option>
     </select>
 
-
-    <!-- Nút lọc -->
-
-    <button
-        type="submit"
-        class="btn secondary"
-    >
-        Lọc sản phẩm
-    </button>
-
-
-    <!-- Xóa bộ lọc -->
-
-    <a
-        class="filter-reset"
-        href="{{ url_for('products.index') }}"
-    >
-        Xóa bộ lọc
-    </a>
-
+    <button type="submit" class="btn secondary">Lọc sản phẩm</button>
+    <a class="filter-reset" href="{{ url_for('products.index') }}">Xóa bộ lọc</a>
 </form>
 
-
-<!-- =====================================
-     DANH SÁCH SẢN PHẨM DẠNG CARD
-===================================== -->
-
 <div class="product-grid">
-
     {% for p in products %}
-
         <div class="product-card">
-
-            <!-- ẢNH SẢN PHẨM -->
-
             {% if p.image_filename %}
-
                 <img
                     class="product-card-image"
-                    src="{{ url_for(
-                        'static',
-                        filename='uploads/products/' + p.image_filename
-                    ) }}"
+                    src="{{ url_for('static', filename='uploads/products/' + p.image_filename) }}"
                     alt="{{ p.name }}"
                     loading="lazy"
                 >
-
             {% else %}
-
-                <div class="product-image-placeholder">
-                    🧋
-                </div>
-
+                <div class="product-image-placeholder">🧋</div>
             {% endif %}
 
-
-            <!-- THÔNG TIN SẢN PHẨM -->
-
             <div class="product-card-body">
-
                 <span class="product-category">
                     {{ p.category or 'Chưa phân loại' }}
                 </span>
 
-                <h3 class="product-name">
-                    {{ p.name }}
-                </h3>
+                <h3 class="product-name">{{ p.name }}</h3>
 
                 <p class="product-description">
                     {{ p.description or 'Chưa có mô tả sản phẩm.' }}
@@ -524,92 +392,42 @@ Sản phẩm
                     {{ "{:,.0f}".format(p.price or 0) }} đ
                 </div>
 
-
-                <!-- TRẠNG THÁI -->
-
                 {% if p.active %}
-
-                    <span class="product-status status-active">
-                        ● Đang bán
-                    </span>
-
+                    <span class="product-status status-active">● Đang bán</span>
                 {% else %}
-
-                    <span class="product-status status-inactive">
-                        ● Ngừng bán
-                    </span>
-
+                    <span class="product-status">● Ngừng bán</span>
                 {% endif %}
-
             </div>
-
-
-            <!-- NÚT SỬA VÀ XÓA -->
 
             <div class="product-card-actions">
-
                 <a
                     class="product-edit"
-                    href="{{ url_for(
-                        'products.form',
-                        item_id=p.id
-                    ) }}"
+                    href="{{ url_for('products.form', item_id=p.id) }}"
                 >
-                    ✏ Sửa sản phẩm
+                    ✎ Sửa sản phẩm
                 </a>
 
-
                 <form
-                    method="post"
-                    action="{{ url_for(
-                        'products.delete',
-                        item_id=p.id
-                    ) }}"
+                    method="POST"
+                    action="{{ url_for('products.delete', item_id=p.id) }}"
                     onsubmit="return confirm('Bạn có chắc chắn muốn xóa sản phẩm này?')"
                 >
-
-                    <button
-                        type="submit"
-                        class="product-delete"
-                    >
+                    <button type="submit" class="product-delete">
                         🗑 Xóa
                     </button>
-
                 </form>
-
             </div>
-
         </div>
-
     {% else %}
-
-        <!-- KHÔNG CÓ SẢN PHẨM -->
-
         <div class="empty-products">
-
-            <div class="empty-icon">
-                🧋
-            </div>
-
-            <h3>
-                Không tìm thấy sản phẩm
-            </h3>
-
-            <p>
-                Không có sản phẩm phù hợp với điều kiện tìm kiếm hoặc lọc hiện tại.
-            </p>
-
-            <a
-                class="btn secondary"
-                href="{{ url_for('products.index') }}"
-            >
+            <div class="empty-icon">🧋</div>
+            <h3>Không tìm thấy sản phẩm</h3>
+            <p>Không có sản phẩm phù hợp với điều kiện tìm kiếm hoặc lọc hiện tại.</p>
+            <a class="btn secondary" href="{{ url_for('products.index') }}">
                 Xem tất cả sản phẩm
             </a>
-
         </div>
-
     {% endfor %}
-
 </div>
 
 {% endblock %}
