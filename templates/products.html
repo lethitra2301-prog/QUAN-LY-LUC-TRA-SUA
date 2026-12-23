@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 
 {% block title %}
@@ -6,80 +7,336 @@ Sản phẩm
 
 {% block content %}
 
+<style>
+    /* BẢNG SẢN PHẨM */
+
+    .product-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .product-table th,
+    .product-table td {
+        padding: 14px 12px;
+        text-align: left;
+        border-bottom: 1px solid #eee5e5;
+    }
+
+    .product-table th {
+        color: #927f7f;
+        font-size: 12px;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .product-table tbody tr:hover {
+        background: #fffafb;
+    }
+
+    /* ẢNH SẢN PHẨM */
+
+    .product-image {
+        width: 65px;
+        height: 65px;
+        object-fit: cover;
+        border-radius: 12px;
+        border: 1px solid #f0e1e3;
+        background: #fff0f2;
+    }
+
+    .product-image-placeholder {
+        width: 65px;
+        height: 65px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-radius: 12px;
+        background: #fff0f2;
+        font-size: 27px;
+    }
+
+    /* TÊN VÀ MÔ TẢ */
+
+    .product-name {
+        font-weight: 700;
+        color: #493333;
+    }
+
+    .product-description {
+        display: block;
+        color: #998989;
+        font-size: 12px;
+        margin-top: 5px;
+    }
+
+    /* TRẠNG THÁI */
+
+    .product-status {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .status-active {
+        background: #e8f5e9;
+        color: #38834b;
+    }
+
+    .status-inactive {
+        background: #eeeeee;
+        color: #777777;
+    }
+
+    /* NÚT THAO TÁC */
+
+    .product-edit {
+        color: #98616b;
+        font-weight: 600;
+        text-decoration: none;
+        margin-right: 10px;
+    }
+
+    .product-delete {
+        color: #d66b75;
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        font-weight: 600;
+    }
+
+    .product-delete:hover,
+    .product-edit:hover {
+        opacity: 0.7;
+    }
+
+    /* RESPONSIVE */
+
+    @media (max-width: 768px) {
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        .product-table {
+            min-width: 800px;
+        }
+    }
+</style>
+
+
+<!-- TIÊU ĐỀ VÀ NÚT THÊM SẢN PHẨM -->
+
 <div class="topline">
+
     <div>
-        <p class="eyebrow">MENU MANAGEMENT</p>
-        <h1>Quản lý sản phẩm</h1>
+        <p class="eyebrow">
+            MENU MANAGEMENT
+        </p>
+
+        <h1>
+            Quản lý sản phẩm
+        </h1>
     </div>
 
-    <a class="btn" href="{{ url_for('products.form') }}">
+    <a
+        class="btn"
+        href="{{ url_for('products.form') }}"
+    >
         ＋ Thêm sản phẩm
     </a>
+
 </div>
 
-<form class="search">
+
+<!-- THANH TÌM KIẾM -->
+
+<form
+    class="search"
+    method="get"
+>
+
     <input
         name="q"
         placeholder="Tìm tên sản phẩm..."
-        value="{{ request.args.get('q','') }}"
+        value="{{ request.args.get('q', '') }}"
     >
 
-    <button class="btn secondary">
+    <button
+        type="submit"
+        class="btn secondary"
+    >
         Tìm kiếm
     </button>
+
 </form>
 
+
+<!-- DANH SÁCH SẢN PHẨM -->
+
 <div class="panel table-wrap">
-    <table>
-        <tr>
-            <th>Tên sản phẩm</th>
-            <th>Danh mục</th>
-            <th>Giá bán</th>
-            <th>Trạng thái</th>
-            <th>Thao tác</th>
-        </tr>
 
-        {% for p in products %}
-        <tr>
-            <td>
-                <b>{{ p.name }}</b>
-                <small>{{ p.description or '' }}</small>
-            </td>
+    <table class="product-table">
 
-            <td>{{ p.category }}</td>
+        <thead>
 
-            <td>
-                {{ "{:,.0f}".format(p.price) }} đ
-            </td>
+            <tr>
+                <th>Ảnh</th>
+                <th>Tên sản phẩm</th>
+                <th>Danh mục</th>
+                <th>Giá bán</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+            </tr>
 
-            <td>
-                {{ "Đang bán" if p.active else "Ngừng bán" }}
-            </td>
+        </thead>
 
-            <td>
-                <a href="{{ url_for('products.form', item_id=p.id) }}">
-                    Sửa
-                </a>
 
-                <form
-                    class="inline"
-                    method="post"
-                    action="{{ url_for('products.delete', item_id=p.id) }}"
-                    onsubmit="return confirm('Xóa sản phẩm này?')"
-                >
-                    <button class="link danger-text">
-                        Xóa
-                    </button>
-                </form>
-            </td>
-        </tr>
+        <tbody>
 
-        {% else %}
-        <tr>
-            <td colspan="5">Chưa có sản phẩm.</td>
-        </tr>
-        {% endfor %}
+            {% for p in products %}
+
+            <tr>
+
+                <!-- =================================
+                     PHẦN MỚI: HIỂN THỊ ẢNH SẢN PHẨM
+                ================================== -->
+
+                <td>
+
+                    {% if p.image_filename %}
+
+                        <img
+                            class="product-image"
+                            src="{{ url_for(
+                                'static',
+                                filename='uploads/products/' + p.image_filename
+                            ) }}"
+                            alt="{{ p.name }}"
+                            loading="lazy"
+                        >
+
+                    {% else %}
+
+                        <div class="product-image-placeholder">
+                            🧋
+                        </div>
+
+                    {% endif %}
+
+                </td>
+
+                <!-- KẾT THÚC PHẦN ẢNH -->
+
+
+                <!-- TÊN VÀ MÔ TẢ -->
+
+                <td>
+
+                    <span class="product-name">
+                        {{ p.name }}
+                    </span>
+
+                    <small class="product-description">
+                        {{ p.description or '' }}
+                    </small>
+
+                </td>
+
+
+                <!-- DANH MỤC -->
+
+                <td>
+                    {{ p.category }}
+                </td>
+
+
+                <!-- GIÁ BÁN -->
+
+                <td>
+                    <b>
+                        {{ "{:,.0f}".format(p.price) }} đ
+                    </b>
+                </td>
+
+
+                <!-- TRẠNG THÁI -->
+
+                <td>
+
+                    {% if p.active %}
+
+                        <span class="product-status status-active">
+                            ● Đang bán
+                        </span>
+
+                    {% else %}
+
+                        <span class="product-status status-inactive">
+                            ● Ngừng bán
+                        </span>
+
+                    {% endif %}
+
+                </td>
+
+
+                <!-- THAO TÁC SỬA VÀ XÓA -->
+
+                <td>
+
+                    <a
+                        class="product-edit"
+                        href="{{ url_for(
+                            'products.form',
+                            item_id=p.id
+                        ) }}"
+                    >
+                        Sửa
+                    </a>
+
+
+                    <form
+                        class="inline"
+                        method="post"
+                        action="{{ url_for(
+                            'products.delete',
+                            item_id=p.id
+                        ) }}"
+                        onsubmit="return confirm('Xóa sản phẩm này?')"
+                    >
+
+                        <button
+                            type="submit"
+                            class="product-delete"
+                        >
+                            Xóa
+                        </button>
+
+                    </form>
+
+                </td>
+
+            </tr>
+
+
+            {% else %}
+
+            <tr>
+
+                <td colspan="6">
+                    Chưa có sản phẩm.
+                </td>
+
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
     </table>
+
 </div>
 
 {% endblock %}
