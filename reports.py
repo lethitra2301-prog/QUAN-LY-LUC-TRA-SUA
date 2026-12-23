@@ -1,4 +1,4 @@
-
+﻿
 import csv
 import io
 from datetime import datetime, date, time, timedelta
@@ -54,7 +54,7 @@ reports_bp = Blueprint(
 
 
 def get_report_dates():
-    """Lấy khoảng ngày người dùng chọn."""
+    """Láº¥y khoáº£ng ngÃ y ngÆ°á»i dÃ¹ng chá»n."""
 
     today = date.today()
     period = request.args.get("period", "").strip()
@@ -111,7 +111,7 @@ def get_report_dates():
 
     except ValueError:
         flash(
-            "Ngày lọc không hợp lệ. Đã sử dụng khoảng ngày mặc định!",
+            "NgÃ y lá»c khÃ´ng há»£p lá»‡. ÄÃ£ sá»­ dá»¥ng khoáº£ng ngÃ y máº·c Ä‘á»‹nh!",
             "danger"
         )
 
@@ -120,7 +120,7 @@ def get_report_dates():
 
     if start_date > end_date:
         flash(
-            "Ngày bắt đầu không được sau ngày kết thúc!",
+            "NgÃ y báº¯t Ä‘áº§u khÃ´ng Ä‘Æ°á»£c sau ngÃ y káº¿t thÃºc!",
             "danger"
         )
 
@@ -130,7 +130,7 @@ def get_report_dates():
 
 
 def get_report_data(start_date, end_date):
-    """Tính toán dữ liệu báo cáo."""
+    """TÃ­nh toÃ¡n dá»¯ liá»‡u bÃ¡o cÃ¡o."""
 
     start_datetime = datetime.combine(
         start_date,
@@ -142,42 +142,42 @@ def get_report_data(start_date, end_date):
         time.min
     )
 
-    # Tất cả đơn hàng trong khoảng thời gian
+    # Táº¥t cáº£ Ä‘Æ¡n hÃ ng trong khoáº£ng thá»i gian
     period_orders = Order.query.filter(
         Order.created_at >= start_datetime,
         Order.created_at < end_datetime
     )
 
-    # Đơn hàng đã hoàn thành
+    # ÄÆ¡n hÃ ng Ä‘Ã£ hoÃ n thÃ nh
     completed_orders = period_orders.filter(
-        Order.status == "Hoàn thành"
+        Order.status == "HoÃ n thÃ nh"
     )
 
-    # Tổng số đơn hàng
+    # Tá»•ng sá»‘ Ä‘Æ¡n hÃ ng
     total_orders = period_orders.count()
 
-    # Tổng số đơn hoàn thành
+    # Tá»•ng sá»‘ Ä‘Æ¡n hoÃ n thÃ nh
     completed_count = completed_orders.count()
 
-    # Tổng doanh thu từ đơn hoàn thành
+    # Tá»•ng doanh thu tá»« Ä‘Æ¡n hoÃ n thÃ nh
     total_revenue = (
         completed_orders.with_entities(
             func.coalesce(func.sum(Order.total), 0)
         ).scalar() or 0
     )
 
-    # Giá trị trung bình mỗi đơn hoàn thành
+    # GiÃ¡ trá»‹ trung bÃ¬nh má»—i Ä‘Æ¡n hoÃ n thÃ nh
     average_order = (
         float(total_revenue) / completed_count
         if completed_count else 0
     )
 
-    # Số đơn bị hủy
+    # Sá»‘ Ä‘Æ¡n bá»‹ há»§y
     cancelled_count = period_orders.filter(
-        Order.status == "Đã hủy"
+        Order.status == "ÄÃ£ há»§y"
     ).count()
 
-    # Doanh thu hôm nay
+    # Doanh thu hÃ´m nay
     today = date.today()
 
     today_start = datetime.combine(
@@ -189,7 +189,7 @@ def get_report_data(start_date, end_date):
 
     today_revenue = (
         Order.query.filter(
-            Order.status == "Hoàn thành",
+            Order.status == "HoÃ n thÃ nh",
             Order.created_at >= today_start,
             Order.created_at < tomorrow_start
         )
@@ -199,7 +199,7 @@ def get_report_data(start_date, end_date):
         .scalar() or 0
     )
 
-    # Thống kê số lượng đơn theo trạng thái
+    # Thá»‘ng kÃª sá»‘ lÆ°á»£ng Ä‘Æ¡n theo tráº¡ng thÃ¡i
     status_rows = (
         db.session.query(
             Order.status,
@@ -218,7 +218,7 @@ def get_report_data(start_date, end_date):
         for status, count in status_rows
     }
 
-    # Doanh thu theo ngày
+    # Doanh thu theo ngÃ y
     sale_date = cast(
         Order.created_at,
         Date
@@ -230,7 +230,7 @@ def get_report_data(start_date, end_date):
             func.sum(Order.total).label("revenue")
         )
         .filter(
-            Order.status == "Hoàn thành",
+            Order.status == "HoÃ n thÃ nh",
             Order.created_at >= start_datetime,
             Order.created_at < end_datetime
         )
@@ -262,7 +262,7 @@ def get_report_data(start_date, end_date):
             if max_revenue > 0 else 0
         )
 
-    # Top 10 sản phẩm bán chạy
+    # Top 10 sáº£n pháº©m bÃ¡n cháº¡y
     best_sellers = (
         db.session.query(
             Product.name.label("product_name"),
@@ -282,7 +282,7 @@ def get_report_data(start_date, end_date):
             Order.id == OrderItem.order_id
         )
         .filter(
-            Order.status == "Hoàn thành",
+            Order.status == "HoÃ n thÃ nh",
             Order.created_at >= start_datetime,
             Order.created_at < end_datetime
         )
@@ -297,7 +297,7 @@ def get_report_data(start_date, end_date):
         .all()
     )
 
-    # Doanh thu theo nhân viên
+    # Doanh thu theo nhÃ¢n viÃªn
     employee_revenue = (
         db.session.query(
             Employee.name.label("employee_name"),
@@ -309,7 +309,7 @@ def get_report_data(start_date, end_date):
             Order.employee_id == Employee.id
         )
         .filter(
-            Order.status == "Hoàn thành",
+            Order.status == "HoÃ n thÃ nh",
             Order.created_at >= start_datetime,
             Order.created_at < end_datetime
         )
@@ -323,7 +323,7 @@ def get_report_data(start_date, end_date):
         .all()
     )
 
-    # Đơn hàng gần đây
+    # ÄÆ¡n hÃ ng gáº§n Ä‘Ã¢y
     recent_orders = (
         completed_orders
         .order_by(Order.created_at.desc())
@@ -357,11 +357,15 @@ def index():
         end_date
     )
 
+    product_sales_chart = build_product_sales_chart_data(
+        data["best_sellers"]
+    )
     return render_template(
         "reports.html",
         start_date=start_date,
         end_date=end_date,
         today=date.today(),
+        product_sales_chart=product_sales_chart,
         **data
     )
 
