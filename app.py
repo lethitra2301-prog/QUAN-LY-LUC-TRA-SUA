@@ -7,14 +7,14 @@ from sqlalchemy import func
 from config import Config
 from extensions import db
 from models import User, Product, Customer, Employee, Ingredient, Order
-from auth import auth_bp
+from member1_auth.routes import auth_bp
 from products import products_bp
 from customers import customers_bp
 from employees import employees_bp
 from orders import orders_bp
 from inventory import inventory_bp
 from reports import reports_bp
-
+from invoices import invoice_bp
 
 def create_app(test_config=None):
     app = Flask(__name__)
@@ -30,13 +30,14 @@ def create_app(test_config=None):
     app.register_blueprint(customers_bp)
     app.register_blueprint(employees_bp)
     app.register_blueprint(orders_bp)
+    app.register_blueprint(invoice_bp)
     app.register_blueprint(inventory_bp)
     app.register_blueprint(reports_bp)
 
     @app.route("/")
     def index():
         if not session.get("user_id"):
-            return redirect(url_for("auth.login"))
+            return redirect(url_for("member1_auth.login"))
 
         now = datetime.utcnow()
         today_start = datetime(now.year, now.month, now.day)

@@ -1,8 +1,346 @@
-{% extends "base.html" %}{% block title %}Thông tin sản phẩm{% endblock %}{% block content %}
-<h1>{{ "Cập nhật" if item.id else "Thêm" }} sản phẩm</h1><form method="post" class="panel form-grid">
-<label>Tên sản phẩm<input name="name" value="{{ item.name or '' }}" required></label>
-<label>Danh mục<input name="category" value="{{ item.category or 'Lục trà' }}"></label>
-<label>Giá bán (VNĐ)<input type="number" min="0" name="price" value="{{ item.price or 0 }}" required></label>
-<label>Mô tả<input name="description" value="{{ item.description or '' }}"></label>
-<label class="check"><input type="checkbox" name="active" {% if item.active or not item.id %}checked{% endif %}> Đang kinh doanh</label>
-<div><button class="btn">Lưu sản phẩm</button> <a href="{{ url_for('products.index') }}">Quay lại</a></div></form>{% endblock %}
+
+{% extends "base.html" %}
+
+{% block title %}
+Thông tin sản phẩm
+{% endblock %}
+
+{% block content %}
+
+<style>
+    .product-form-container {
+        max-width: 850px;
+        margin: 0 auto;
+    }
+
+    .product-form-title {
+        color: #594040;
+        margin-bottom: 22px;
+    }
+
+    .product-form-card {
+        background: white;
+        padding: 25px;
+        border-radius: 16px;
+        border: 1px solid #f0e3e5;
+    }
+
+    .product-form-card label {
+        display: block;
+        font-weight: 600;
+        color: #654747;
+        margin-bottom: 16px;
+    }
+
+    .product-form-card input:not([type="checkbox"]):not([type="file"]) {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        margin-top: 8px;
+        padding: 12px;
+        border: 1px solid #ead5d8;
+        border-radius: 9px;
+        outline: none;
+    }
+
+    .product-form-card input:focus {
+        border-color: #c58b96;
+    }
+
+    /* KHU VỰC UPLOAD ẢNH */
+    .upload-image-box {
+        margin: 22px 0;
+        padding: 22px;
+        border: 2px dashed #e5b9c0;
+        border-radius: 14px;
+        background: #fff8f9;
+    }
+
+    .upload-image-box label {
+        margin-bottom: 12px;
+        font-size: 15px;
+    }
+
+    .upload-image-box input[type="file"] {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 12px;
+        background: white;
+        border: 1px solid #ead5d8;
+        border-radius: 8px;
+    }
+
+    .upload-note {
+        color: #9b8585;
+        font-size: 13px;
+        margin-top: 10px;
+    }
+
+    .image-preview {
+        width: 160px;
+        height: 160px;
+        object-fit: cover;
+        border-radius: 12px;
+        margin-top: 15px;
+        border: 1px solid #ead5d8;
+        background: #fff0f2;
+    }
+
+    .image-preview-title {
+        color: #795858;
+        font-size: 13px;
+        margin-top: 15px;
+        font-weight: 600;
+    }
+
+    .form-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 22px;
+    }
+
+    .back-link {
+        color: #89666b;
+        text-decoration: none;
+        padding: 10px 16px;
+    }
+
+    .active-checkbox {
+        display: flex !important;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .active-checkbox input {
+        width: 17px;
+        height: 17px;
+    }
+
+    @media (max-width: 600px) {
+        .product-form-card {
+            padding: 16px;
+        }
+    }
+</style>
+
+
+<div class="product-form-container">
+
+    <h1 class="product-form-title">
+        {{ "Cập nhật" if item.id else "Thêm" }} sản phẩm
+    </h1>
+
+    <!-- FORM THÊM / SỬA SẢN PHẨM -->
+    <!-- multipart/form-data dùng để gửi ảnh lên Flask -->
+
+    <form
+        method="post"
+        enctype="multipart/form-data"
+        class="product-form-card"
+    >
+
+        <!-- TÊN SẢN PHẨM -->
+        <label>
+            Tên sản phẩm
+
+            <input
+                type="text"
+                name="name"
+                value="{{ item.name or '' }}"
+                placeholder="Nhập tên sản phẩm..."
+                required
+            >
+        </label>
+
+
+        <!-- DANH MỤC -->
+        <label>
+            Danh mục
+
+            <input
+                type="text"
+                name="category"
+                value="{{ item.category or 'Lục trà' }}"
+                placeholder="Nhập danh mục..."
+            >
+        </label>
+
+
+        <!-- GIÁ BÁN -->
+        <label>
+            Giá bán (VNĐ)
+
+            <input
+                type="number"
+                min="0"
+                name="price"
+                value="{{ item.price if item.price is not none else 0 }}"
+                placeholder="Nhập giá bán..."
+                required
+            >
+        </label>
+
+
+        <!-- MÔ TẢ -->
+        <label>
+            Mô tả
+
+            <input
+                type="text"
+                name="description"
+                value="{{ item.description or '' }}"
+                placeholder="Mô tả sản phẩm..."
+            >
+        </label>
+
+
+        <!-- ====================================
+             PHẦN MỚI: UPLOAD ẢNH SẢN PHẨM
+        ===================================== -->
+
+        <div class="upload-image-box">
+
+            <label for="productImage">
+                🧋 Ảnh minh họa sản phẩm
+            </label>
+
+            <input
+                type="file"
+                id="productImage"
+                name="image"
+                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+            >
+
+            <p class="upload-note">
+                Chọn ảnh JPG, JPEG, PNG hoặc WEBP.
+                Nếu không chọn ảnh mới, ảnh hiện tại sẽ được giữ nguyên.
+            </p>
+
+
+            {% if item.image_filename %}
+
+                <p class="image-preview-title">
+                    Ảnh hiện tại / ảnh xem trước:
+                </p>
+
+                <img
+                    id="imagePreview"
+                    class="image-preview"
+                    src="{{ url_for(
+                        'static',
+                        filename='uploads/products/' + item.image_filename
+                    ) }}"
+                    alt="Ảnh sản phẩm"
+                >
+
+            {% else %}
+
+                <p class="image-preview-title">
+                    Ảnh xem trước:
+                </p>
+
+                <img
+                    id="imagePreview"
+                    class="image-preview"
+                    src=""
+                    alt="Ảnh xem trước sản phẩm"
+                    hidden
+                >
+
+            {% endif %}
+
+        </div>
+
+        <!-- KẾT THÚC PHẦN UPLOAD ẢNH -->
+
+
+        <!-- TRẠNG THÁI KINH DOANH -->
+        <label class="active-checkbox">
+
+            <input
+                type="checkbox"
+                name="active"
+                {% if item.active or not item.id %}checked{% endif %}
+            >
+
+            Đang kinh doanh
+
+        </label>
+
+
+        <!-- NÚT LƯU VÀ QUAY LẠI -->
+        <div class="form-actions">
+
+            <button
+                type="submit"
+                class="btn"
+            >
+                Lưu sản phẩm
+            </button>
+
+            <a
+                href="{{ url_for('products.index') }}"
+                class="back-link"
+            >
+                Quay lại
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+
+<!-- ====================================
+     JAVASCRIPT: XEM TRƯỚC ẢNH
+===================================== -->
+
+<script>
+    const productImageInput =
+        document.getElementById("productImage");
+
+    const imagePreview =
+        document.getElementById("imagePreview");
+
+    let currentImageUrl = null;
+
+    productImageInput.addEventListener("change", function(event) {
+
+        const file = event.target.files[0];
+
+        if (!file) {
+            return;
+        }
+
+        const allowedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+
+            alert("Vui lòng chọn ảnh JPG, PNG hoặc WEBP.");
+
+            productImageInput.value = "";
+
+            return;
+        }
+
+        // Giải phóng URL xem trước cũ
+        if (currentImageUrl) {
+            URL.revokeObjectURL(currentImageUrl);
+        }
+
+        // Tạo URL ảnh mới
+        currentImageUrl = URL.createObjectURL(file);
+
+        imagePreview.src = currentImageUrl;
+
+        imagePreview.hidden = false;
+    });
+</script>
+
+{% endblock %}

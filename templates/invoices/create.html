@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Lập hóa đơn{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/invoices.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="invoice-page">
+<div class="topline">
+    <div>
+        <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
+        <h1>Lập hóa đơn đơn hàng #{{ order.id }}</h1>
+    </div>
+    <a href="{{ url_for('orders.detail', order_id=order.id) }}"
+       class="btn secondary">
+        Quay lại đơn hàng
+    </a>
+</div>
+
+<div class="panel invoice-form-panel">
+    <div class="invoice-summary">
+        <div>
+            <span class="muted">Khách hàng</span>
+            <strong>{{ order.customer.name if order.customer else "Khách lẻ" }}</strong>
+        </div>
+        <div>
+            <span class="muted">Ngày tạo đơn</span>
+            <strong>{{ order.created_at.strftime("%d/%m/%Y %H:%M") if order.created_at else "—" }}</strong>
+        </div>
+        <div>
+            <span class="muted">Tạm tính</span>
+            <strong>{{ "{:,.0f}".format(order.subtotal) }} đ</strong>
+        </div>
+        <div>
+            <span class="muted">Giảm giá{% if order.details and order.details.coupon_code %} · {{ order.details.coupon_code }}{% endif %}</span>
+            <strong>- {{ "{:,.0f}".format(order.discount_amount) }} đ</strong>
+        </div>
+        <div class="invoice-summary-total">
+            <span class="muted">Cần thanh toán</span>
+            <strong>{{ "{:,.0f}".format(order.total) }} đ</strong>
+        </div>
+    </div>
+
+    <form method="POST" class="invoice-form">
+        <p>
+            <strong>Phương thức thanh toán:</strong>
+            {% if order.payment_method == "cash" %}Tiền mặt
+            {% elif order.payment_method == "card" %}Thẻ
+            {% else %}Chuyển khoản{% endif %}
+        </p>
+
+        <label for="note">Ghi chú</label>
+        <textarea id="note" name="note" maxlength="255" rows="3"
+                  placeholder="Ghi chú thêm (không bắt buộc)"></textarea>
+
+        <button type="submit" class="btn">Tạo hóa đơn</button>
+    </form>
+</div>
+</div>
+{% endblock %}

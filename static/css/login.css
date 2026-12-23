@@ -1,0 +1,203 @@
+﻿
+/* ===== LUC TRA SUA - LOGIN PAGE ===== */
+
+body.milk-login {
+    min-height: 100vh;
+    padding: 30px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #fff0f4, #fce0e9);
+}
+
+body.milk-login .milk-login-wrapper,
+body.milk-login .milk-login-wrapper * {
+    box-sizing: border-box;
+}
+
+body.milk-login .milk-login-wrapper {
+    width: 100%;
+    max-width: 1150px;
+    min-height: 680px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #ffffff;
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 15px 50px rgba(185, 111, 137, 0.16);
+}
+
+body.milk-login .milk-visual {
+    background: linear-gradient(145deg, #f8d5e0, #fceaf0);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 35px;
+    text-align: center;
+}
+
+body.milk-login .visual-content {
+    width: 100%;
+}
+
+body.milk-login .visual-tag {
+    color: #bd7890;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 4px;
+    margin-bottom: 20px;
+}
+
+body.milk-login .visual-content h1 {
+    color: #a95370;
+    font-size: 29px;
+    line-height: 1.5;
+    margin-bottom: 15px;
+}
+
+body.milk-login .visual-content p {
+    color: #956b79;
+    margin-bottom: 25px;
+    font-size: 15px;
+}
+
+body.milk-login .visual-content img {
+    width: 100%;
+    max-width: 440px;
+    height: 350px;
+    object-fit: contain;
+    display: block;
+    margin: auto;
+}
+
+body.milk-login .milk-login-panel {
+    padding: 55px 60px 35px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: #ffffff;
+}
+
+body.milk-login .milk-logo {
+    font-size: 55px;
+    text-align: center;
+    margin-bottom: 15px;
+}
+
+body.milk-login .welcome-text {
+    color: #c66f8c;
+    text-align: center;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 4px;
+    margin-bottom: 12px;
+}
+
+body.milk-login .milk-login-panel h2 {
+    color: #754653;
+    text-align: center;
+    font-size: 30px;
+    margin-bottom: 10px;
+}
+
+body.milk-login .milk-subtitle {
+    text-align: center;
+    color: #a18b93;
+    font-size: 14px;
+    margin-bottom: 35px;
+}
+
+body.milk-login .milk-input-group {
+    margin-bottom: 23px;
+}
+
+body.milk-login .milk-input-group label {
+    display: block;
+    color: #654852;
+    font-weight: bold;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+body.milk-login .milk-input-group input {
+    width: 100%;
+    height: 54px;
+    padding: 0 16px;
+    border: 1px solid #efd0da;
+    border-radius: 12px;
+    background: #fffafb;
+    font-size: 14px;
+    outline: none;
+}
+
+body.milk-login .milk-input-group input:focus {
+    border-color: #d98ca6;
+    box-shadow: 0 0 0 3px #fce8ee;
+}
+
+body.milk-login .milk-submit {
+    width: 100%;
+    height: 55px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(120deg, #e9a9bc, #c66f8c);
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+body.milk-login .milk-submit:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(198, 111, 140, 0.3);
+}
+
+body.milk-login .alert {
+    padding: 12px;
+    margin-bottom: 15px;
+    border-radius: 9px;
+    font-size: 14px;
+}
+
+body.milk-login .milk-footer {
+    text-align: center;
+    color: #ad8d99;
+    font-size: 12px;
+    margin-top: 35px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+    body.milk-login {
+        padding: 15px;
+    }
+
+    body.milk-login .milk-login-wrapper {
+        grid-template-columns: 1fr;
+    }
+
+    body.milk-login .milk-visual {
+        min-height: 330px;
+    }
+
+    body.milk-login .visual-content img {
+        height: 220px;
+    }
+
+    body.milk-login .milk-login-panel {
+        padding: 40px 25px;
+    }
+}
+
+@media (max-width: 400px) {
+    body.milk-login .milk-visual {
+        padding: 25px 15px;
+    }
+
+    body.milk-login .visual-content h1 {
+        font-size: 23px;
+    }
+}

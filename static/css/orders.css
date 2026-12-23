@@ -1,0 +1,299 @@
+.order-page,
+.statistics-container,
+.order-detail-page {
+    --order-berry: #a92f5c;
+    --order-rose: #d94f7d;
+    --order-pink: #ee8eaa;
+    --order-blush: #f8c5d4;
+    --order-pastel: #fff0f5;
+    --order-line: #f1d2dc;
+}
+
+.order-page,
+.statistics-container,
+.order-detail-page {
+    max-width: 1160px;
+    margin: 0 auto;
+}
+
+.order-page .topline,
+.statistics-container > .topline,
+.order-detail-page > .topline {
+    padding: 22px 26px;
+    border: 1px solid var(--order-line);
+    border-radius: 20px;
+    background:
+        radial-gradient(circle at 90% 15%, #ffffffb8 0 8%, transparent 8.5%),
+        linear-gradient(115deg, #fff8fb 0%, #ffe6ee 52%, #f7bfd0 100%);
+    box-shadow: 0 12px 30px #a92f5c12;
+}
+
+.order-page .eyebrow,
+.statistics-container .eyebrow,
+.order-detail-page .eyebrow {
+    color: var(--order-berry);
+}
+
+.order-page .panel,
+.statistics-panel,
+.statistics-card,
+.order-detail-page .panel {
+    border-color: var(--order-line);
+    background: linear-gradient(145deg, #fff 0%, #fffafd 100%);
+    box-shadow: 0 10px 28px #8f36500d;
+}
+
+.order-page .panel,
+.statistics-panel,
+.statistics-card {
+    transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.order-page .panel:hover,
+.statistics-panel:hover,
+.statistics-card:hover {
+    border-color: var(--order-blush);
+    box-shadow: 0 14px 32px #a92f5c15;
+    transform: translateY(-2px);
+}
+
+.order-page h3,
+.statistics-panel h3,
+.order-detail-page h3 {
+    color: var(--order-berry);
+}
+
+.order-page .btn,
+.statistics-container .btn,
+.order-detail-page .btn {
+    background: linear-gradient(135deg, var(--order-berry), var(--order-rose));
+    box-shadow: 0 5px 13px #a92f5c24;
+    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+
+.order-page .btn:hover,
+.statistics-container .btn:hover,
+.order-detail-page .btn:hover {
+    filter: saturate(1.12) brightness(1.04);
+    box-shadow: 0 8px 18px #a92f5c32;
+    transform: translateY(-1px);
+}
+
+.order-page .btn.secondary,
+.statistics-container .btn.secondary,
+.order-detail-page .btn.secondary {
+    border: 1px solid var(--order-line);
+    background: linear-gradient(135deg, #fff8fb, #f8dce6);
+    box-shadow: none;
+    color: var(--order-berry);
+}
+
+.order-page input:focus,
+.order-page select:focus,
+.order-detail-page select:focus {
+    outline: 3px solid #f8c5d477;
+    border-color: var(--order-rose);
+}
+
+.order-page .table-wrap,
+.order-detail-page .table-wrap {
+    border-radius: 13px;
+}
+
+.order-page th,
+.order-detail-page th {
+    background: #fff0f5;
+    color: var(--order-berry);
+}
+
+.order-page tbody tr,
+.order-detail-page tbody tr {
+    transition: background .16s ease;
+}
+
+.order-page tbody tr:hover,
+.order-detail-page tbody tr:hover {
+    background: #fff8fb;
+}
+
+.order-page td a {
+    color: var(--order-berry);
+}
+
+.order-page td a:hover {
+    color: var(--order-rose);
+}
+
+.order-page .product-line {
+    border-color: var(--order-line);
+    border-radius: 12px;
+    padding: 12px;
+    transition: background .16s ease, border-color .16s ease;
+}
+
+.order-page .product-line:hover {
+    border-color: var(--order-blush);
+    background: #fff7fa;
+}
+
+.order-status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.order-status-badge.is-complete {
+    background: #e5f5ec;
+    color: #26734d;
+}
+
+.order-status-badge.is-preparing {
+    background: #e8edff;
+    color: #4458a5;
+}
+
+.order-status-badge.is-pending {
+    background: #fff1d9;
+    color: #8d5c19;
+}
+
+.order-status-badge.is-cancelled {
+    background: #ffe8e8;
+    color: #a93c4d;
+}
+
+.order-page .invoice-status {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.order-page .invoice-status.is-paid {
+    background: #f5d2df;
+    color: #842546;
+}
+
+.order-page .invoice-status.is-unpaid {
+    background: #fff0f5;
+    color: #a13b5e;
+}
+
+.statistics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 18px;
+    margin: 24px 0;
+}
+
+.statistics-card {
+    border-radius: 17px;
+    padding: 24px;
+}
+
+.statistics-card p {
+    color: #927e80;
+    margin: 0 0 12px;
+}
+
+.statistics-card h2 {
+    margin: 0;
+    color: var(--order-berry);
+    font-size: 29px;
+}
+
+.statistics-panel {
+    border: 1px solid var(--order-line);
+    border-radius: 17px;
+    padding: 24px;
+    margin-bottom: 22px;
+}
+
+.statistics-panel h3 {
+    margin: 0 0 18px;
+}
+
+.status-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 13px 10px;
+    border-bottom: 1px solid #f5e4e9;
+}
+
+.status-row:nth-child(even) {
+    background: #fff8fb;
+}
+
+.status-row:last-child {
+    border-bottom: 0;
+}
+
+.revenue-row {
+    margin-bottom: 18px;
+}
+
+.revenue-info {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 7px;
+}
+
+.revenue-info span {
+    color: var(--order-berry);
+    font-weight: 700;
+}
+
+.revenue-track {
+    width: 100%;
+    height: 13px;
+    border-radius: 20px;
+    overflow: hidden;
+    background: linear-gradient(90deg, #fff0f5, #f8d5e0);
+}
+
+.revenue-bar {
+    height: 100%;
+    min-width: 3px;
+    border-radius: 20px;
+    background: linear-gradient(90deg, var(--order-pink), var(--order-rose), var(--order-berry));
+}
+
+.statistics-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+@media (max-width: 650px) {
+    .order-page .topline,
+    .statistics-container > .topline,
+    .order-detail-page > .topline {
+        padding: 18px;
+    }
+
+    .statistics-panel {
+        padding: 17px;
+    }
+
+    .revenue-info {
+        flex-direction: column;
+        gap: 4px;
+    }
+}
+
+@media print {
+    .order-detail-page > .panel {
+        box-shadow: none !important;
+        border-color: #ddd !important;
+    }
+}

@@ -1,4 +1,7 @@
 ﻿from flask import Blueprint, render_template, request, redirect, session, flash
+from sqlalchemy.exc import IntegrityError
+
+from extensions import db
 from models import User
 
 auth_bp = Blueprint("auth", __name__)
@@ -38,6 +41,7 @@ def login():
 
     return render_template("login.html")
 
+
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
     if session.get("user_id"):
@@ -73,20 +77,26 @@ def register():
             role="staff",
             active=True
         )
-
         new_user.set_password(password)
 
-        from extensions import db
-        db.session.add(new_user)
-        db.session.commit()
+        try:
+            db.session.add(new_user)
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            flash("Tên đăng nhập đã tồn tại!", "error")
+            return render_template("register.html")
+        except Exception:
+            db.session.rollback()
+            raise
 
-        flash("Đăng ký tài khoản thành công! Vui lòng đăng nhập.", "success")
+        flash("Đăng ký thành công! Vui lòng đăng nhập.", "success")
         return redirect("/login")
 
     return render_template("register.html")
 
 
-@auth_bp.route("/logout")
+@auth_bp.route("/logout", methods=["GET", "POST"])
 def logout():
     session.clear()
     flash("Bạn đã đăng xuất!", "success")

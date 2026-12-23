@@ -1,4 +1,4 @@
-
+﻿
 {% extends "base.html" %}
 
 {% block content %}
@@ -262,25 +262,25 @@
     <div class="rep-header">
         <div>
             <h2>📊 Báo cáo thống kê</h2>
-            <p>Theo dõi doanh thu và tình hình kinh doanh của quán</p>
+            <p>Theo dÃµi doanh thu vÃ  tÃ¬nh hÃ¬nh kinh doanh cá»§a quÃ¡n</p>
         </div>
 
         <a class="rep-btn"
            href="{{ url_for('reports.export', start_date=start_date.isoformat(), end_date=end_date.isoformat()) }}">
-            ↓ Xuất báo cáo CSV
+            â†“ Xuáº¥t bÃ¡o cÃ¡o CSV
         </a>
     </div>
 
-    <!-- LỌC THỜI GIAN -->
+    <!-- Lá»ŒC THá»œI GIAN -->
     <div class="rep-panel">
-        <h5>🔎 Lọc báo cáo theo thời gian</h5>
+        <h5>ðŸ”Ž Lá»c bÃ¡o cÃ¡o theo thá»i gian</h5>
 
         <form method="GET"
               action="{{ url_for('reports.index') }}"
               class="rep-filter">
 
             <div class="field">
-                <label>Từ ngày</label>
+                <label>Tá»« ngÃ y</label>
                 <input type="date"
                        name="start_date"
                        value="{{ start_date.isoformat() }}"
@@ -288,92 +288,111 @@
             </div>
 
             <div class="field">
-                <label>Đến ngày</label>
+                <label>Äáº¿n ngÃ y</label>
                 <input type="date"
                        name="end_date"
                        value="{{ end_date.isoformat() }}"
                        required>
             </div>
 
-            <button type="submit">Áp dụng</button>
-
+            <button type="submit">Ãp dá»¥ng</button>
+            <a href="{{ url_for('reports.index', period='today') }}"
+               class="rep-btn">
+                 HÃ´m nay
+            </a>
+            <a href="{{ url_for('reports.index', period='yesterday') }}"
+               class="rep-btn">
+                 HÃ´m qua
+            </a>
+            <a href="{{ url_for('reports.index', period='7days') }}"
+               class="rep-btn">
+                 7 ngÃ y
+            </a>
+            <a href="{{ url_for('reports.index', period='1month') }}"
+               class="rep-btn">
+                 1 thÃ¡ng
+            </a>
+            <a href="{{ url_for('reports.index', period='1year') }}"
+                class="rep-btn">
+                 1 nÄƒm
+            </a>
             <a href="{{ url_for('reports.index') }}"
                class="rep-btn">
-                Tháng hiện tại
+                ThÃ¡ng hiá»‡n táº¡i
             </a>
         </form>
     </div>
 
-    <!-- TỔNG QUAN -->
+    <!-- Tá»”NG QUAN -->
     <div class="rep-stats">
 
         <div class="rep-stat">
-            <div class="stat-label">💰 Tổng doanh thu</div>
+            <div class="stat-label">ðŸ’° Tá»•ng doanh thu</div>
             <div class="stat-value">
-                {{ "{:,.0f}".format(total_revenue) }} đ
+                {{ "{:,.0f}".format(total_revenue) }} Ä‘
             </div>
             <div class="stat-note">
-                Chỉ tính đơn đã hoàn thành
+                Chá»‰ tÃ­nh Ä‘Æ¡n Ä‘Ã£ hoÃ n thÃ nh
             </div>
         </div>
 
         <div class="rep-stat">
-            <div class="stat-label">🧾 Tổng số đơn hàng</div>
+            <div class="stat-label">ðŸ§¾ Tá»•ng sá»‘ Ä‘Æ¡n hÃ ng</div>
             <div class="stat-value">
                 {{ total_orders }}
             </div>
             <div class="stat-note">
-                Trong khoảng thời gian đã chọn
+                Trong khoáº£ng thá»i gian Ä‘Ã£ chá»n
             </div>
         </div>
 
         <div class="rep-stat">
-            <div class="stat-label">✅ Đơn hoàn thành</div>
+            <div class="stat-label">âœ… ÄÆ¡n hoÃ n thÃ nh</div>
             <div class="stat-value">
                 {{ completed_count }}
             </div>
             <div class="stat-note">
-                Đơn đã thanh toán/hoàn thành
+                ÄÆ¡n Ä‘Ã£ thanh toÃ¡n/hoÃ n thÃ nh
             </div>
         </div>
 
         <div class="rep-stat">
-            <div class="stat-label">📈 Trung bình mỗi đơn</div>
+            <div class="stat-label">ðŸ“ˆ Trung bÃ¬nh má»—i Ä‘Æ¡n</div>
             <div class="stat-value">
-                {{ "{:,.0f}".format(average_order) }} đ
+                {{ "{:,.0f}".format(average_order) }} Ä‘
             </div>
             <div class="stat-note">
-                Doanh thu chia số đơn hoàn thành
+                Doanh thu chia sá»‘ Ä‘Æ¡n hoÃ n thÃ nh
             </div>
         </div>
 
         <div class="rep-stat">
-            <div class="stat-label">🌸 Doanh thu hôm nay</div>
+            <div class="stat-label">ðŸŒ¸ Doanh thu hÃ´m nay</div>
             <div class="stat-value">
-                {{ "{:,.0f}".format(today_revenue) }} đ
+                {{ "{:,.0f}".format(today_revenue) }} Ä‘
             </div>
             <div class="stat-note">
-                Tính trên tất cả đơn hoàn thành hôm nay
+                TÃ­nh trÃªn táº¥t cáº£ Ä‘Æ¡n hoÃ n thÃ nh hÃ´m nay
             </div>
         </div>
 
         <div class="rep-stat">
-            <div class="stat-label">❌ Đơn đã hủy</div>
+            <div class="stat-label">âŒ ÄÆ¡n Ä‘Ã£ há»§y</div>
             <div class="stat-value">
                 {{ cancelled_count }}
             </div>
             <div class="stat-note">
-                Trong khoảng thời gian đã chọn
+                Trong khoáº£ng thá»i gian Ä‘Ã£ chá»n
             </div>
         </div>
 
     </div>
 
-    <!-- BIỂU ĐỒ VÀ TRẠNG THÁI -->
+    <!-- BIá»‚U Äá»’ VÃ€ TRáº NG THÃI -->
     <div class="rep-grid">
 
         <div class="rep-panel">
-            <h5>📈 Doanh thu theo ngày</h5>
+            <h5>ðŸ“ˆ Doanh thu theo ngÃ y</h5>
 
             {% if daily_revenue %}
                 {% for item in daily_revenue %}
@@ -382,7 +401,7 @@
                         <div class="rep-bar-info">
                             <span>{{ item.date }}</span>
                             <strong>
-                                {{ "{:,.0f}".format(item.revenue) }} đ
+                                {{ "{:,.0f}".format(item.revenue) }} Ä‘
                             </strong>
                         </div>
 
@@ -396,26 +415,26 @@
                 {% endfor %}
             {% else %}
                 <div class="rep-empty">
-                    Chưa có dữ liệu doanh thu trong khoảng thời gian này.
+                    ChÆ°a cÃ³ dá»¯ liá»‡u doanh thu trong khoáº£ng thá»i gian nÃ y.
                 </div>
             {% endif %}
         </div>
 
         <div class="rep-panel">
-            <h5>📋 Thống kê trạng thái đơn hàng</h5>
+            <h5>ðŸ“‹ Thá»‘ng kÃª tráº¡ng thÃ¡i Ä‘Æ¡n hÃ ng</h5>
 
             {% if status_counts %}
                 {% for status, count in status_counts.items() %}
                     <div class="rep-status">
                         <span>{{ status }}</span>
                         <span class="rep-badge">
-                            {{ count }} đơn
+                            {{ count }} Ä‘Æ¡n
                         </span>
                     </div>
                 {% endfor %}
             {% else %}
                 <div class="rep-empty">
-                    Chưa có đơn hàng trong khoảng thời gian này.
+                    ChÆ°a cÃ³ Ä‘Æ¡n hÃ ng trong khoáº£ng thá»i gian nÃ y.
                 </div>
             {% endif %}
 
@@ -423,21 +442,29 @@
 
     </div>
 
-    <!-- SẢN PHẨM VÀ NHÂN VIÊN -->
+    <!-- Sáº¢N PHáº¨M VÃ€ NHÃ‚N VIÃŠN -->
     <div class="rep-grid">
 
         <div class="rep-panel">
             <div class="rep-section-title">
-                <h5>🏆 Top 10 sản phẩm bán chạy</h5>
+                <h5>ðŸ† Top 10 sáº£n pháº©m bÃ¡n cháº¡y</h5>
             </div>
-
+        <div class="rep-chart-container" style="height: 320px; margin: 20px 0;">
+            {% if product_sales_chart.labels %}
+             <canvas id="productSalesChart"></canvas>
+            {% else %}
+             <div class="rep-empty">
+                 ChÆ°a cÃ³ dá»¯ liá»‡u sáº£n pháº©m Ä‘á»ƒ hiá»ƒn thá»‹ biá»ƒu Ä‘á»“.
+             </div>
+            {% endif %}
+        </div>
             <div class="rep-table-wrap">
                 <table class="rep-table">
                     <thead>
                         <tr>
                             <th>STT</th>
-                            <th>Sản phẩm</th>
-                            <th>Số lượng</th>
+                            <th>Sáº£n pháº©m</th>
+                            <th>Sá»‘ lÆ°á»£ng</th>
                             <th>Doanh thu</th>
                         </tr>
                     </thead>
@@ -449,13 +476,13 @@
                                 <td>{{ item.product_name }}</td>
                                 <td>{{ item.total_quantity }}</td>
                                 <td>
-                                    {{ "{:,.0f}".format(item.revenue or 0) }} đ
+                                    {{ "{:,.0f}".format(item.revenue or 0) }} Ä‘
                                 </td>
                             </tr>
                         {% else %}
                             <tr>
                                 <td colspan="4" class="rep-empty">
-                                    Chưa có dữ liệu sản phẩm.
+                                    ChÆ°a cÃ³ dá»¯ liá»‡u sáº£n pháº©m.
                                 </td>
                             </tr>
                         {% endfor %}
@@ -465,14 +492,14 @@
         </div>
 
         <div class="rep-panel">
-            <h5>👩‍💼 Doanh thu theo nhân viên</h5>
+            <h5>ðŸ‘©â€ðŸ’¼ Doanh thu theo nhÃ¢n viÃªn</h5>
 
             <div class="rep-table-wrap">
                 <table class="rep-table">
                     <thead>
                         <tr>
-                            <th>Nhân viên</th>
-                            <th>Số đơn</th>
+                            <th>NhÃ¢n viÃªn</th>
+                            <th>Sá»‘ Ä‘Æ¡n</th>
                             <th>Doanh thu</th>
                         </tr>
                     </thead>
@@ -483,13 +510,13 @@
                                 <td>{{ item.employee_name }}</td>
                                 <td>{{ item.order_count }}</td>
                                 <td>
-                                    {{ "{:,.0f}".format(item.revenue or 0) }} đ
+                                    {{ "{:,.0f}".format(item.revenue or 0) }} Ä‘
                                 </td>
                             </tr>
                         {% else %}
                             <tr>
                                 <td colspan="3" class="rep-empty">
-                                    Chưa có dữ liệu nhân viên.
+                                    ChÆ°a cÃ³ dá»¯ liá»‡u nhÃ¢n viÃªn.
                                 </td>
                             </tr>
                         {% endfor %}
@@ -500,21 +527,21 @@
 
     </div>
 
-    <!-- ĐƠN HÀNG GẦN ĐÂY -->
+    <!-- ÄÆ N HÃ€NG Gáº¦N ÄÃ‚Y -->
     <div class="rep-panel">
 
-        <h5>🧾 Đơn hàng hoàn thành gần đây</h5>
+        <h5>ðŸ§¾ ÄÆ¡n hÃ ng hoÃ n thÃ nh gáº§n Ä‘Ã¢y</h5>
 
         <div class="rep-table-wrap">
             <table class="rep-table">
                 <thead>
                     <tr>
-                        <th>Mã đơn</th>
-                        <th>Khách hàng</th>
-                        <th>Nhân viên</th>
-                        <th>Ngày tạo</th>
-                        <th>Tổng tiền</th>
-                        <th>Trạng thái</th>
+                        <th>MÃ£ Ä‘Æ¡n</th>
+                        <th>KhÃ¡ch hÃ ng</th>
+                        <th>NhÃ¢n viÃªn</th>
+                        <th>NgÃ y táº¡o</th>
+                        <th>Tá»•ng tiá»n</th>
+                        <th>Tráº¡ng thÃ¡i</th>
                     </tr>
                 </thead>
 
@@ -524,11 +551,11 @@
                             <td>#{{ order.id }}</td>
 
                             <td>
-                                {{ order.customer.name if order.customer else "Khách lẻ" }}
+                                {{ order.customer.name if order.customer else "KhÃ¡ch láº»" }}
                             </td>
 
                             <td>
-                                {{ order.employee.name if order.employee else "Chưa xác định" }}
+                                {{ order.employee.name if order.employee else "ChÆ°a xÃ¡c Ä‘á»‹nh" }}
                             </td>
 
                             <td>
@@ -537,7 +564,7 @@
 
                             <td>
                                 <strong>
-                                    {{ "{:,.0f}".format(order.total or 0) }} đ
+                                    {{ "{:,.0f}".format(order.total or 0) }} Ä‘
                                 </strong>
                             </td>
 
@@ -550,7 +577,7 @@
                     {% else %}
                         <tr>
                             <td colspan="6" class="rep-empty">
-                                Chưa có đơn hàng hoàn thành.
+                                ChÆ°a cÃ³ Ä‘Æ¡n hÃ ng hoÃ n thÃ nh.
                             </td>
                         </tr>
                     {% endfor %}
@@ -562,4 +589,221 @@
 
 </div>
 
+<style>
+.rep-revenue-charts {
+    margin: 25px 0;
+}
+.rep-revenue-charts h3 {
+    margin-bottom: 18px;
+    font-weight: 700;
+}
+.rep-revenue-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+.rep-revenue-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.07);
+    min-width: 0;
+}
+.rep-revenue-card h4 {
+    margin: 0 0 15px;
+    font-size: 16px;
+    font-weight: 700;
+}
+.rep-revenue-canvas {
+    position: relative;
+    height: 280px;
+}
+@media (max-width: 768px) {
+    .rep-revenue-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<section class="rep-revenue-charts">
+    <h3>BIỂU ĐỒ DOANH THU</h3>
+
+    <div class="rep-revenue-grid">
+        <div class="rep-revenue-card">
+            <h4>Doanh thu theo tuần</h4>
+            <div class="rep-revenue-canvas">
+                <canvas id="revenueWeekChart"></canvas>
+            </div>
+        </div>
+
+        <div class="rep-revenue-card">
+            <h4>Doanh thu theo tháng</h4>
+            <div class="rep-revenue-canvas">
+                <canvas id="revenueMonthChart"></canvas>
+            </div>
+        </div>
+
+        <div class="rep-revenue-card">
+            <h4>Doanh thu theo năm</h4>
+            <div class="rep-revenue-canvas">
+                <canvas id="revenueYearChart"></canvas>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const chartData = {{ product_sales_chart | tojson }};
+    const canvas = document.getElementById("productSalesChart");
+
+    if (!canvas || !chartData.labels.length) return;
+
+    new Chart(canvas, {
+        type: "pie",
+        data: {
+            labels: chartData.labels,
+            datasets: [{
+                data: chartData.quantities,
+                backgroundColor: [
+                    "#f4a6c1", "#f7c6d9", "#e879a5", "#c65383",
+                    "#f8d7a8", "#a8d8c8", "#b8c7f2", "#d6b4fc",
+                    "#f5a97f", "#b7d7e8"
+                ],
+                borderColor: "#ffffff",
+                borderWidth: 3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: "right",
+                    labels: {
+                       generateLabels: function(chart) {
+                            const data = chart.data;
+                            const dataset = data.datasets[0];
+
+                            return data.labels.map((label, index) => {
+                                const quantity = dataset.data[index];
+                                const percentage = chartData.percentages[index];
+
+                                return {
+                                   text: `${label}: ${quantity} sáº£n pháº©m (${percentage}%)`,
+                                   fillStyle: dataset.backgroundColor[index],
+                                   strokeStyle: "#ffffff",
+                                   lineWidth: 2,
+                                   hidden: false,
+                                   index: index
+                                };
+                            });
+                        }
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const quantity = context.parsed;
+                            const percentage =
+                                chartData.percentages[context.dataIndex];
+
+                            return `${context.label}: ${quantity} sáº£n pháº©m (${percentage}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+<script>
+(function () {
+    const revenueCharts = {{ revenue_charts | tojson }};
+
+    function formatMoney(value) {
+        return new Intl.NumberFormat("vi-VN").format(value || 0) + " đ";
+    }
+
+    function createRevenueChart(canvasId, chartData, chartTitle) {
+        const canvas = document.getElementById(canvasId);
+
+        if (!canvas || !chartData || !chartData.labels) {
+            return;
+        }
+
+        new Chart(canvas, {
+            type: "line",
+            data: {
+                labels: chartData.labels,
+                datasets: [{
+                    label: chartTitle,
+                    data: chartData.values,
+                    borderColor: "#2563eb",
+                    backgroundColor: "rgba(37, 99, 235, 0.12)",
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.35,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    intersect: false,
+                    mode: "index"
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: "top"
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return chartTitle + ": " + formatMoney(context.raw);
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return formatMoney(value);
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    createRevenueChart(
+        "revenueWeekChart",
+        revenueCharts.week,
+        "Doanh thu tuần"
+    );
+
+    createRevenueChart(
+        "revenueMonthChart",
+        revenueCharts.month,
+        "Doanh thu tháng"
+    );
+
+    createRevenueChart(
+        "revenueYearChart",
+        revenueCharts.year,
+        "Doanh thu năm"
+    );
+})();
+</script>
+
 {% endblock %}
+
+
