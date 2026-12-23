@@ -39,3 +39,9 @@ def form(item_id=None):
             price = int(request.form.get("price", "0"))
         except ValueError:
             price = -1
+            
+        if not name or price < 0:
+            flash(
+                "Tên sản phẩm và giá hợp lệ là bắt buộc.",
+                "danger"
+            )
