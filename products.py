@@ -16,7 +16,7 @@ from werkzeug.utils import secure_filename
 
 from extensions import db
 from models import Product, Order, OrderItem
-from utils import login_required
+from utils import login_required, admin_required
 
 
 products_bp = Blueprint(
@@ -180,7 +180,7 @@ def detail(item_id):
 
 @products_bp.route("/add", methods=["GET", "POST"])
 @products_bp.route("/<int:item_id>/edit", methods=["GET", "POST"])
-@login_required
+@admin_required
 def form(item_id=None):
     item = (
         db.session.get(Product, item_id)
@@ -251,7 +251,7 @@ def form(item_id=None):
 # ==================================================
 
 @products_bp.route("/<int:item_id>/delete", methods=["POST"])
-@login_required
+@admin_required
 def delete(item_id):
     item = db.session.get(Product, item_id)
 

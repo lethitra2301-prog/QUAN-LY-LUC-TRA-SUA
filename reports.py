@@ -1,4 +1,4 @@
-﻿import csv
+import csv
 import io
 import calendar
 from datetime import datetime, date, time, timedelta
@@ -10,7 +10,7 @@ from sqlalchemy import func
 
 from extensions import db
 from models import Order, OrderItem, Product, Employee
-from utils import login_required
+from utils import login_required, admin_required
 
 
 reports_bp = Blueprint("reports", __name__, url_prefix="/reports")
@@ -338,7 +338,7 @@ def get_report_data(start_date, end_date):
 
 
 @reports_bp.route("/")
-@login_required
+@admin_required
 def index():
     start_date, end_date = get_report_dates()
 
@@ -362,7 +362,7 @@ def index():
 
 
 @reports_bp.route("/export")
-@login_required
+@admin_required
 def export():
     start_date, end_date = get_report_dates()
     data = get_report_data(start_date, end_date)
