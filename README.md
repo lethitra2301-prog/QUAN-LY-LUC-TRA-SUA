@@ -24,7 +24,17 @@ Dự án đồng thời giúp các thành viên thực hành quy trình phát tr
 ### 3.1. Quản lý tài khoản
 - Đăng ký, đăng nhập và đăng xuất.
 - Quản lý thông tin tài khoản.
-- Phân quyền người dùng.
+- Phân quyền người dùng theo vai trò.
+
+Phân quyền hiện tại của hệ thống:
+
+| Chức năng | admin | staff |
+|---|---|---|
+| Tổng quan, đơn hàng, hóa đơn, khách hàng, xem sản phẩm | ✔ | ✔ |
+| Thêm, sửa, xóa sản phẩm | ✔ | ✖ |
+| Quản lý nhân viên | ✔ | ✖ |
+| Quản lý kho nguyên liệu | ✔ | ✖ |
+| Báo cáo, thống kê doanh thu | ✔ | ✖ |
 
 ### 3.2. Quản lý sản phẩm
 - Hiển thị danh sách sản phẩm.
@@ -141,3 +151,59 @@ Các thay đổi chức năng đã được tích hợp vào dự án thông qua
   --- 
   
 **Kết quả mong đợi:** Hoàn thiện hệ thống quản lý quán Lục Trà Sữa với các chức năng nghiệp vụ cơ bản, hỗ trợ quản lý hoạt động kinh doanh và thực hành quy trình phát triển phần mềm theo Scrum-Agile.
+
+## 9. Đóng góp của thành viên 1
+
+### Nền tảng dự án, tài khoản và phân quyền
+
+Các file đã thực hiện:
+
+| STT | File | Nội dung đóng góp |
+|---|---|---|
+| 1 | `config.py` | Cấu hình dự án, đọc biến môi trường từ file `.env` |
+| 2 | `models.py` | Xây dựng model User và các model nghiệp vụ dùng chung |
+| 3 | `init_db.py` | Khởi tạo database, tài khoản mặc định và dữ liệu mẫu |
+| 4 | `auth.py`, `member1_auth/` | Đăng ký, đăng nhập, đăng xuất và phân quyền theo vai trò |
+| 5 | `templates/login.html`, `templates/register.html` | Giao diện đăng nhập và đăng ký tài khoản |
+| 6 | `tests/test_auth*.py`, `tests/test_register.py`, `tests/test_permissions.py`, `tests/test_route_permissions.py` | Kiểm thử tài khoản và phân quyền |
+
+Ghi chú hoàn thiện trong đợt làm lại trên nhánh `fix`:
+
+- Áp dụng phân quyền thực tế trên route: quản lý nhân viên, kho nguyên liệu, báo cáo và thêm/sửa/xóa sản phẩm yêu cầu vai trò admin; các menu quản trị được ẩn với tài khoản staff.
+- Bổ sung liên kết đăng ký tài khoản trên trang đăng nhập.
+- Thay `datetime.utcnow()` (đã deprecated trên Python 3.13) bằng `datetime.now(timezone.utc)`.
+- `init_db.py` khởi tạo thêm tài khoản staff và dữ liệu mẫu kho, khách hàng, nhân viên.
+- Bổ sung kiểm thử CRUD khách hàng, nhân viên và phân quyền cấp route.
+
+## 10. Hướng dẫn chạy dự án
+
+1. Cài đặt thư viện:
+
+```powershell
+pip install -r requirements.txt
+```
+
+2. Tạo file `.env` tại thư mục gốc theo mẫu `.env.example`, điều chỉnh `SERVER` trỏ tới instance SQL Server của máy (ví dụ `localhost\SQLEXPRESS`) và `DATABASE` trùng với database đã tạo (`QuanLucTraSua`).
+
+3. Tạo database (nếu chưa có) và dữ liệu mẫu:
+
+```powershell
+python init_db.py
+```
+
+4. Chạy ứng dụng:
+
+```powershell
+python app.py
+```
+
+Mở trình duyệt tại `http://127.0.0.1:5000`. Tài khoản mẫu do `init_db.py` tạo:
+
+- Quản trị: `admin` / `Admin@123`
+- Nhân viên: `staff` / `Staff@123`
+
+5. Chạy kiểm thử:
+
+```powershell
+python -m pytest tests -q
+```

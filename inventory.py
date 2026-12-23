@@ -17,7 +17,7 @@ from models import (
     ImportSlipDetail,
     IngredientPriceHistory
 )
-from utils import login_required
+from utils import admin_required
 
 
 inventory_bp = Blueprint(
@@ -80,7 +80,7 @@ def validate_ingredient(name, unit):
 
 
 @inventory_bp.route("/")
-@login_required
+@admin_required
 def index():
     search = request.args.get("search", "").strip()
 
@@ -128,7 +128,7 @@ def index():
 
 
 @inventory_bp.route("/ingredient", methods=["POST"])
-@login_required
+@admin_required
 def add_ingredient():
     name = request.form.get("name", "").strip()
     unit = request.form.get("unit", "").strip()
@@ -191,7 +191,7 @@ def add_ingredient():
     "/ingredient/<int:ingredient_id>/edit",
     methods=["POST"]
 )
-@login_required
+@admin_required
 def edit_ingredient(ingredient_id):
     ingredient = db.session.get(Ingredient, ingredient_id)
 
@@ -237,7 +237,7 @@ def edit_ingredient(ingredient_id):
     "/ingredient/<int:ingredient_id>/delete",
     methods=["POST"]
 )
-@login_required
+@admin_required
 def delete_ingredient(ingredient_id):
     ingredient = db.session.get(Ingredient, ingredient_id)
 
@@ -276,7 +276,7 @@ def delete_ingredient(ingredient_id):
 
 
 @inventory_bp.route("/movement", methods=["POST"])
-@login_required
+@admin_required
 def movement():
     try:
         ingredient_id = int(
@@ -356,7 +356,7 @@ def movement():
 
 
 @inventory_bp.route("/import-slip", methods=["POST"])
-@login_required
+@admin_required
 def create_import_slip():
     """Tạo phiếu nhập kho gồm nhiều nguyên liệu."""
 
