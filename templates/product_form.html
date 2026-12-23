@@ -12,4 +12,57 @@ Thông tin sản phẩm
 
 <form method="post" class="panel form-grid">
 
+<label>
+    Tên sản phẩm
+    <input
+        name="name"
+        value="{{ item.name or '' }}"
+        required
+    >
+</label>
+
+<label>
+    Danh mục
+    <input
+        name="category"
+        value="{{ item.category or 'Lục trà' }}"
+    >
+</label>
+
+<label>
+    Giá bán (VNĐ)
+    <input
+        type="number"
+        min="0"
+        name="price"
+        value="{{ item.price or 0 }}"
+        required
+    >
+</label>
+
+<label>
+    Mô tả
+    <input
+        name="description"
+        value="{{ item.description or '' }}"
+    >
+</label>
+
+<label class="check">
+    <input
+        type="checkbox"
+        name="active"
+        {% if item.active or not item.id %}checked{% endif %}
+    >
+    Đang kinh doanh
+</label>
+
+<div>
+    <button class="btn">Lưu sản phẩm</button>
+
+    <a href="{{ url_for('products.index') }}">
+        Quay lại
+    </a>
+</div>
+
 {% endblock %}
