@@ -62,36 +62,29 @@ def save_product_image(file):
     if not file or not file.filename:
         return None
 
-    # Kiểm tra tên file
     filename = secure_filename(file.filename)
 
     if "." not in filename:
         raise ValueError("File ảnh không hợp lệ.")
 
-    # Lấy phần mở rộng
     extension = filename.rsplit(".", 1)[1].lower()
 
-    # Kiểm tra định dạng
     if extension not in ALLOWED_IMAGE_EXTENSIONS:
         raise ValueError(
             "Chỉ chấp nhận ảnh JPG, JPEG, PNG hoặc WEBP."
         )
 
-    # Tạo thư mục nếu chưa tồn tại
     upload_folder = get_product_upload_folder()
 
     os.makedirs(upload_folder, exist_ok=True)
 
-    # Tạo tên file ngẫu nhiên
     new_filename = f"{uuid.uuid4().hex}.{extension}"
 
-    # Đường dẫn lưu ảnh
     save_path = os.path.join(
         upload_folder,
         new_filename
     )
 
-    # Lưu ảnh
     file.save(save_path)
 
     return new_filename
@@ -99,33 +92,116 @@ def save_product_image(file):
 
 # ==================================================
 # DANH SÁCH SẢN PHẨM
+# TÌM KIẾM + LỌC DANH MỤC + LỌC GIÁ
 # ==================================================
 
 @products_bp.route("/")
 @login_required
 def index():
 
+    # Nhận dữ liệu từ bộ lọc
     q = request.args.get("q", "").strip()
+    category = request.args.get("category", "").strip()
+    price_range = request.args.get("price_range", "").strip()
 
+    # Truy vấn sản phẩm
     query = Product.query
+
+    # ----------------------------------------------
+    # 1. TÌM KIẾM THEO TÊN
+    # ----------------------------------------------
 
     if q:
         query = query.filter(
             Product.name.contains(q)
         )
 
+    # ----------------------------------------------
+    # 2. LỌC THEO DANH MỤC
+    # ----------------------------------------------
+
+    if category:
+        query = query.filter(
+            Product.category == category
+        )
+
+    # ----------------------------------------------
+    # 3. LỌC THEO KHOẢNG GIÁ
+    # ----------------------------------------------
+
+    if price_range == "under_20":
+
+        query = query.filter(
+            Product.price < 20000
+        )
+
+    elif price_range == "20_40":
+
+        query = query.filter(
+            Product.price >= 20000,
+            Product.price <= 40000
+        )
+
+    elif price_range == "40_60":
+
+        query = query.filter(
+            Product.price > 40000,
+            Product.price <= 60000
+        )
+
+    elif price_range == "over_60":
+
+        query = query.filter(
+            Product.price > 60000
+        )
+
+    # ----------------------------------------------
+    # 4. SẮP XẾP VÀ LẤY DANH SÁCH
+    # ----------------------------------------------
+
     products = query.order_by(
         Product.id.desc()
     ).all()
 
+    # ----------------------------------------------
+    # 5. LẤY TỔNG SỐ SẢN PHẨM
+    # ----------------------------------------------
+
+    total_products = Product.query.count()
+
+    # ----------------------------------------------
+    # 6. LẤY DANH SÁCH DANH MỤC
+    # ----------------------------------------------
+
+    categories = (
+        db.session.query(Product.category)
+        .filter(
+            Product.category.isnot(None),
+            Product.category != ""
+        )
+        .distinct()
+        .order_by(Product.category.asc())
+        .all()
+    )
+
+    categories = [
+        item[0] for item in categories
+    ]
+
     return render_template(
         "products.html",
-        products=products
+        products=products,
+        categories=categories,
+        q=q,
+        selected_category=category,
+        selected_price=price_range,
+        total_products=total_products
     )
 
 
 # ==================================================
 # THÊM VÀ CHỈNH SỬA SẢN PHẨM
+# GIỮ NGUYÊN CHỨC NĂNG UPLOAD ẢNH
 # ==================================================
 
 @products_bp.route("/add", methods=["GET", "POST"])
@@ -144,7 +220,6 @@ def form(item_id=None):
 
     if request.method == "POST":
 
-        # Nhận dữ liệu từ biểu mẫu
         name = request.form.get(
             "name", ""
         ).strip()
@@ -165,7 +240,6 @@ def form(item_id=None):
         except ValueError:
             price = -1
 
-        # Kiểm tra thông tin bắt buộc
         if not name or price < 0:
 
             flash(
@@ -175,26 +249,20 @@ def form(item_id=None):
 
         else:
 
-            # ==========================================
-            # PHẦN MỚI: NHẬN VÀ LƯU ẢNH SẢN PHẨM
-            # ==========================================
-
             image_file = request.files.get("image")
 
             new_image_filename = None
 
             try:
 
+                # Nếu người dùng chọn ảnh mới thì lưu ảnh
                 if image_file and image_file.filename:
 
                     new_image_filename = save_product_image(
                         image_file
                     )
 
-                # ======================================
-                # CẬP NHẬT THÔNG TIN SẢN PHẨM
-                # ======================================
-
+                # Cập nhật thông tin sản phẩm
                 item.name = name
                 item.category = category or "Lục trà"
                 item.price = price
@@ -204,8 +272,8 @@ def form(item_id=None):
                     request.form.get("active") == "on"
                 )
 
-                # Nếu chọn ảnh mới thì cập nhật ảnh.
-                # Nếu không chọn thì giữ ảnh cũ.
+                # Có ảnh mới thì cập nhật ảnh mới.
+                # Không chọn ảnh thì giữ nguyên ảnh cũ.
                 if new_image_filename:
                     item.image_filename = new_image_filename
 
@@ -233,7 +301,6 @@ def form(item_id=None):
 
 # ==================================================
 # XÓA SẢN PHẨM
-# GIỮ NGUYÊN CHỨC NĂNG CŨ
 # ==================================================
 
 @products_bp.route("/<int:item_id>/delete", methods=["POST"])
