@@ -1,6 +1,6 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
-{% block title %}Thống kê đơn hàng{% endblock %}
+{% block title %}Thá»‘ng kÃª Ä‘Æ¡n hÃ ng{% endblock %}
 
 {% block content %}
 
@@ -108,59 +108,59 @@
 
     <div class="topline">
         <div>
-            <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
-            <h1>Thống kê đơn hàng</h1>
+            <p class="eyebrow">QUáº¢N LÃ BÃN HÃ€NG</p>
+            <h1>Thá»‘ng kÃª Ä‘Æ¡n hÃ ng</h1>
             <p class="muted">
-                Tổng quan tình hình đơn hàng và doanh thu.
+                Tá»•ng quan tÃ¬nh hÃ¬nh Ä‘Æ¡n hÃ ng vÃ  doanh thu.
             </p>
         </div>
     </div>
 
     <div class="statistics-actions">
         <a href="{{ url_for('orders.index') }}" class="btn secondary">
-            Quay lại danh sách đơn hàng
+            Quay láº¡i danh sÃ¡ch Ä‘Æ¡n hÃ ng
         </a>
     </div>
 
     <div class="statistics-grid">
 
         <div class="statistics-card">
-            <p>Tổng số đơn hàng</p>
+            <p>Tá»•ng sá»‘ Ä‘Æ¡n hÃ ng</p>
             <h2>{{ total_orders }}</h2>
         </div>
 
         <div class="statistics-card">
-            <p>Đơn hàng hoàn thành</p>
+            <p>ÄÆ¡n hÃ ng hoÃ n thÃ nh</p>
             <h2>{{ completed_count }}</h2>
         </div>
 
         <div class="statistics-card">
-            <p>Tổng doanh thu</p>
-            <h2>{{ "{:,.0f}".format(total_revenue) }} đ</h2>
+            <p>Tá»•ng doanh thu</p>
+            <h2>{{ "{:,.0f}".format(total_revenue) }} Ä‘</h2>
         </div>
 
     </div>
 
     <div class="statistics-panel">
-        <h3>Thống kê theo trạng thái</h3>
+        <h3>Thá»‘ng kÃª theo tráº¡ng thÃ¡i</h3>
 
         {% for status, count in status_counts.items() %}
         <div class="status-row">
             <span>{{ status }}</span>
-            <strong>{{ count }} đơn</strong>
+            <strong>{{ count }} Ä‘Æ¡n</strong>
         </div>
         {% endfor %}
     </div>
 
     <div class="statistics-panel">
-        <h3>Doanh thu 7 ngày gần nhất</h3>
+        <h3>Doanh thu 7 ngÃ y gáº§n nháº¥t</h3>
 
         {% for item in daily_revenue %}
         <div class="revenue-row">
 
             <div class="revenue-info">
                 <strong>{{ item.date }}</strong>
-                <span>{{ "{:,.0f}".format(item.revenue) }} đ</span>
+                <span>{{ "{:,.0f}".format(item.revenue) }} Ä‘</span>
             </div>
 
             <div class="revenue-track">

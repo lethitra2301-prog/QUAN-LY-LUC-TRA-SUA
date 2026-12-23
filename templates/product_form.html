@@ -1,19 +1,19 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
 {% block title %}
-Thông tin sản phẩm
+ThÃ´ng tin sáº£n pháº©m
 {% endblock %}
 
 {% block content %}
 
 <h1>
-    {{ "Cập nhật" if item.id else "Thêm" }} sản phẩm
+    {{ "Cáº­p nháº­t" if item.id else "ThÃªm" }} sáº£n pháº©m
 </h1>
 
 <form method="post" class="panel form-grid">
 
 <label>
-    Tên sản phẩm
+    TÃªn sáº£n pháº©m
     <input
         name="name"
         value="{{ item.name or '' }}"
@@ -22,15 +22,15 @@ Thông tin sản phẩm
 </label>
 
 <label>
-    Danh mục
+    Danh má»¥c
     <input
         name="category"
-        value="{{ item.category or 'Lục trà' }}"
+        value="{{ item.category or 'Lá»¥c trÃ ' }}"
     >
 </label>
 
 <label>
-    Giá bán (VNĐ)
+    GiÃ¡ bÃ¡n (VNÄ)
     <input
         type="number"
         min="0"
@@ -41,7 +41,7 @@ Thông tin sản phẩm
 </label>
 
 <label>
-    Mô tả
+    MÃ´ táº£
     <input
         name="description"
         value="{{ item.description or '' }}"
@@ -54,14 +54,14 @@ Thông tin sản phẩm
         name="active"
         {% if item.active or not item.id %}checked{% endif %}
     >
-    Đang kinh doanh
+    Äang kinh doanh
 </label>
 
 <div>
-    <button class="btn">Lưu sản phẩm</button>
+    <button class="btn">LÆ°u sáº£n pháº©m</button>
 
     <a href="{{ url_for('products.index') }}">
-        Quay lại
+        Quay láº¡i
     </a>
 </div>
 

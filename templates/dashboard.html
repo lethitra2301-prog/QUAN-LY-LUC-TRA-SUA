@@ -1,6 +1,6 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 
-{% block title %}Tổng quan | Quán Lục Trà Sữa{% endblock %}
+{% block title %}Tá»•ng quan | QuÃ¡n Lá»¥c TrÃ  Sá»¯a{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
@@ -12,57 +12,57 @@
 <div class="dashboard-shell">
   <header class="db-header">
     <div class="db-header-info">
-      <p class="eyebrow">TRANG CHỦ HỆ THỐNG</p>
-      <h1>Tổng quan cửa hàng</h1>
+      <p class="eyebrow">TRANG CHá»¦ Há»† THá»NG</p>
+      <h1>Tá»•ng quan cá»­a hÃ ng</h1>
       <p class="muted">
-        Xin chào <strong>{{ current_user_name or 'bạn' }}</strong>, chúc một ngày bán hàng thật đắt khách tại Quán Lục Trà Sữa!
+        Xin chÃ o <strong>{{ current_user_name or 'báº¡n' }}</strong>, chÃºc má»™t ngÃ y bÃ¡n hÃ ng tháº­t Ä‘áº¯t khÃ¡ch táº¡i QuÃ¡n Lá»¥c TrÃ  Sá»¯a!
       </p>
     </div>
 
     <div class="db-header-meta">
       <span class="db-role-badge">
-        👤
+        ðŸ‘¤
         {% if current_role == 'admin' %}
-          Quản trị viên
+          Quáº£n trá»‹ viÃªn
         {% elif current_role == 'staff' %}
-          Nhân viên
+          NhÃ¢n viÃªn
         {% else %}
-          {{ current_role or 'Thành viên' }}
+          {{ current_role or 'ThÃ nh viÃªn' }}
         {% endif %}
       </span>
       <span class="db-status-pill">
         <span class="db-status-dot"></span>
-        Hệ thống đang hoạt động
+        Há»‡ thá»‘ng Ä‘ang hoáº¡t Ä‘á»™ng
       </span>
     </div>
   </header>
 
-  <section class="db-hero" aria-label="Giới thiệu và thao tác nhanh">
+  <section class="db-hero" aria-label="Giá»›i thiá»‡u vÃ  thao tÃ¡c nhanh">
     <div class="db-hero-content">
-      <span class="db-hero-tag">🍵 LUCKY MILK TEA</span>
-      <h2>Trao vị trà, gửi yêu thương ♡</h2>
+      <span class="db-hero-tag">ðŸµ LUCKY MILK TEA</span>
+      <h2>Trao vá»‹ trÃ , gá»­i yÃªu thÆ°Æ¡ng â™¡</h2>
       <p class="db-hero-desc">
-        Doanh thu hôm nay đạt <strong>{{ "{:,.0f}".format(today_revenue or 0) }} đ</strong>
-        với <strong>{{ total_orders }}</strong> đơn hàng trong hệ thống.
+        Doanh thu hÃ´m nay Ä‘áº¡t <strong>{{ "{:,.0f}".format(today_revenue or 0) }} Ä‘</strong>
+        vá»›i <strong>{{ total_orders }}</strong> Ä‘Æ¡n hÃ ng trong há»‡ thá»‘ng.
         {% if low_stock_ingredients %}
-          Hiện có <strong>{{ low_stock_ingredients|length }}</strong> nguyên liệu cần kiểm tra nhập kho.
+          Hiá»‡n cÃ³ <strong>{{ low_stock_ingredients|length }}</strong> nguyÃªn liá»‡u cáº§n kiá»ƒm tra nháº­p kho.
         {% else %}
-          Tất cả nguyên liệu trong kho đều đang ở mức ổn định.
+          Táº¥t cáº£ nguyÃªn liá»‡u trong kho Ä‘á»u Ä‘ang á»Ÿ má»©c á»•n Ä‘á»‹nh.
         {% endif %}
       </p>
 
       <div class="db-quick-actions">
         <a href="{{ url_for('orders.add') }}" class="db-action-btn primary">
-          <span>＋</span> Tạo đơn hàng
+          <span>ï¼‹</span> Táº¡o Ä‘Æ¡n hÃ ng
         </a>
         <a href="{{ url_for('products.form') }}" class="db-action-btn secondary">
-          <span>🧋</span> Thêm sản phẩm
+          <span>ðŸ§‹</span> ThÃªm sáº£n pháº©m
         </a>
         <a href="{{ url_for('inventory.index') }}" class="db-action-btn secondary">
-          <span>▦</span> Quản lý kho
+          <span>â–¦</span> Quáº£n lÃ½ kho
         </a>
         <a href="{{ url_for('reports.index') }}" class="db-action-btn secondary">
-          <span>▥</span> Xem báo cáo
+          <span>â–¥</span> Xem bÃ¡o cÃ¡o
         </a>
       </div>
     </div>
@@ -71,121 +71,121 @@
       <div class="db-hero-img-wrap">
         <img
           src="{{ url_for('static', filename='images/login-milktea.png') }}"
-          alt="Minh họa Quán Lục Trà Sữa">
+          alt="Minh há»a QuÃ¡n Lá»¥c TrÃ  Sá»¯a">
       </div>
     </div>
   </section>
 
   {% set completion_rate = ((completed_order_count / total_orders) * 100)|round(0)|int if total_orders else 0 %}
 
-  <section class="db-kpi-grid" aria-label="Chỉ số kinh doanh chính">
+  <section class="db-kpi-grid" aria-label="Chá»‰ sá»‘ kinh doanh chÃ­nh">
     <a href="{{ url_for('reports.index') }}" class="db-kpi-card">
       <div class="db-kpi-top">
-        <span class="db-kpi-label">Doanh thu hôm nay</span>
-        <span class="db-kpi-icon">🌸</span>
+        <span class="db-kpi-label">Doanh thu hÃ´m nay</span>
+        <span class="db-kpi-icon">ðŸŒ¸</span>
       </div>
-      <div class="db-kpi-value">{{ "{:,.0f}".format(today_revenue or 0) }} đ</div>
-      <div class="db-kpi-note">Tính trên đơn hoàn thành trong ngày</div>
+      <div class="db-kpi-value">{{ "{:,.0f}".format(today_revenue or 0) }} Ä‘</div>
+      <div class="db-kpi-note">TÃ­nh trÃªn Ä‘Æ¡n hoÃ n thÃ nh trong ngÃ y</div>
     </a>
 
     <a href="{{ url_for('reports.index') }}" class="db-kpi-card accent-gold">
       <div class="db-kpi-top">
-        <span class="db-kpi-label">Tổng doanh thu</span>
-        <span class="db-kpi-icon">💰</span>
+        <span class="db-kpi-label">Tá»•ng doanh thu</span>
+        <span class="db-kpi-icon">ðŸ’°</span>
       </div>
-      <div class="db-kpi-value">{{ "{:,.0f}".format(total_revenue or 0) }} đ</div>
-      <div class="db-kpi-note">Tích lũy toàn bộ đơn hoàn thành</div>
+      <div class="db-kpi-value">{{ "{:,.0f}".format(total_revenue or 0) }} Ä‘</div>
+      <div class="db-kpi-note">TÃ­ch lÅ©y toÃ n bá»™ Ä‘Æ¡n hoÃ n thÃ nh</div>
     </a>
 
     <a href="{{ url_for('orders.index') }}" class="db-kpi-card accent-matcha">
       <div class="db-kpi-top">
-        <span class="db-kpi-label">Tổng đơn hàng</span>
-        <span class="db-kpi-icon">🧾</span>
+        <span class="db-kpi-label">Tá»•ng Ä‘Æ¡n hÃ ng</span>
+        <span class="db-kpi-icon">ðŸ§¾</span>
       </div>
       <div class="db-kpi-value">{{ total_orders }}</div>
-      <div class="db-kpi-note">{{ completed_order_count }} đơn đã hoàn thành</div>
+      <div class="db-kpi-note">{{ completed_order_count }} Ä‘Æ¡n Ä‘Ã£ hoÃ n thÃ nh</div>
     </a>
 
     <a href="{{ url_for('products.index') }}" class="db-kpi-card accent-plum">
       <div class="db-kpi-top">
-        <span class="db-kpi-label">Sản phẩm</span>
-        <span class="db-kpi-icon">🧋</span>
+        <span class="db-kpi-label">Sáº£n pháº©m</span>
+        <span class="db-kpi-icon">ðŸ§‹</span>
       </div>
       <div class="db-kpi-value">{{ product_count }}</div>
-      <div class="db-kpi-note">Món nước đang được quản lý</div>
+      <div class="db-kpi-note">MÃ³n nÆ°á»›c Ä‘ang Ä‘Æ°á»£c quáº£n lÃ½</div>
     </a>
   </section>
 
-  <section class="db-mini-grid" aria-label="Tổng quan tài nguyên cửa hàng">
+  <section class="db-mini-grid" aria-label="Tá»•ng quan tÃ i nguyÃªn cá»­a hÃ ng">
     <a href="{{ url_for('customers.index') }}" class="db-mini-card">
-      <span class="db-mini-icon">♡</span>
+      <span class="db-mini-icon">â™¡</span>
       <div class="db-mini-body">
-        <span>Khách hàng</span>
+        <span>KhÃ¡ch hÃ ng</span>
         <strong>{{ customer_count }}</strong>
-        <small>Hồ sơ đã lưu</small>
+        <small>Há»“ sÆ¡ Ä‘Ã£ lÆ°u</small>
       </div>
     </a>
 
     <a href="{{ url_for('employees.index') }}" class="db-mini-card">
-      <span class="db-mini-icon">♙</span>
+      <span class="db-mini-icon">â™™</span>
       <div class="db-mini-body">
-        <span>Nhân viên</span>
+        <span>NhÃ¢n viÃªn</span>
         <strong>{{ employee_count }}</strong>
-        <small>Nhân sự cửa hàng</small>
+        <small>NhÃ¢n sá»± cá»­a hÃ ng</small>
       </div>
     </a>
 
     <a href="{{ url_for('inventory.index') }}" class="db-mini-card">
-      <span class="db-mini-icon">▦</span>
+      <span class="db-mini-icon">â–¦</span>
       <div class="db-mini-body">
-        <span>Nguyên liệu</span>
+        <span>NguyÃªn liá»‡u</span>
         <strong>{{ ingredient_count }}</strong>
-        <small>Mặt hàng trong kho</small>
+        <small>Máº·t hÃ ng trong kho</small>
       </div>
     </a>
 
     <a href="{{ url_for('orders.statistics') }}" class="db-mini-card">
-      <span class="db-mini-icon">✅</span>
+      <span class="db-mini-icon">âœ…</span>
       <div class="db-mini-body">
-        <span>Tỷ lệ hoàn thành</span>
+        <span>Tá»· lá»‡ hoÃ n thÃ nh</span>
         <strong>{{ completion_rate }}%</strong>
-        <small>{{ completed_order_count }}/{{ total_orders }} đơn hàng</small>
+        <small>{{ completed_order_count }}/{{ total_orders }} Ä‘Æ¡n hÃ ng</small>
       </div>
     </a>
   </section>
 
   {% set has_weekly_sales = (daily_sales | selectattr('revenue', 'gt', 0) | list | length) > 0 if daily_sales else false %}
 
-  <section class="db-card" aria-label="Biểu đồ doanh thu 7 ngày gần nhất">
+  <section class="db-card" aria-label="Biá»ƒu Ä‘á»“ doanh thu 7 ngÃ y gáº§n nháº¥t">
     <div class="db-card-head">
       <div>
-        <h3>📈 Doanh thu 7 ngày gần nhất</h3>
-        <p>Tổng hợp theo các đơn hàng đã hoàn thành</p>
+        <h3>ðŸ“ˆ Doanh thu 7 ngÃ y gáº§n nháº¥t</h3>
+        <p>Tá»•ng há»£p theo cÃ¡c Ä‘Æ¡n hÃ ng Ä‘Ã£ hoÃ n thÃ nh</p>
       </div>
       <div class="db-chart-head-right">
-        <span class="db-today-chip">Hôm nay: {{ "{:,.0f}".format(today_revenue or 0) }} đ</span>
-        <a href="{{ url_for('reports.index') }}" class="db-card-link">Báo cáo chi tiết →</a>
+        <span class="db-today-chip">HÃ´m nay: {{ "{:,.0f}".format(today_revenue or 0) }} Ä‘</span>
+        <a href="{{ url_for('reports.index') }}" class="db-card-link">BÃ¡o cÃ¡o chi tiáº¿t â†’</a>
       </div>
     </div>
 
     {% if daily_sales %}
       <div class="db-chart-wrap">
-        <div class="db-chart" role="img" aria-label="Biểu đồ cột doanh thu 7 ngày">
+        <div class="db-chart" role="img" aria-label="Biá»ƒu Ä‘á»“ cá»™t doanh thu 7 ngÃ y">
           {% for day in daily_sales %}
             {% set rev = day.revenue or 0 %}
             {% set pct = [day.percentage or 0, 100]|min %}
             <div
               class="db-chart-col {% if loop.last %}is-today{% endif %} {% if rev <= 0 %}is-empty{% endif %}"
-              title="Ngày {{ day.label }}: {{ '{:,.0f}'.format(rev) }} đ">
+              title="NgÃ y {{ day.label }}: {{ '{:,.0f}'.format(rev) }} Ä‘">
               <span class="db-chart-val">
                 {% if rev >= 1000000 %}
                   {{ "%.1f"|format(rev / 1000000) }}tr
                 {% elif rev >= 1000 %}
                   {{ (rev / 1000)|round(0)|int }}k
                 {% elif rev > 0 %}
-                  {{ "{:,.0f}".format(rev) }}đ
+                  {{ "{:,.0f}".format(rev) }}Ä‘
                 {% else %}
-                  0đ
+                  0Ä‘
                 {% endif %}
               </span>
               <div class="db-chart-track">
@@ -198,25 +198,25 @@
           {% endfor %}
         </div>
         {% if not has_weekly_sales %}
-          <p class="db-chart-note">Chưa phát sinh doanh thu hoàn thành trong 7 ngày qua. Khi có đơn hoàn thành, biểu đồ sẽ tự động cập nhật.</p>
+          <p class="db-chart-note">ChÆ°a phÃ¡t sinh doanh thu hoÃ n thÃ nh trong 7 ngÃ y qua. Khi cÃ³ Ä‘Æ¡n hoÃ n thÃ nh, biá»ƒu Ä‘á»“ sáº½ tá»± Ä‘á»™ng cáº­p nháº­t.</p>
         {% endif %}
       </div>
     {% else %}
       <div class="db-empty">
-        <div class="db-empty-icon">📊</div>
-        <p>Chưa có dữ liệu biểu đồ doanh thu.</p>
+        <div class="db-empty-icon">ðŸ“Š</div>
+        <p>ChÆ°a cÃ³ dá»¯ liá»‡u biá»ƒu Ä‘á»“ doanh thu.</p>
       </div>
     {% endif %}
   </section>
 
-  <section class="db-content-grid" aria-label="Hoạt động gần đây và cảnh báo kho">
+  <section class="db-content-grid" aria-label="Hoáº¡t Ä‘á»™ng gáº§n Ä‘Ã¢y vÃ  cáº£nh bÃ¡o kho">
     <div class="db-card">
       <div class="db-card-head">
         <div>
-          <h3>🧾 Đơn hàng gần đây</h3>
-          <p>5 đơn hàng mới nhất được ghi nhận trong hệ thống</p>
+          <h3>ðŸ§¾ ÄÆ¡n hÃ ng gáº§n Ä‘Ã¢y</h3>
+          <p>5 Ä‘Æ¡n hÃ ng má»›i nháº¥t Ä‘Æ°á»£c ghi nháº­n trong há»‡ thá»‘ng</p>
         </div>
-        <a href="{{ url_for('orders.index') }}" class="db-card-link">Xem tất cả →</a>
+        <a href="{{ url_for('orders.index') }}" class="db-card-link">Xem táº¥t cáº£ â†’</a>
       </div>
 
       {% if recent_orders %}
@@ -224,22 +224,22 @@
           <table class="db-table">
             <thead>
               <tr>
-                <th>Mã đơn</th>
-                <th>Khách hàng</th>
-                <th>Thời gian</th>
-                <th>Tổng tiền</th>
-                <th>Trạng thái</th>
+                <th>MÃ£ Ä‘Æ¡n</th>
+                <th>KhÃ¡ch hÃ ng</th>
+                <th>Thá»i gian</th>
+                <th>Tá»•ng tiá»n</th>
+                <th>Tráº¡ng thÃ¡i</th>
               </tr>
             </thead>
             <tbody>
               {% for order in recent_orders %}
-                {% if order.status == 'Hoàn thành' %}
+                {% if order.status == 'HoÃ n thÃ nh' %}
                   {% set badge_class = 'completed' %}
-                {% elif order.status == 'Chờ xử lý' %}
+                {% elif order.status == 'Chá» xá»­ lÃ½' %}
                   {% set badge_class = 'pending' %}
-                {% elif order.status == 'Đang chuẩn bị' %}
+                {% elif order.status == 'Äang chuáº©n bá»‹' %}
                   {% set badge_class = 'preparing' %}
-                {% elif order.status == 'Đã hủy' %}
+                {% elif order.status == 'ÄÃ£ há»§y' %}
                   {% set badge_class = 'cancelled' %}
                 {% else %}
                   {% set badge_class = 'default' %}
@@ -251,14 +251,14 @@
                     </a>
                   </td>
                   <td>
-                    <span class="db-customer-name">{{ order.customer.name if order.customer else 'Khách lẻ' }}</span>
-                    <span class="db-order-sub">NV: {{ order.employee.name if order.employee else 'Chưa xác định' }}</span>
+                    <span class="db-customer-name">{{ order.customer.name if order.customer else 'KhÃ¡ch láº»' }}</span>
+                    <span class="db-order-sub">NV: {{ order.employee.name if order.employee else 'ChÆ°a xÃ¡c Ä‘á»‹nh' }}</span>
                   </td>
                   <td>
-                    {{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else '—' }}
+                    {{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else 'â€”' }}
                   </td>
                   <td class="db-order-amount">
-                    {{ "{:,.0f}".format(order.total or 0) }} đ
+                    {{ "{:,.0f}".format(order.total or 0) }} Ä‘
                   </td>
                   <td>
                     <span class="db-badge {{ badge_class }}">{{ order.status }}</span>
@@ -270,9 +270,9 @@
         </div>
       {% else %}
         <div class="db-empty">
-          <div class="db-empty-icon">🧋</div>
-          <p>Chưa có đơn hàng nào được tạo.</p>
-          <a href="{{ url_for('orders.add') }}" class="db-action-btn primary">＋ Tạo đơn hàng đầu tiên</a>
+          <div class="db-empty-icon">ðŸ§‹</div>
+          <p>ChÆ°a cÃ³ Ä‘Æ¡n hÃ ng nÃ o Ä‘Æ°á»£c táº¡o.</p>
+          <a href="{{ url_for('orders.add') }}" class="db-action-btn primary">ï¼‹ Táº¡o Ä‘Æ¡n hÃ ng Ä‘áº§u tiÃªn</a>
         </div>
       {% endif %}
     </div>
@@ -280,10 +280,10 @@
     <div class="db-card">
       <div class="db-card-head">
         <div>
-          <h3>⚠️ Nguyên liệu sắp hết</h3>
-          <p>Các mặt hàng chạm hoặc dưới ngưỡng tồn tối thiểu</p>
+          <h3>âš ï¸ NguyÃªn liá»‡u sáº¯p háº¿t</h3>
+          <p>CÃ¡c máº·t hÃ ng cháº¡m hoáº·c dÆ°á»›i ngÆ°á»¡ng tá»“n tá»‘i thiá»ƒu</p>
         </div>
-        <a href="{{ url_for('inventory.index') }}" class="db-card-link">Vào kho →</a>
+        <a href="{{ url_for('inventory.index') }}" class="db-card-link">VÃ o kho â†’</a>
       </div>
 
       {% if low_stock_ingredients %}
@@ -296,11 +296,11 @@
                 <div>
                   <div class="db-stock-name">{{ item.name }}</div>
                   <div class="db-stock-meta">
-                    Còn <strong>{{ "{:g}".format(item.quantity or 0) }}</strong> / tối thiểu {{ "{:g}".format(item.min_quantity or 0) }} {{ item.unit }}
+                    CÃ²n <strong>{{ "{:g}".format(item.quantity or 0) }}</strong> / tá»‘i thiá»ƒu {{ "{:g}".format(item.min_quantity or 0) }} {{ item.unit }}
                   </div>
                 </div>
                 <span class="db-stock-tag">
-                  {% if is_out %}Hết hàng{% else %}Sắp hết{% endif %}
+                  {% if is_out %}Háº¿t hÃ ng{% else %}Sáº¯p háº¿t{% endif %}
                 </span>
               </div>
               <div class="db-progress" aria-hidden="true">
@@ -311,16 +311,17 @@
         </div>
       {% else %}
         <div class="db-stock-safe">
-          <div class="db-stock-safe-icon">🌿</div>
-          <strong>Kho nguyên liệu ổn định</strong>
-          <p>Hiện chưa có nguyên liệu nào dưới mức tồn tối thiểu.</p>
+          <div class="db-stock-safe-icon">ðŸŒ¿</div>
+          <strong>Kho nguyÃªn liá»‡u á»•n Ä‘á»‹nh</strong>
+          <p>Hiá»‡n chÆ°a cÃ³ nguyÃªn liá»‡u nÃ o dÆ°á»›i má»©c tá»“n tá»‘i thiá»ƒu.</p>
         </div>
       {% endif %}
     </div>
   </section>
 
   <footer class="db-footer">
-    © 2026 Quán Lục Trà Sữa · Hệ thống quản lý cửa hàng
+    Â© 2026 QuÃ¡n Lá»¥c TrÃ  Sá»¯a Â· Há»‡ thá»‘ng quáº£n lÃ½ cá»­a hÃ ng
   </footer>
 </div>
 {% endblock %}
+

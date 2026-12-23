@@ -1,7 +1,7 @@
-
+﻿
 {% extends 'base.html' %}
 
-{% block title %}Quản lý kho nguyên liệu{% endblock %}
+{% block title %}Quáº£n lÃ½ kho nguyÃªn liá»‡u{% endblock %}
 
 {% block content %}
 
@@ -409,28 +409,28 @@
 
     <div class="inv-header">
         <div>
-            <h1>📦 Quản lý kho nguyên liệu</h1>
-            <p>Theo dõi số lượng tồn kho và lịch sử nhập xuất nguyên liệu</p>
+            <h1>ðŸ“¦ Quáº£n lÃ½ kho nguyÃªn liá»‡u</h1>
+            <p>Theo dÃµi sá»‘ lÆ°á»£ng tá»“n kho vÃ  lá»‹ch sá»­ nháº­p xuáº¥t nguyÃªn liá»‡u</p>
         </div>
 
         <div class="inv-date">
-            📅 {{ now.strftime('%d/%m/%Y') if now is defined else 'Kho nguyên liệu' }}
+            ðŸ“… {{ now.strftime('%d/%m/%Y') if now is defined else 'Kho nguyÃªn liá»‡u' }}
         </div>
     </div>
 
     <div class="inv-stats">
         <div class="inv-stat">
-            <div class="inv-stat-label">Tổng số nguyên liệu</div>
+            <div class="inv-stat-label">Tá»•ng sá»‘ nguyÃªn liá»‡u</div>
             <div class="inv-stat-value">{{ total_ingredients }}</div>
         </div>
 
         <div class="inv-stat">
-            <div class="inv-stat-label">Nguyên liệu sắp hết</div>
+            <div class="inv-stat-label">NguyÃªn liá»‡u sáº¯p háº¿t</div>
             <div class="inv-stat-value warning">{{ low_stock_count }}</div>
         </div>
 
         <div class="inv-stat">
-            <div class="inv-stat-label">Nguyên liệu đã hết</div>
+            <div class="inv-stat-label">NguyÃªn liá»‡u Ä‘Ã£ háº¿t</div>
             <div class="inv-stat-value danger">{{ out_of_stock_count }}</div>
         </div>
     </div>
@@ -438,83 +438,83 @@
     <div class="inv-section-grid">
 
         <section class="inv-card">
-            <h2 class="inv-card-title">➕ Thêm nguyên liệu</h2>
+            <h2 class="inv-card-title">âž• ThÃªm nguyÃªn liá»‡u</h2>
 
             <form method="POST" action="{{ url_for('inventory.add_ingredient') }}">
                 <div class="inv-form-grid">
                     <div class="inv-field">
-                        <label for="inv-name">Tên nguyên liệu</label>
+                        <label for="inv-name">TÃªn nguyÃªn liá»‡u</label>
                         <input id="inv-name" type="text" name="name"
-                               placeholder="Ví dụ: Trà xanh" required>
+                               placeholder="VÃ­ dá»¥: TrÃ  xanh" required>
                     </div>
 
                     <div class="inv-field">
-                        <label for="inv-unit">Đơn vị tính</label>
+                        <label for="inv-unit">ÄÆ¡n vá»‹ tÃ­nh</label>
                         <input id="inv-unit" type="text" name="unit"
-                               placeholder="kg, lít, gói..." required>
+                               placeholder="kg, lÃ­t, gÃ³i..." required>
                     </div>
 
                     <div class="inv-field">
-                        <label for="inv-quantity">Số lượng ban đầu</label>
+                        <label for="inv-quantity">Sá»‘ lÆ°á»£ng ban Ä‘áº§u</label>
                         <input id="inv-quantity" type="number" name="quantity"
                                min="0" step="0.01" value="0" required>
                     </div>
 
                     <div class="inv-field">
-                        <label for="inv-minimum">Mức tồn kho tối thiểu</label>
+                        <label for="inv-minimum">Má»©c tá»“n kho tá»‘i thiá»ƒu</label>
                         <input id="inv-minimum" type="number" name="min_quantity"
                                min="0" step="0.01" value="0" required>
                     </div>
 
-                    <button class="inv-btn" type="submit">Thêm nguyên liệu</button>
+                    <button class="inv-btn" type="submit">ThÃªm nguyÃªn liá»‡u</button>
                 </div>
             </form>
         </section>
 
         <section class="inv-card">
-            <h2 class="inv-card-title">🔄 Nhập / xuất kho</h2>
+            <h2 class="inv-card-title">ðŸ”„ Nháº­p / xuáº¥t kho</h2>
 
             {% if all_ingredients %}
             <form method="POST" action="{{ url_for('inventory.movement') }}">
                 <div class="inv-form-grid">
                     <div class="inv-field">
-                        <label for="inv-ingredient">Chọn nguyên liệu</label>
+                        <label for="inv-ingredient">Chá»n nguyÃªn liá»‡u</label>
                         <select id="inv-ingredient" name="ingredient_id" required>
                             {% for item in all_ingredients %}
                             <option value="{{ item.id }}">
-                                {{ item.name }} (còn {{ item.quantity }} {{ item.unit }})
+                                {{ item.name }} (cÃ²n {{ item.quantity }} {{ item.unit }})
                             </option>
                             {% endfor %}
                         </select>
                     </div>
 
                     <div class="inv-field">
-                        <label for="inv-type">Loại giao dịch</label>
+                        <label for="inv-type">Loáº¡i giao dá»‹ch</label>
                         <select id="inv-type" name="movement_type" required>
-                            <option value="IN">Nhập kho</option>
-                            <option value="OUT">Xuất kho</option>
+                            <option value="IN">Nháº­p kho</option>
+                            <option value="OUT">Xuáº¥t kho</option>
                         </select>
                     </div>
 
                     <div class="inv-field">
-                        <label for="inv-movement-quantity">Số lượng</label>
+                        <label for="inv-movement-quantity">Sá»‘ lÆ°á»£ng</label>
                         <input id="inv-movement-quantity" type="number"
                                name="quantity" min="0.01" step="0.01"
-                               placeholder="Nhập số lượng" required>
+                               placeholder="Nháº­p sá»‘ lÆ°á»£ng" required>
                     </div>
 
                     <div class="inv-field">
-                        <label for="inv-note">Ghi chú</label>
+                        <label for="inv-note">Ghi chÃº</label>
                         <input id="inv-note" type="text" name="note"
-                               placeholder="Lý do nhập hoặc xuất">
+                               placeholder="LÃ½ do nháº­p hoáº·c xuáº¥t">
                     </div>
 
-                    <button class="inv-btn" type="submit">Xác nhận giao dịch</button>
+                    <button class="inv-btn" type="submit">XÃ¡c nháº­n giao dá»‹ch</button>
                 </div>
             </form>
             {% else %}
             <p class="inv-empty">
-                Chưa có nguyên liệu. Em hãy thêm nguyên liệu trước khi thực hiện nhập hoặc xuất kho.
+                ChÆ°a cÃ³ nguyÃªn liá»‡u. Em hÃ£y thÃªm nguyÃªn liá»‡u trÆ°á»›c khi thá»±c hiá»‡n nháº­p hoáº·c xuáº¥t kho.
             </p>
             {% endif %}
         </section>
@@ -522,18 +522,18 @@
     </div>
 
     <section class="inv-card">
-        <h2 class="inv-card-title">🧋 Danh sách nguyên liệu</h2>
+        <h2 class="inv-card-title">ðŸ§‹ Danh sÃ¡ch nguyÃªn liá»‡u</h2>
         <form method="GET" action="{{ url_for('inventory.index') }}" class="inv-search-form">
             <input
         type="text"
         name="search"
-        placeholder="Tìm nguyên liệu theo tên..."
+        placeholder="TÃ¬m nguyÃªn liá»‡u theo tÃªn..."
         value="{{ search }}"
             >
-            <button type="submit">Tìm kiếm</button>
+            <button type="submit">TÃ¬m kiáº¿m</button>
 
             {% if search %}
-                <a href="{{ url_for('inventory.index') }}">Xóa tìm kiếm</a>
+                <a href="{{ url_for('inventory.index') }}">XÃ³a tÃ¬m kiáº¿m</a>
             {% endif %}
         </form>
         <div class="inv-table-wrap">
@@ -541,12 +541,12 @@
                 <thead>
                     <tr>
                         <th>STT</th>
-                        <th>Tên nguyên liệu</th>
-                        <th>Số lượng tồn</th>
-                        <th>Đơn vị</th>
-                        <th>Mức tối thiểu</th>
-                        <th>Tình trạng</th>
-                        <th>Thao tác</th>
+                        <th>TÃªn nguyÃªn liá»‡u</th>
+                        <th>Sá»‘ lÆ°á»£ng tá»“n</th>
+                        <th>ÄÆ¡n vá»‹</th>
+                        <th>Má»©c tá»‘i thiá»ƒu</th>
+                        <th>TÃ¬nh tráº¡ng</th>
+                        <th>Thao tÃ¡c</th>
                     </tr>
                 </thead>
 
@@ -560,50 +560,50 @@
                         <td>{{ item.min_quantity }}</td>
                         <td>
                             {% if item.quantity <= 0 %}
-                                <span class="inv-badge empty">Hết hàng</span>
+                                <span class="inv-badge empty">Háº¿t hÃ ng</span>
                             {% elif item.quantity <= item.min_quantity %}
-                                <span class="inv-badge low">Sắp hết</span>
+                                <span class="inv-badge low">Sáº¯p háº¿t</span>
                             {% else %}
-                                <span class="inv-badge good">Còn hàng</span>
+                                <span class="inv-badge good">CÃ²n hÃ ng</span>
                             {% endif %}
                         </td>
                         <td>
                             <div class="inv-actions">
                                 <form method="POST"
                                       action="{{ url_for('inventory.delete_ingredient', ingredient_id=item.id) }}"
-                                      onsubmit="return confirm('Em có chắc chắn muốn xóa nguyên liệu này không?')">
+                                      onsubmit="return confirm('Em cÃ³ cháº¯c cháº¯n muá»‘n xÃ³a nguyÃªn liá»‡u nÃ y khÃ´ng?')">
                                     <button class="inv-btn inv-btn-danger" type="submit">
-                                        Xóa
+                                        XÃ³a
                                     </button>
                                 </form>
                             </div>
 
                             <details class="inv-edit">
-                                <summary>Chỉnh sửa thông tin</summary>
+                                <summary>Chá»‰nh sá»­a thÃ´ng tin</summary>
 
                                 <form class="inv-edit-form" method="POST"
                                       action="{{ url_for('inventory.edit_ingredient', ingredient_id=item.id) }}">
                                     <div class="inv-field">
-                                        <label>Tên nguyên liệu</label>
+                                        <label>TÃªn nguyÃªn liá»‡u</label>
                                         <input type="text" name="name"
                                                value="{{ item.name }}" required>
                                     </div>
 
                                     <div class="inv-field">
-                                        <label>Đơn vị tính</label>
+                                        <label>ÄÆ¡n vá»‹ tÃ­nh</label>
                                         <input type="text" name="unit"
                                                value="{{ item.unit }}" required>
                                     </div>
 
                                     <div class="inv-field">
-                                        <label>Mức tồn tối thiểu</label>
+                                        <label>Má»©c tá»“n tá»‘i thiá»ƒu</label>
                                         <input type="number" name="min_quantity"
                                                min="0" step="0.01"
                                                value="{{ item.min_quantity }}" required>
                                     </div>
 
                                     <button class="inv-btn inv-btn-secondary" type="submit">
-                                        Lưu thay đổi
+                                        LÆ°u thay Ä‘á»•i
                                     </button>
                                 </form>
                             </details>
@@ -612,7 +612,7 @@
                     {% else %}
                     <tr>
                         <td colspan="7" class="inv-empty">
-                            Chưa có nguyên liệu nào trong kho
+                            ChÆ°a cÃ³ nguyÃªn liá»‡u nÃ o trong kho
                         </td>
                     </tr>
                     {% endfor %}
@@ -622,18 +622,18 @@
     </section>
 
     <section class="inv-card">
-        <h2 class="inv-card-title">📋 Lịch sử nhập xuất kho</h2>
+        <h2 class="inv-card-title">ðŸ“‹ Lá»‹ch sá»­ nháº­p xuáº¥t kho</h2>
 
         <div class="inv-table-wrap">
             <table class="inv-table">
                 <thead>
                     <tr>
                         <th>STT</th>
-                        <th>Thời gian</th>
-                        <th>Nguyên liệu</th>
-                        <th>Loại giao dịch</th>
-                        <th>Số lượng</th>
-                        <th>Ghi chú</th>
+                        <th>Thá»i gian</th>
+                        <th>NguyÃªn liá»‡u</th>
+                        <th>Loáº¡i giao dá»‹ch</th>
+                        <th>Sá»‘ lÆ°á»£ng</th>
+                        <th>Ghi chÃº</th>
                     </tr>
                 </thead>
 
@@ -645,25 +645,25 @@
                             {{ movement.created_at.strftime('%d/%m/%Y %H:%M') }}
                         </td>
                         <td class="inv-name">
-                            {{ movement.ingredient.name if movement.ingredient else 'Nguyên liệu không tồn tại' }}
+                            {{ movement.ingredient.name if movement.ingredient else 'NguyÃªn liá»‡u khÃ´ng tá»“n táº¡i' }}
                         </td>
                         <td>
                             {% if movement.movement_type == 'IN' %}
-                                <span class="inv-history-type in">↑ Nhập kho</span>
+                                <span class="inv-history-type in">â†‘ Nháº­p kho</span>
                             {% else %}
-                                <span class="inv-history-type out">↓ Xuất kho</span>
+                                <span class="inv-history-type out">â†“ Xuáº¥t kho</span>
                             {% endif %}
                         </td>
                         <td>
                             <strong>{{ movement.quantity }}</strong>
                             {{ movement.ingredient.unit if movement.ingredient else '' }}
                         </td>
-                        <td class="inv-note">{{ movement.note or 'Không có ghi chú' }}</td>
+                        <td class="inv-note">{{ movement.note or 'KhÃ´ng cÃ³ ghi chÃº' }}</td>
                     </tr>
                     {% else %}
                     <tr>
                         <td colspan="6" class="inv-empty">
-                            Chưa có lịch sử nhập xuất kho
+                            ChÆ°a cÃ³ lá»‹ch sá»­ nháº­p xuáº¥t kho
                         </td>
                     </tr>
                     {% endfor %}
@@ -675,3 +675,4 @@
 </div>
 
 {% endblock %}
+

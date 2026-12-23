@@ -1,7 +1,7 @@
-
+﻿
 {% extends "base.html" %}
 
-{% block title %}Chi tiết đơn hàng{% endblock %}
+{% block title %}Chi tiáº¿t Ä‘Æ¡n hÃ ng{% endblock %}
 
 {% block content %}
 
@@ -57,69 +57,69 @@
 
     <div class="topline no-print">
         <div>
-            <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
-            <h1>Chi tiết đơn hàng #{{ order.id }}</h1>
-            <p class="muted">Thông tin và hóa đơn đơn hàng.</p>
+            <p class="eyebrow">QUáº¢N LÃ BÃN HÃ€NG</p>
+            <h1>Chi tiáº¿t Ä‘Æ¡n hÃ ng #{{ order.id }}</h1>
+            <p class="muted">ThÃ´ng tin vÃ  hÃ³a Ä‘Æ¡n Ä‘Æ¡n hÃ ng.</p>
         </div>
 
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button type="button" class="btn" onclick="window.print()">
-                In hóa đơn
+                In hÃ³a Ä‘Æ¡n
             </button>
 
             <a href="{{ url_for('orders.index') }}" class="btn secondary">
-                Quay lại
+                Quay láº¡i
             </a>
         </div>
     </div>
 
     <div class="panel">
         <div class="invoice-heading">
-            <h2>HÓA ĐƠN BÁN HÀNG</h2>
-            <p>QUÁN TRÀ SỮA</p>
-            <p>Mã hóa đơn: #{{ order.id }}</p>
-            <p>Ngày lập:
-                {{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "—" }}
+            <h2>HÃ“A ÄÆ N BÃN HÃ€NG</h2>
+            <p>QUÃN TRÃ€ Sá»®A</p>
+            <p>MÃ£ hÃ³a Ä‘Æ¡n: #{{ order.id }}</p>
+            <p>NgÃ y láº­p:
+                {{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "â€”" }}
             </p>
         </div>
 
         <hr>
 
-        <h3>Thông tin đơn hàng</h3>
+        <h3>ThÃ´ng tin Ä‘Æ¡n hÃ ng</h3>
 
         <p>
-            <strong>Khách hàng:</strong>
-            {{ order.customer.name if order.customer else "Khách lẻ" }}
+            <strong>KhÃ¡ch hÃ ng:</strong>
+            {{ order.customer.name if order.customer else "KhÃ¡ch láº»" }}
         </p>
 
         <p>
-            <strong>Số điện thoại:</strong>
-            {{ order.customer.phone if order.customer and order.customer.phone else "—" }}
+            <strong>Sá»‘ Ä‘iá»‡n thoáº¡i:</strong>
+            {{ order.customer.phone if order.customer and order.customer.phone else "â€”" }}
         </p>
 
         <p>
-            <strong>Nhân viên:</strong>
-            {{ order.employee.name if order.employee else "Chưa xác định" }}
+            <strong>NhÃ¢n viÃªn:</strong>
+            {{ order.employee.name if order.employee else "ChÆ°a xÃ¡c Ä‘á»‹nh" }}
         </p>
 
         <p>
-            <strong>Trạng thái:</strong>
+            <strong>Tráº¡ng thÃ¡i:</strong>
             {{ order.status }}
         </p>
     </div>
 
     <div class="panel" style="margin-top:20px;">
-        <h3>Chi tiết sản phẩm</h3>
+        <h3>Chi tiáº¿t sáº£n pháº©m</h3>
 
         <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
                         <th>STT</th>
-                        <th>Sản phẩm</th>
-                        <th>Đơn giá</th>
-                        <th>Số lượng</th>
-                        <th>Thành tiền</th>
+                        <th>Sáº£n pháº©m</th>
+                        <th>ÄÆ¡n giÃ¡</th>
+                        <th>Sá»‘ lÆ°á»£ng</th>
+                        <th>ThÃ nh tiá»n</th>
                     </tr>
                 </thead>
 
@@ -131,14 +131,14 @@
                         <td>{{ item.product.name }}</td>
 
                         <td>
-                            {{ "{:,.0f}".format(item.unit_price) }} đ
+                            {{ "{:,.0f}".format(item.unit_price) }} Ä‘
                         </td>
 
                         <td>{{ item.quantity }}</td>
 
                         <td>
                             <strong>
-                                {{ "{:,.0f}".format(item.unit_price * item.quantity) }} đ
+                                {{ "{:,.0f}".format(item.unit_price * item.quantity) }} Ä‘
                             </strong>
                         </td>
                     </tr>
@@ -146,7 +146,7 @@
                     {% else %}
                     <tr>
                         <td colspan="5" style="text-align:center;">
-                            Đơn hàng chưa có sản phẩm.
+                            ÄÆ¡n hÃ ng chÆ°a cÃ³ sáº£n pháº©m.
                         </td>
                     </tr>
                     {% endfor %}
@@ -155,27 +155,27 @@
         </div>
 
         <div class="invoice-total">
-            Tổng thanh toán: {{ "{:,.0f}".format(order.total) }} đ
+            Tá»•ng thanh toÃ¡n: {{ "{:,.0f}".format(order.total) }} Ä‘
         </div>
 
         <hr>
 
         <div class="invoice-heading">
-            <p>Cảm ơn quý khách đã mua hàng!</p>
-            <p>Hẹn gặp lại quý khách.</p>
+            <p>Cáº£m Æ¡n quÃ½ khÃ¡ch Ä‘Ã£ mua hÃ ng!</p>
+            <p>Háº¹n gáº·p láº¡i quÃ½ khÃ¡ch.</p>
         </div>
     </div>
 
     <div class="panel no-print" style="margin-top:20px;">
-        <h3>Cập nhật trạng thái đơn hàng</h3>
+        <h3>Cáº­p nháº­t tráº¡ng thÃ¡i Ä‘Æ¡n hÃ ng</h3>
 
         <form method="POST"
               action="{{ url_for('orders.update_status', order_id=order.id) }}">
 
-            <label for="status">Trạng thái đơn hàng</label>
+            <label for="status">Tráº¡ng thÃ¡i Ä‘Æ¡n hÃ ng</label>
 
             <select name="status" id="status">
-                {% for status in ["Chờ xử lý", "Đang chuẩn bị", "Hoàn thành", "Đã hủy"] %}
+                {% for status in ["Chá» xá»­ lÃ½", "Äang chuáº©n bá»‹", "HoÃ n thÃ nh", "ÄÃ£ há»§y"] %}
                 <option value="{{ status }}"
                     {% if order.status == status %}selected{% endif %}>
                     {{ status }}
@@ -184,10 +184,11 @@
             </select>
 
             <button type="submit" class="btn full">
-                Cập nhật trạng thái
+                Cáº­p nháº­t tráº¡ng thÃ¡i
             </button>
         </form>
     </div>
 
 </div>
 {% endblock %}
+
