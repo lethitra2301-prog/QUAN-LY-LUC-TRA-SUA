@@ -39,9 +39,20 @@ def form(item_id=None):
             price = int(request.form.get("price", "0"))
         except ValueError:
             price = -1
-            
+
         if not name or price < 0:
             flash(
                 "Tên sản phẩm và giá hợp lệ là bắt buộc.",
                 "danger"
             )
+        else:
+            item.name = name
+            item.category = request.form.get("category", "Lục trà")
+            item.price = price
+            item.description = request.form.get("description", "")
+            item.active = request.form.get("active") == "on"
+
+            db.session.add(item)
+            db.session.commit()
+
+            return redirect(url_for("products.index"))
