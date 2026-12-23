@@ -11,10 +11,22 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash
 
-from .auth_service import authenticate_user
-from .database import engine
+from .auth_service import (
+    AccountLockedError,
+    InvalidCredentialsError,
+    authenticate_user,
+)
+from .database import get_engine
 from .user_repository import get_user_by_username
 
+
+SESSION_KEYS = (
+    "member1_username",
+    "user_id",
+    "username",
+    "full_name",
+    "role",
+)
 
 auth_bp = Blueprint(
     "member1_auth",
@@ -23,26 +35,39 @@ auth_bp = Blueprint(
 )
 
 
-@auth_bp.route("/login", methods=["GET", "POST"])
-def login():
-    if request.method == "GET":
-        return render_template("login.html")
-
-    username = request.form.get("username", "").strip()
-    password = request.form.get("password", "")
-
-    user = authenticate_user(username, password)
-
-    if user is None:
-        flash("Tên đăng nhập hoặc mật khẩu không đúng.", "error")
-        return redirect(url_for("member1_auth.login"))
-
+def _establish_session(user):
     session["member1_username"] = user.username
     session["user_id"] = user.id
     session["username"] = user.username
     session["full_name"] = user.full_name
     session["role"] = user.role
 
+
+@auth_bp.route("/login", methods=["GET", "POST"])
+def login():
+    if session.get("user_id"):
+        return redirect("/")
+
+    if request.method == "GET":
+        return render_template("login.html")
+
+    username = request.form.get("username", "").strip()
+    password = request.form.get("password", "")
+
+    if not username or not password:
+        flash("Vui lòng nhập đầy đủ thông tin!", "error")
+        return render_template("login.html")
+
+    try:
+        user = authenticate_user(username, password)
+    except AccountLockedError:
+        flash("Tài khoản đã bị khóa!", "error")
+        return render_template("login.html")
+    except InvalidCredentialsError:
+        flash("Tên đăng nhập hoặc mật khẩu không đúng!", "error")
+        return render_template("login.html")
+
+    _establish_session(user)
     flash("Đăng nhập thành công!", "success")
     return redirect("/")
 
@@ -84,7 +109,7 @@ def register():
     password_hash = generate_password_hash(password)
 
     try:
-        with engine.begin() as connection:
+        with get_engine().begin() as connection:
             connection.execute(
                 text("""
                     INSERT INTO [user]
@@ -111,16 +136,11 @@ def register():
     return redirect(url_for("member1_auth.login"))
 
 
-@auth_bp.route("/logout", methods=["POST"])
+@auth_bp.route("/logout", methods=["GET", "POST"])
 def logout():
-    for key in (
-        "member1_username",
-        "user_id",
-        "username",
-        "full_name",
-        "role",
-    ):
+    for key in SESSION_KEYS:
         session.pop(key, None)
 
-    flash("Bạn đã đăng xuất.", "success")
+    flash("Bạn đã đăng xuất!", "success")
     return redirect(url_for("member1_auth.login"))
+

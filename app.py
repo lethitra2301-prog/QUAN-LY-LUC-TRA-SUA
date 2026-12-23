@@ -15,6 +15,7 @@ from employees import employees_bp
 from orders import orders_bp
 from inventory import inventory_bp
 from reports import reports_bp
+from invoices import invoice_bp
 
 
 def register_auth_aliases(app):
@@ -76,6 +77,7 @@ def create_app(test_config=None):
     app.register_blueprint(customers_bp)
     app.register_blueprint(employees_bp)
     app.register_blueprint(orders_bp)
+    app.register_blueprint(invoice_bp)
     app.register_blueprint(inventory_bp)
     app.register_blueprint(reports_bp)
 

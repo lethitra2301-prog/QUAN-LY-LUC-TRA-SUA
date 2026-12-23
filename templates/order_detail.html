@@ -2,6 +2,9 @@
 {% extends "base.html" %}
 
 {% block title %}Chi tiết đơn hàng{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/orders.css') }}">
+{% endblock %}
 
 {% block content %}
 
@@ -53,7 +56,7 @@
     }
 </style>
 
-<div class="invoice-container">
+<div class="invoice-container order-detail-page">
 
     <div class="topline no-print">
         <div>
@@ -66,6 +69,18 @@
             <button type="button" class="btn" onclick="window.print()">
                 In hóa đơn
             </button>
+
+            {% if order.invoice %}
+            <a href="{{ url_for('invoices.detail', invoice_id=order.invoice.id) }}"
+               class="btn secondary">
+                Xem hóa đơn
+            </a>
+            {% else %}
+            <a href="{{ url_for('invoices.create', order_id=order.id) }}"
+               class="btn secondary">
+                Lập hóa đơn
+            </a>
+            {% endif %}
 
             <a href="{{ url_for('orders.index') }}" class="btn secondary">
                 Quay lại
@@ -104,7 +119,13 @@
 
         <p>
             <strong>Trạng thái:</strong>
-            {{ order.status }}
+            <span class="order-status-badge
+                {% if order.status == 'Hoàn thành' %}is-complete
+                {% elif order.status == 'Đang chuẩn bị' %}is-preparing
+                {% elif order.status == 'Đã hủy' %}is-cancelled
+                {% else %}is-pending{% endif %}">
+                {{ order.status }}
+            </span>
         </p>
     </div>
 

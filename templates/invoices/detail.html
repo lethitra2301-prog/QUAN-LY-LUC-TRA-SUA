@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Hóa đơn {{ invoice.invoice_code }}{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/invoices.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="invoice-page">
+<div class="topline no-print">
+    <div>
+        <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
+        <h1>Hóa đơn {{ invoice.invoice_code }}</h1>
+    </div>
+    <div>
+        <button type="button" class="btn" onclick="window.print()">In hóa đơn</button>
+        <a href="{{ url_for('invoices.index') }}" class="btn secondary">Danh sách</a>
+    </div>
+</div>
+
+<div class="panel invoice-paper">
+    <div class="invoice-paper-heading">
+        <div class="invoice-mark">🍵</div>
+        <p class="eyebrow">QUÁN LỤC TRÀ SỮA</p>
+        <h2>HÓA ĐƠN BÁN HÀNG</h2>
+        <p class="muted">Mã hóa đơn: <strong>{{ invoice.invoice_code }}</strong></p>
+    </div>
+
+    <div class="invoice-meta">
+        <p><span>Mã đơn hàng</span><strong>#{{ invoice.order.id }}</strong></p>
+        <p>
+            <span>Khách hàng</span>
+            <strong>{{ invoice.order.customer.name if invoice.order.customer else "Khách lẻ" }}</strong>
+        </p>
+        <p>
+            <span>Ngày lập</span>
+            <strong>{{ invoice.issued_at.strftime("%d/%m/%Y %H:%M") }}</strong>
+        </p>
+    </div>
+
+    <div class="table-wrap">
+        <table class="invoice-table">
+            <thead>
+                <tr>
+                    <th>Sản phẩm</th>
+                    <th>Đơn giá</th>
+                    <th>Số lượng</th>
+                    <th>Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in invoice.order.items %}
+                <tr>
+                    <td>{{ item.product.name if item.product else "Sản phẩm đã xóa" }}</td>
+                    <td>{{ "{:,.0f}".format(item.unit_price) }} đ</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ "{:,.0f}".format(item.unit_price * item.quantity) }} đ</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" style="text-align:center;">Đơn hàng chưa có sản phẩm.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="invoice-totals">
+        <p><span>Tạm tính</span><strong>{{ "{:,.0f}".format(invoice.subtotal) }} đ</strong></p>
+        <p><span>Giảm giá</span><strong>- {{ "{:,.0f}".format(invoice.discount_amount) }} đ</strong></p>
+        <p class="invoice-grand-total">
+            <span>Tổng thanh toán</span>
+            <strong>{{ "{:,.0f}".format(invoice.total_amount) }} đ</strong>
+        </p>
+    </div>
+
+    <div class="invoice-footer-meta">
+        <p>
+            <span>Phương thức</span>
+            <strong>
+                {% if invoice.payment_method == "cash" %}Tiền mặt
+                {% elif invoice.payment_method == "card" %}Thẻ
+                {% else %}Chuyển khoản{% endif %}
+            </strong>
+        </p>
+        <p>
+            <span>Trạng thái</span>
+            <strong class="invoice-status {{ 'is-paid' if invoice.payment_status == 'paid' else 'is-unpaid' }}">
+                {{ "Đã thanh toán" if invoice.payment_status == "paid" else "Chưa thanh toán" }}
+            </strong>
+        </p>
+    </div>
+    {% if invoice.note %}
+    <p class="invoice-note"><strong>Ghi chú:</strong> {{ invoice.note }}</p>
+    {% endif %}
+
+    <p class="invoice-thanks">Cảm ơn quý khách và hẹn gặp lại!</p>
+</div>
+</div>
+
+{% if invoice.payment_status != "paid" %}
+<form method="POST"
+      action="{{ url_for('invoices.pay', invoice_id=invoice.id) }}"
+      class="invoice-pay-form no-print">
+    <button type="submit" class="btn">Xác nhận đã thanh toán</button>
+</form>
+{% endif %}
+{% endblock %}
