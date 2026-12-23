@@ -27,7 +27,7 @@
 
         <select name="active">
             <option value="" {% if active_filter|default('') == '' %}selected{% endif %}>
-                Tất cả nhân viên
+                Tất cả trạng thái
             </option>
             <option value="1" {% if active_filter|default('') == '1' %}selected{% endif %}>
                 Đang làm việc
@@ -35,6 +35,18 @@
             <option value="0" {% if active_filter|default('') == '0' %}selected{% endif %}>
                 Đã nghỉ
             </option>
+        </select>
+
+        <select name="position">
+            <option value="">Tất cả chức vụ</option>
+            {% for item_position in positions %}
+            <option
+                value="{{ item_position }}"
+                {% if position_filter|default('') == item_position %}selected{% endif %}
+            >
+                {{ item_position }}
+            </option>
+            {% endfor %}
         </select>
 
         <select name="sort">
