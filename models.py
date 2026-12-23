@@ -109,7 +109,7 @@ class Order(db.Model):
         backref="order",
         cascade="all, delete-orphan"
     )
-
+    invoice = db.relationship("Invoice", back_populates="order", uselist=False)
 
 class OrderItem(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -126,3 +126,27 @@ class OrderItem(db.Model):
     quantity = db.Column(db.Integer, nullable=False)
     unit_price = db.Column(db.Integer, nullable=False)
     product = db.relationship("Product")
+
+
+class Invoice(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    invoice_code = db.Column(db.String(20), unique=True, nullable=False)
+    order_id = db.Column(
+        db.Integer,
+        db.ForeignKey("order.id"),
+        nullable=False,
+        unique=True
+    )
+    subtotal = db.Column(db.Integer, nullable=False, default=0)
+    discount_amount = db.Column(db.Integer, nullable=False, default=0)
+    total_amount = db.Column(db.Integer, nullable=False, default=0)
+    payment_method = db.Column(db.String(20), nullable=False, default="cash")
+    payment_status = db.Column(
+        db.String(20),
+        nullable=False,
+        default="unpaid"
+    )
+    issued_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    paid_at = db.Column(db.DateTime)
+    note = db.Column(db.String(255))
+    order = db.relationship("Order", back_populates="invoice")

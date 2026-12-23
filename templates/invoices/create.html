@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Lập hóa đơn{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/invoices.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="invoice-page">
+<div class="topline">
+    <div>
+        <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
+        <h1>Lập hóa đơn đơn hàng #{{ order.id }}</h1>
+    </div>
+    <a href="{{ url_for('orders.detail', order_id=order.id) }}"
+       class="btn secondary">
+        Quay lại đơn hàng
+    </a>
+</div>
+
+<div class="panel invoice-form-panel">
+    <div class="invoice-summary">
+        <div>
+            <span class="muted">Khách hàng</span>
+            <strong>{{ order.customer.name if order.customer else "Khách lẻ" }}</strong>
+        </div>
+        <div>
+            <span class="muted">Ngày tạo đơn</span>
+            <strong>{{ order.created_at.strftime("%d/%m/%Y %H:%M") if order.created_at else "—" }}</strong>
+        </div>
+        <div class="invoice-summary-total">
+            <span class="muted">Tạm tính</span>
+            <strong>{{ "{:,.0f}".format(order.total) }} đ</strong>
+        </div>
+    </div>
+
+    <form method="POST" class="invoice-form">
+        <label for="discount_amount">Giảm giá (đ)</label>
+        <input id="discount_amount" name="discount_amount" type="number"
+               min="0" max="{{ order.total }}" value="0" required>
+
+        <label for="payment_method">Phương thức thanh toán</label>
+        <select id="payment_method" name="payment_method" required>
+            <option value="cash">Tiền mặt</option>
+            <option value="card">Thẻ</option>
+            <option value="transfer">Chuyển khoản</option>
+        </select>
+
+        <label for="note">Ghi chú</label>
+        <textarea id="note" name="note" maxlength="255" rows="3"
+                  placeholder="Ghi chú thêm (không bắt buộc)"></textarea>
+
+        <button type="submit" class="btn">Tạo hóa đơn</button>
+    </form>
+</div>
+</div>
+{% endblock %}
