@@ -262,25 +262,25 @@
     <div class="rep-header">
         <div>
             <h2>📊 Báo cáo thống kê</h2>
-            <p>Theo dÃµi doanh thu vÃ  tÃ¬nh hÃ¬nh kinh doanh cá»§a quÃ¡n</p>
+            <p>Theo dõi doanh thu và tình hình kinh doanh của quán</p>
         </div>
 
         <a class="rep-btn"
            href="{{ url_for('reports.export', start_date=start_date.isoformat(), end_date=end_date.isoformat()) }}">
-            â†“ Xuáº¥t bÃ¡o cÃ¡o CSV
+            ↓ Xuất báo cáo CSV
         </a>
     </div>
 
-    <!-- Lá»ŒC THá»œI GIAN -->
+    <!-- LỌC THỜI GIAN -->
     <div class="rep-panel">
-        <h5>ðŸ”Ž Lá»c bÃ¡o cÃ¡o theo thá»i gian</h5>
+        <h5>🔎 Lọc báo cáo theo thời gian</h5>
 
         <form method="GET"
               action="{{ url_for('reports.index') }}"
               class="rep-filter">
 
             <div class="field">
-                <label>Tá»« ngÃ y</label>
+                <label>Từ ngày</label>
                 <input type="date"
                        name="start_date"
                        value="{{ start_date.isoformat() }}"
@@ -288,111 +288,111 @@
             </div>
 
             <div class="field">
-                <label>Äáº¿n ngÃ y</label>
+                <label>Đến ngày</label>
                 <input type="date"
                        name="end_date"
                        value="{{ end_date.isoformat() }}"
                        required>
             </div>
 
-            <button type="submit">Ãp dá»¥ng</button>
+            <button type="submit">Áp dụng</button>
             <a href="{{ url_for('reports.index', period='today') }}"
                class="rep-btn">
-                 HÃ´m nay
+                 Hôm nay
             </a>
             <a href="{{ url_for('reports.index', period='yesterday') }}"
                class="rep-btn">
-                 HÃ´m qua
+                 Hôm qua
             </a>
             <a href="{{ url_for('reports.index', period='7days') }}"
                class="rep-btn">
-                 7 ngÃ y
+                 7 ngày
             </a>
             <a href="{{ url_for('reports.index', period='1month') }}"
                class="rep-btn">
-                 1 thÃ¡ng
+                 1 tháng
             </a>
             <a href="{{ url_for('reports.index', period='1year') }}"
                 class="rep-btn">
-                 1 nÄƒm
+                 1 năm
             </a>
             <a href="{{ url_for('reports.index') }}"
                class="rep-btn">
-                ThÃ¡ng hiá»‡n táº¡i
+                Tháng hiện tại
             </a>
         </form>
     </div>
 
-    <!-- Tá»”NG QUAN -->
+    <!-- TỔNG QUAN -->
     <div class="rep-stats">
 
         <div class="rep-stat">
-            <div class="stat-label">ðŸ’° Tá»•ng doanh thu</div>
+            <div class="stat-label">💰 Tổng doanh thu</div>
             <div class="stat-value">
-                {{ "{:,.0f}".format(total_revenue) }} Ä‘
+                {{ "{:,.0f}".format(total_revenue) }} đ
             </div>
             <div class="stat-note">
-                Chá»‰ tÃ­nh Ä‘Æ¡n Ä‘Ã£ hoÃ n thÃ nh
+                Chỉ tính đơn đã hoàn thành
             </div>
         </div>
 
         <div class="rep-stat">
-            <div class="stat-label">ðŸ§¾ Tá»•ng sá»‘ Ä‘Æ¡n hÃ ng</div>
+            <div class="stat-label">🧾 Tổng số đơn hàng</div>
             <div class="stat-value">
                 {{ total_orders }}
             </div>
             <div class="stat-note">
-                Trong khoáº£ng thá»i gian Ä‘Ã£ chá»n
+                Trong khoảng thời gian đã chọn
             </div>
         </div>
 
         <div class="rep-stat">
-            <div class="stat-label">âœ… ÄÆ¡n hoÃ n thÃ nh</div>
+            <div class="stat-label">✅ Đơn hoàn thành</div>
             <div class="stat-value">
                 {{ completed_count }}
             </div>
             <div class="stat-note">
-                ÄÆ¡n Ä‘Ã£ thanh toÃ¡n/hoÃ n thÃ nh
+                Đơn đã thanh toán/hoàn thành
             </div>
         </div>
 
         <div class="rep-stat">
-            <div class="stat-label">ðŸ“ˆ Trung bÃ¬nh má»—i Ä‘Æ¡n</div>
+            <div class="stat-label">📈 Trung bình mỗi đơn</div>
             <div class="stat-value">
-                {{ "{:,.0f}".format(average_order) }} Ä‘
+                {{ "{:,.0f}".format(average_order) }} đ
             </div>
             <div class="stat-note">
-                Doanh thu chia sá»‘ Ä‘Æ¡n hoÃ n thÃ nh
+                Doanh thu chia số đơn hoàn thành
             </div>
         </div>
 
         <div class="rep-stat">
-            <div class="stat-label">ðŸŒ¸ Doanh thu hÃ´m nay</div>
+            <div class="stat-label">🌸 Doanh thu hôm nay</div>
             <div class="stat-value">
-                {{ "{:,.0f}".format(today_revenue) }} Ä‘
+                {{ "{:,.0f}".format(today_revenue) }} đ
             </div>
             <div class="stat-note">
-                TÃ­nh trÃªn táº¥t cáº£ Ä‘Æ¡n hoÃ n thÃ nh hÃ´m nay
+                Tính trên tất cả đơn hoàn thành hôm nay
             </div>
         </div>
 
         <div class="rep-stat">
-            <div class="stat-label">âŒ ÄÆ¡n Ä‘Ã£ há»§y</div>
+            <div class="stat-label">❌ Đơn đã hủy</div>
             <div class="stat-value">
                 {{ cancelled_count }}
             </div>
             <div class="stat-note">
-                Trong khoáº£ng thá»i gian Ä‘Ã£ chá»n
+                Trong khoảng thời gian đã chọn
             </div>
         </div>
 
     </div>
 
-    <!-- BIá»‚U Äá»’ VÃ€ TRáº NG THÃI -->
+    <!-- BIỂU ĐỒ VÀ TRẠNG THÁI -->
     <div class="rep-grid">
 
         <div class="rep-panel">
-            <h5>ðŸ“ˆ Doanh thu theo ngÃ y</h5>
+            <h5>📈 Doanh thu theo ngày</h5>
 
             {% if daily_revenue %}
                 {% for item in daily_revenue %}
@@ -401,7 +401,7 @@
                         <div class="rep-bar-info">
                             <span>{{ item.date }}</span>
                             <strong>
-                                {{ "{:,.0f}".format(item.revenue) }} Ä‘
+                                {{ "{:,.0f}".format(item.revenue) }} đ
                             </strong>
                         </div>
 
@@ -415,26 +415,26 @@
                 {% endfor %}
             {% else %}
                 <div class="rep-empty">
-                    ChÆ°a cÃ³ dá»¯ liá»‡u doanh thu trong khoáº£ng thá»i gian nÃ y.
+                    Chưa có dữ liệu doanh thu trong khoảng thời gian này.
                 </div>
             {% endif %}
         </div>
 
         <div class="rep-panel">
-            <h5>ðŸ“‹ Thá»‘ng kÃª tráº¡ng thÃ¡i Ä‘Æ¡n hÃ ng</h5>
+            <h5>📋 Thống kê trạng thái đơn hàng</h5>
 
             {% if status_counts %}
                 {% for status, count in status_counts.items() %}
                     <div class="rep-status">
                         <span>{{ status }}</span>
                         <span class="rep-badge">
-                            {{ count }} Ä‘Æ¡n
+                            {{ count }} đơn
                         </span>
                     </div>
                 {% endfor %}
             {% else %}
                 <div class="rep-empty">
-                    ChÆ°a cÃ³ Ä‘Æ¡n hÃ ng trong khoáº£ng thá»i gian nÃ y.
+                    Chưa có đơn hàng trong khoảng thời gian này.
                 </div>
             {% endif %}
 
@@ -442,19 +442,19 @@
 
     </div>
 
-    <!-- Sáº¢N PHáº¨M VÃ€ NHÃ‚N VIÃŠN -->
+    <!-- SẢN PHẨM VÀ NHÂN VIÊN -->
     <div class="rep-grid">
 
         <div class="rep-panel">
             <div class="rep-section-title">
-                <h5>ðŸ† Top 10 sáº£n pháº©m bÃ¡n cháº¡y</h5>
+                <h5>🏆 Top 10 sản phẩm bán chạy</h5>
             </div>
         <div class="rep-chart-container" style="height: 320px; margin: 20px 0;">
             {% if product_sales_chart.labels %}
              <canvas id="productSalesChart"></canvas>
             {% else %}
              <div class="rep-empty">
-                 ChÆ°a cÃ³ dá»¯ liá»‡u sáº£n pháº©m Ä‘á»ƒ hiá»ƒn thá»‹ biá»ƒu Ä‘á»“.
+                 Chưa có dữ liệu sản phẩm để hiển thị biểu đồ.
              </div>
             {% endif %}
         </div>
@@ -463,8 +463,8 @@
                     <thead>
                         <tr>
                             <th>STT</th>
-                            <th>Sáº£n pháº©m</th>
-                            <th>Sá»‘ lÆ°á»£ng</th>
+                            <th>Sản phẩm</th>
+                            <th>Số lượng</th>
                             <th>Doanh thu</th>
                         </tr>
                     </thead>
@@ -476,13 +476,13 @@
                                 <td>{{ item.product_name }}</td>
                                 <td>{{ item.total_quantity }}</td>
                                 <td>
-                                    {{ "{:,.0f}".format(item.revenue or 0) }} Ä‘
+                                    {{ "{:,.0f}".format(item.revenue or 0) }} đ
                                 </td>
                             </tr>
                         {% else %}
                             <tr>
                                 <td colspan="4" class="rep-empty">
-                                    ChÆ°a cÃ³ dá»¯ liá»‡u sáº£n pháº©m.
+                                    Chưa có dữ liệu sản phẩm.
                                 </td>
                             </tr>
                         {% endfor %}
@@ -492,14 +492,14 @@
         </div>
 
         <div class="rep-panel">
-            <h5>ðŸ‘©â€ðŸ’¼ Doanh thu theo nhÃ¢n viÃªn</h5>
+            <h5>👩‍💼 Doanh thu theo nhân viên</h5>
 
             <div class="rep-table-wrap">
                 <table class="rep-table">
                     <thead>
                         <tr>
-                            <th>NhÃ¢n viÃªn</th>
-                            <th>Sá»‘ Ä‘Æ¡n</th>
+                            <th>Nhân viên</th>
+                            <th>Số đơn</th>
                             <th>Doanh thu</th>
                         </tr>
                     </thead>
@@ -510,13 +510,13 @@
                                 <td>{{ item.employee_name }}</td>
                                 <td>{{ item.order_count }}</td>
                                 <td>
-                                    {{ "{:,.0f}".format(item.revenue or 0) }} Ä‘
+                                    {{ "{:,.0f}".format(item.revenue or 0) }} đ
                                 </td>
                             </tr>
                         {% else %}
                             <tr>
                                 <td colspan="3" class="rep-empty">
-                                    ChÆ°a cÃ³ dá»¯ liá»‡u nhÃ¢n viÃªn.
+                                    Chưa có dữ liệu nhân viên.
                                 </td>
                             </tr>
                         {% endfor %}
@@ -527,21 +527,21 @@
 
     </div>
 
-    <!-- ÄÆ N HÃ€NG Gáº¦N ÄÃ‚Y -->
+    <!-- ĐƠN HÀNG GẦN ĐÂY -->
     <div class="rep-panel">
 
-        <h5>ðŸ§¾ ÄÆ¡n hÃ ng hoÃ n thÃ nh gáº§n Ä‘Ã¢y</h5>
+        <h5>🧾 Đơn hàng hoàn thành gần đây</h5>
 
         <div class="rep-table-wrap">
             <table class="rep-table">
                 <thead>
                     <tr>
-                        <th>MÃ£ Ä‘Æ¡n</th>
-                        <th>KhÃ¡ch hÃ ng</th>
-                        <th>NhÃ¢n viÃªn</th>
-                        <th>NgÃ y táº¡o</th>
-                        <th>Tá»•ng tiá»n</th>
-                        <th>Tráº¡ng thÃ¡i</th>
+                        <th>Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th>Nhân viên</th>
+                        <th>Ngày tạo</th>
+                        <th>Tổng tiền</th>
+                        <th>Trạng thái</th>
                     </tr>
                 </thead>
 
@@ -551,11 +551,11 @@
                             <td>#{{ order.id }}</td>
 
                             <td>
-                                {{ order.customer.name if order.customer else "KhÃ¡ch láº»" }}
+                                {{ order.customer.name if order.customer else "Khách lẻ" }}
                             </td>
 
                             <td>
-                                {{ order.employee.name if order.employee else "ChÆ°a xÃ¡c Ä‘á»‹nh" }}
+                                {{ order.employee.name if order.employee else "Chưa xác định" }}
                             </td>
 
                             <td>
@@ -564,7 +564,7 @@
 
                             <td>
                                 <strong>
-                                    {{ "{:,.0f}".format(order.total or 0) }} Ä‘
+                                    {{ "{:,.0f}".format(order.total or 0) }} đ
                                 </strong>
                             </td>
 
@@ -577,7 +577,7 @@
                     {% else %}
                         <tr>
                             <td colspan="6" class="rep-empty">
-                                ChÆ°a cÃ³ Ä‘Æ¡n hÃ ng hoÃ n thÃ nh.
+                                Chưa có đơn hàng hoàn thành.
                             </td>
                         </tr>
                     {% endfor %}
@@ -692,7 +692,7 @@ document.addEventListener("DOMContentLoaded", function () {
                                 const percentage = chartData.percentages[index];
 
                                 return {
-                                   text: `${label}: ${quantity} sáº£n pháº©m (${percentage}%)`,
+                                   text: `${label}: ${quantity} sản phẩm (${percentage}%)`,
                                    fillStyle: dataset.backgroundColor[index],
                                    strokeStyle: "#ffffff",
                                    lineWidth: 2,
@@ -710,7 +710,7 @@ document.addEventListener("DOMContentLoaded", function () {
                             const percentage =
                                 chartData.percentages[context.dataIndex];
 
-                            return `${context.label}: ${quantity} sáº£n pháº©m (${percentage}%)`;
+                            return `${context.label}: ${quantity} sản phẩm (${percentage}%)`;
                         }
                     }
                 }
