@@ -1,3 +1,4 @@
+
 from datetime import datetime
 from werkzeug.security import generate_password_hash, check_password_hash
 from extensions import db
@@ -18,13 +19,29 @@ class User(db.Model):
         return check_password_hash(self.password_hash, password)
 
 
+# ==================================================
+# MODEL SẢN PHẨM
+# BỔ SUNG: image_filename để lưu tên file ảnh
+# ==================================================
+
 class Product(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Unicode(120), nullable=False)
-    category = db.Column(db.Unicode(80), nullable=False, default="Lục trà")
+    category = db.Column(
+        db.Unicode(80),
+        nullable=False,
+        default="Lục trà"
+    )
     price = db.Column(db.Integer, nullable=False, default=0)
     description = db.Column(db.Unicode(255))
     active = db.Column(db.Boolean, nullable=False, default=True)
+
+    # TRƯỜNG MỚI: Lưu tên ảnh sản phẩm
+    # nullable=True để không ảnh hưởng sản phẩm cũ
+    image_filename = db.Column(
+        db.String(255),
+        nullable=True
+    )
 
 
 class Customer(db.Model):
@@ -54,11 +71,19 @@ class Ingredient(db.Model):
 
 class StockMovement(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    ingredient_id = db.Column(db.Integer, db.ForeignKey("ingredient.id"), nullable=False)
+    ingredient_id = db.Column(
+        db.Integer,
+        db.ForeignKey("ingredient.id"),
+        nullable=False
+    )
     movement_type = db.Column(db.String(10), nullable=False)  # IN / OUT
     quantity = db.Column(db.Float, nullable=False)
     note = db.Column(db.Unicode(255))
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        nullable=False
+    )
     ingredient = db.relationship("Ingredient", backref="movements")
 
 
@@ -67,17 +92,37 @@ class Order(db.Model):
     customer_id = db.Column(db.Integer, db.ForeignKey("customer.id"))
     employee_id = db.Column(db.Integer, db.ForeignKey("employee.id"))
     total = db.Column(db.Integer, nullable=False, default=0)
-    status = db.Column(db.Unicode(30), nullable=False, default="Hoàn thành")
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    status = db.Column(
+        db.Unicode(30),
+        nullable=False,
+        default="Hoàn thành"
+    )
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        nullable=False
+    )
     customer = db.relationship("Customer")
     employee = db.relationship("Employee")
-    items = db.relationship("OrderItem", backref="order", cascade="all, delete-orphan")
+    items = db.relationship(
+        "OrderItem",
+        backref="order",
+        cascade="all, delete-orphan"
+    )
 
 
 class OrderItem(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    order_id = db.Column(db.Integer, db.ForeignKey("order.id"), nullable=False)
-    product_id = db.Column(db.Integer, db.ForeignKey("product.id"), nullable=False)
+    order_id = db.Column(
+        db.Integer,
+        db.ForeignKey("order.id"),
+        nullable=False
+    )
+    product_id = db.Column(
+        db.Integer,
+        db.ForeignKey("product.id"),
+        nullable=False
+    )
     quantity = db.Column(db.Integer, nullable=False)
     unit_price = db.Column(db.Integer, nullable=False)
     product = db.relationship("Product")
