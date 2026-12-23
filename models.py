@@ -271,3 +271,16 @@ class InvoiceTransaction(db.Model):
         nullable=False
     )
     invoice = db.relationship("Invoice", back_populates="transactions")
+
+
+class SalesAuditLog(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    entity_type = db.Column(db.String(20), nullable=False, index=True)
+    entity_id = db.Column(db.Integer, nullable=False, index=True)
+    action = db.Column(db.String(40), nullable=False)
+    actor_user_id = db.Column(db.Integer)
+    actor_name = db.Column(db.Unicode(120), nullable=False)
+    actor_role = db.Column(db.String(20))
+    summary = db.Column(db.Unicode(255), nullable=False)
+    details_json = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=utc_now, nullable=False)

@@ -220,6 +220,48 @@
     </div>
     {% endif %}
 
+    <section class="panel no-print">
+        <h3>Nhật ký hoạt động đơn hàng</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Người thực hiện</th>
+                        <th>Thao tác</th>
+                        <th>Chi tiết</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in audit_logs %}
+                    <tr>
+                        <td>{{ log.created_at.strftime("%d/%m/%Y %H:%M:%S") }}</td>
+                        <td>{{ log.actor_name }}{% if log.actor_role %} ({{ log.actor_role }}){% endif %}</td>
+                        <td>
+                            {% if log.action == "created" %}Tạo đơn hàng
+                            {% elif log.action == "updated" %}Sửa đơn hàng
+                            {% else %}Cập nhật trạng thái{% endif %}
+                        </td>
+                        <td>
+                            {{ log.summary }}
+                            <details>
+                                <summary>Dữ liệu trước/sau</summary>
+                                <pre>{{ log.details_json }}</pre>
+                            </details>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" style="text-align:center;">
+                            Chưa có lịch sử thao tác.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
     <div class="panel no-print" style="margin-top:20px;">
         <h3>Cập nhật trạng thái đơn hàng</h3>
 

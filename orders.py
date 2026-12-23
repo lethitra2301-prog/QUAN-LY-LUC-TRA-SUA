@@ -15,8 +15,9 @@ from sqlalchemy.orm import joinedload, selectinload
 from extensions import db
 from models import (
     Coupon, Customer, Employee, InvoiceTransaction, Order, OrderDetails,
-    OrderItem, Product
+    OrderItem, Product, SalesAuditLog
 )
+from sales_audit import record_sales_event
 from utils import admin_required, login_required
 
 
@@ -253,6 +254,28 @@ def _order_form_references():
     return customer_id, employee_id, payment_method, delivery_address
 
 
+def _order_audit_snapshot(order):
+    return {
+        "customer_id": order.customer_id,
+        "employee_id": order.employee_id,
+        "status": order.status,
+        "subtotal": order.subtotal,
+        "discount_amount": order.discount_amount,
+        "total": order.total,
+        "delivery_address": order.delivery_address,
+        "payment_method": order.payment_method,
+        "coupon_code": order.details.coupon_code if order.details else None,
+        "items": [
+            {
+                "product_id": item.product_id,
+                "quantity": item.quantity,
+                "unit_price": item.unit_price,
+            }
+            for item in order.items
+        ],
+    }
+
+
 def _parse_coupon_form():
     code = request.form.get("code", "").strip().upper()
     description = request.form.get("description", "").strip()
@@ -425,6 +448,8 @@ def index():
 
 
 def _save_order(order=None):
+    is_new = order is None
+    before = _order_audit_snapshot(order) if order else None
     try:
         customer_id, employee_id, payment_method, delivery_address = (
             _order_form_references()
@@ -469,6 +494,15 @@ def _save_order(order=None):
     order.details.coupon_code = coupon.code if coupon else None
 
     try:
+        db.session.flush()
+        record_sales_event(
+            "order",
+            order.id,
+            "created" if is_new else "updated",
+            "Đã tạo đơn hàng." if is_new else "Đã cập nhật đơn hàng.",
+            before=before,
+            after=_order_audit_snapshot(order),
+        )
         db.session.commit()
     except SQLAlchemyError:
         db.session.rollback()
@@ -574,6 +608,10 @@ def detail(order_id):
     return render_template(
         "order_detail.html",
         order=order,
+        audit_logs=SalesAuditLog.query.filter_by(
+            entity_type="order",
+            entity_id=order.id,
+        ).order_by(SalesAuditLog.created_at.desc()).limit(50).all(),
         next_statuses=STATUS_TRANSITIONS.get(order.status, ()),
         can_edit=(
             order.status in EDITABLE_STATUSES and order.invoice is None
@@ -586,6 +624,12 @@ def detail(order_id):
 @login_required
 def update_status(order_id):
     order = db.get_or_404(Order, order_id)
+    before = {
+        "status": order.status,
+        "cancel_reason": (
+            order.details.cancel_reason if order.details else None
+        ),
+    }
 
     status = request.form.get("status", "").strip()
     allowed_next_statuses = STATUS_TRANSITIONS.get(order.status, ())
@@ -622,15 +666,43 @@ def update_status(order_id):
             and order.invoice.net_paid == 0
             and order.invoice.payment_status not in {"refunded", "cancelled"}
         ):
+            invoice_before = {
+                "payment_status": order.invoice.payment_status,
+                "balance_due": order.invoice.balance_due,
+            }
             order.invoice.payment_status = "cancelled"
             order.invoice.transactions.append(InvoiceTransaction(
                 transaction_type="cancellation",
                 amount=0,
                 note=cancel_reason,
             ))
+            record_sales_event(
+                "invoice",
+                order.invoice.id,
+                "cancelled",
+                f"Hóa đơn bị hủy theo đơn hàng #{order.id}.",
+                before=invoice_before,
+                after={
+                    "payment_status": order.invoice.payment_status,
+                    "balance_due": order.invoice.balance_due,
+                },
+            )
 
     order.status = status
     try:
+        record_sales_event(
+            "order",
+            order.id,
+            "status_changed",
+            f"Trạng thái đổi từ “{before['status']}” sang “{status}”.",
+            before=before,
+            after={
+                "status": order.status,
+                "cancel_reason": (
+                    order.details.cancel_reason if order.details else None
+                ),
+            },
+        )
         db.session.commit()
         flash("Cập nhật trạng thái đơn hàng thành công.", "success")
     except SQLAlchemyError:

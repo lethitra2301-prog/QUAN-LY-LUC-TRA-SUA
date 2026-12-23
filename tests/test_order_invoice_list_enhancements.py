@@ -5,7 +5,9 @@ from flask import Flask
 
 from extensions import db
 from invoices import invoice_bp
-from models import Coupon, Customer, Invoice, Order, OrderDetails, Product
+from models import (
+    Coupon, Customer, Invoice, Order, OrderDetails, Product, SalesAuditLog
+)
 from orders import orders_bp
 
 
@@ -223,6 +225,13 @@ def test_coupon_applies_to_order_and_is_copied_to_invoice(sales_client):
         assert order.details.coupon_code == "TEA10"
         assert order.delivery_address == "12 Đường Trà"
         assert order.payment_method == "transfer"
+        audit = SalesAuditLog.query.filter_by(
+            entity_type="order",
+            entity_id=order_id,
+            action="created",
+        ).one()
+        assert audit.actor_user_id == 1
+        assert '"total": 54000' in audit.details_json
 
     response = client.post(f"/invoices/create/{order_id}")
     assert response.status_code == 302
@@ -233,6 +242,11 @@ def test_coupon_applies_to_order_and_is_copied_to_invoice(sales_client):
         assert invoice.discount_amount == 6000
         assert invoice.total_amount == 54000
         assert invoice.payment_method == "transfer"
+        assert SalesAuditLog.query.filter_by(
+            entity_type="invoice",
+            entity_id=invoice.id,
+            action="created",
+        ).count() == 1
 
 
 def test_pending_order_can_be_edited_and_processed_order_cannot(sales_client):
@@ -301,6 +315,11 @@ def test_order_status_requires_valid_transition_and_cancel_reason(sales_client):
         order = db.session.get(Order, order_id)
         assert order.status == "Đã hủy"
         assert order.details.cancel_reason == "Khách đổi ý"
+        assert SalesAuditLog.query.filter_by(
+            entity_type="order",
+            entity_id=order_id,
+            action="status_changed",
+        ).count() == 1
 
 
 def test_partial_payment_and_refund_update_invoice_balance(sales_client):
@@ -316,6 +335,11 @@ def test_partial_payment_and_refund_update_invoice_balance(sales_client):
         assert invoice.payment_status == "partial"
         assert invoice.net_paid == 30000
         assert invoice.balance_due == 70000
+        assert SalesAuditLog.query.filter_by(
+            entity_type="invoice",
+            entity_id=1,
+            action="payment_recorded",
+        ).count() == 1
 
     response = client.post(
         "/invoices/1/pay",

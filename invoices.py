@@ -23,7 +23,10 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import joinedload, selectinload
 
 from extensions import db
-from models import Customer, Invoice, InvoiceTransaction, Order, OrderItem
+from models import (
+    Customer, Invoice, InvoiceTransaction, Order, OrderItem, SalesAuditLog
+)
+from sales_audit import record_sales_event
 from utils import admin_required, login_required
 
 
@@ -116,6 +119,17 @@ def filter_invoices():
     return (
         query, keyword, status, from_date, to_date, sort, sort_options[sort]
     )
+
+
+def _invoice_audit_snapshot(invoice):
+    return {
+        "payment_status": invoice.payment_status,
+        "payment_method": invoice.payment_method,
+        "total_amount": invoice.total_amount,
+        "amount_paid": invoice.amount_paid,
+        "amount_refunded": invoice.amount_refunded,
+        "balance_due": invoice.balance_due,
+    }
 
 
 @invoice_bp.route("/")
@@ -251,6 +265,13 @@ def create(order_id):
         try:
             db.session.flush()
             invoice.invoice_code = f"HD{invoice.id:06d}"
+            record_sales_event(
+                "invoice",
+                invoice.id,
+                "created",
+                f"Đã lập hóa đơn cho đơn hàng #{order.id}.",
+                after=_invoice_audit_snapshot(invoice),
+            )
             db.session.commit()
         except IntegrityError:
             db.session.rollback()
@@ -276,7 +297,15 @@ def detail(invoice_id):
         ),
         selectinload(Invoice.transactions),
     ).get_or_404(invoice_id)
-    return render_template("invoices/detail.html", invoice=invoice)
+    audit_logs = SalesAuditLog.query.filter_by(
+        entity_type="invoice",
+        entity_id=invoice.id,
+    ).order_by(SalesAuditLog.created_at.desc()).limit(50).all()
+    return render_template(
+        "invoices/detail.html",
+        invoice=invoice,
+        audit_logs=audit_logs,
+    )
 
 
 def _refresh_payment_status(invoice):
@@ -330,6 +359,7 @@ def pay(invoice_id):
         )
         return redirect(url_for("invoices.detail", invoice_id=invoice.id))
 
+    before = _invoice_audit_snapshot(invoice)
     invoice.transactions.append(InvoiceTransaction(
         transaction_type="payment",
         amount=amount,
@@ -339,6 +369,14 @@ def pay(invoice_id):
     invoice.payment_method = payment_method
     _refresh_payment_status(invoice)
     try:
+        record_sales_event(
+            "invoice",
+            invoice.id,
+            "payment_recorded",
+            f"Đã ghi nhận thanh toán {amount:,.0f} đ.",
+            before=before,
+            after=_invoice_audit_snapshot(invoice),
+        )
         db.session.commit()
         flash("Đã ghi nhận thanh toán.", "success")
     except SQLAlchemyError:
@@ -362,8 +400,18 @@ def update_payment_method(invoice_id):
         flash("Không thể đổi phương thức của hóa đơn đã hủy hoặc hoàn tiền.", "warning")
         return redirect(url_for("invoices.detail", invoice_id=invoice.id))
 
+    before = _invoice_audit_snapshot(invoice)
     invoice.payment_method = payment_method
     try:
+        record_sales_event(
+            "invoice",
+            invoice.id,
+            "payment_method_changed",
+            f"Đã đổi phương thức thanh toán sang "
+            f"{PAYMENT_METHOD_LABELS[payment_method]}.",
+            before=before,
+            after=_invoice_audit_snapshot(invoice),
+        )
         db.session.commit()
         flash("Đã cập nhật phương thức thanh toán.", "success")
     except SQLAlchemyError:
@@ -399,6 +447,7 @@ def refund(invoice_id):
         flash("Vui lòng nhập lý do hoàn tiền (tối đa 255 ký tự).", "danger")
         return redirect(url_for("invoices.detail", invoice_id=invoice.id))
 
+    before = _invoice_audit_snapshot(invoice)
     has_payment_record = any(
         transaction.transaction_type == "payment"
         for transaction in invoice.transactions
@@ -418,6 +467,14 @@ def refund(invoice_id):
     ))
     _refresh_payment_status(invoice)
     try:
+        record_sales_event(
+            "invoice",
+            invoice.id,
+            "refund_recorded",
+            f"Đã hoàn tiền {amount:,.0f} đ. Lý do: {reason}",
+            before=before,
+            after=_invoice_audit_snapshot(invoice),
+        )
         db.session.commit()
         flash("Đã ghi nhận hoàn tiền.", "success")
     except SQLAlchemyError:
@@ -444,6 +501,7 @@ def cancel(invoice_id):
         flash("Vui lòng nhập lý do hủy (tối đa 255 ký tự).", "danger")
         return redirect(url_for("invoices.detail", invoice_id=invoice.id))
 
+    before = _invoice_audit_snapshot(invoice)
     invoice.payment_status = "cancelled"
     invoice.transactions.append(InvoiceTransaction(
         transaction_type="cancellation",
@@ -452,6 +510,14 @@ def cancel(invoice_id):
         note=reason,
     ))
     try:
+        record_sales_event(
+            "invoice",
+            invoice.id,
+            "cancelled",
+            f"Đã hủy hóa đơn. Lý do: {reason}",
+            before=before,
+            after=_invoice_audit_snapshot(invoice),
+        )
         db.session.commit()
         flash("Đã hủy hóa đơn.", "success")
     except SQLAlchemyError:
