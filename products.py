@@ -56,3 +56,22 @@ def form(item_id=None):
             db.session.commit()
 
             return redirect(url_for("products.index"))
+
+
+    return render_template("product_form.html", item=item)
+
+
+@products_bp.route("/<int:item_id>/delete", methods=["POST"])
+@login_required
+def delete(item_id):
+    item = db.session.get(Product, item_id)
+
+    if item is None:
+        abort(404)
+
+    db.session.delete(item)
+    db.session.commit()
+
+    flash("Đã xóa sản phẩm.", "success")
+
+    return redirect(url_for("products.index"))
