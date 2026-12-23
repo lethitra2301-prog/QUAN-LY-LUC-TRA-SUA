@@ -1,12 +1,8 @@
 {% extends "base.html" %}
 
 {% block title %}Tạo đơn hàng{% endblock %}
-{% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/orders.css') }}">
-{% endblock %}
 
 {% block content %}
-<div class="order-page">
 <div class="topline">
     <div>
         <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
@@ -72,5 +68,4 @@
         Lưu đơn hàng
     </button>
 </form>
-</div>
 {% endblock %}

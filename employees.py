@@ -4,14 +4,14 @@ import re
 from flask import Blueprint, render_template, request, redirect, url_for, flash
 from extensions import db
 from models import Employee, Order
-from utils import login_required
+from utils import login_required, admin_required
 
 employees_bp = Blueprint("employees", __name__, url_prefix="/employees")
 
 
 # Hiển thị và tìm kiếm nhân viên
 @employees_bp.route("/")
-@login_required
+@admin_required
 def index():
     q = request.args.get("q", "").strip()
 
@@ -38,9 +38,9 @@ def index():
 # Thêm và sửa thông tin nhân viên
 @employees_bp.route("/add", methods=["GET", "POST"])
 @employees_bp.route("/<int:item_id>/edit", methods=["GET", "POST"])
-@login_required
+@admin_required
 def form(item_id=None):
-    employee = Employee.query.get_or_404(item_id) if item_id else Employee()
+    employee = db.get_or_404(Employee, item_id) if item_id else Employee()
 
     if request.method == "POST":
         name = request.form.get("name", "").strip()
@@ -116,9 +116,9 @@ def form(item_id=None):
 
 # Xóa nhân viên
 @employees_bp.route("/<int:item_id>/delete", methods=["POST"])
-@login_required
+@admin_required
 def delete(item_id):
-    employee = Employee.query.get_or_404(item_id)
+    employee = db.get_or_404(Employee, item_id)
 
     # Không xóa nhân viên đã lập đơn hàng
     order = Order.query.filter_by(employee_id=employee.id).first()

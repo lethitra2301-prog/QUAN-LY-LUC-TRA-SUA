@@ -2,12 +2,8 @@
 {% extends "base.html" %}
 
 {% block title %}Quản lý đơn hàng{% endblock %}
-{% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/orders.css') }}">
-{% endblock %}
 
 {% block content %}
-<div class="order-page">
 <div class="topline">
     <div>
         <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
@@ -99,15 +95,7 @@
                     <td>{{ order.employee.name if order.employee else "Chưa xác định" }}</td>
                     <td>{{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "—" }}</td>
                     <td><strong>{{ "{:,.0f}".format(order.total) }} đ</strong></td>
-                    <td>
-                        <span class="order-status-badge
-                            {% if order.status == 'Hoàn thành' %}is-complete
-                            {% elif order.status == 'Đang chuẩn bị' %}is-preparing
-                            {% elif order.status == 'Đã hủy' %}is-cancelled
-                            {% else %}is-pending{% endif %}">
-                            {{ order.status }}
-                        </span>
-                    </td>
+                    <td>{{ order.status }}</td>
                     <td>
                         <a href="{{ url_for('orders.detail', order_id=order.id) }}">
                             Chi tiết
@@ -161,6 +149,5 @@
 
     </div>
     {% endif %}
-</div>
 </div>
 {% endblock %}

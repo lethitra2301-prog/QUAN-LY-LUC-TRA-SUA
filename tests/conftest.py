@@ -1,11 +1,13 @@
-
 import pytest
 from flask import Flask
 
 from extensions import db
 from models import User
-from auth import auth_bp
+from auth import auth_bp as old_auth_bp
+from member1_auth.routes import auth_bp
 from products import products_bp
+from customers import customers_bp
+from employees import employees_bp
 from inventory import inventory_bp
 from reports import reports_bp
 
@@ -27,8 +29,11 @@ def app():
 
     db.init_app(app)
 
+    app.register_blueprint(old_auth_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(products_bp)
+    app.register_blueprint(customers_bp)
+    app.register_blueprint(employees_bp)
     app.register_blueprint(inventory_bp)
     app.register_blueprint(reports_bp)
 
@@ -37,34 +42,35 @@ def app():
         return "Tổng quan cửa hàng"
 
     app.add_url_rule(
-        "/test-customers/",
-        endpoint="customers.index",
-        view_func=lambda: "Khách hàng"
-    )
-
-    app.add_url_rule(
-        "/test-employees/",
-        endpoint="employees.index",
-        view_func=lambda: "Nhân viên"
-    )
-
-    app.add_url_rule(
         "/test-orders/",
         endpoint="orders.index",
         view_func=lambda: "Đơn hàng"
     )
 
+    app.add_url_rule(
+        "/orders/",
+        endpoint="orders_stub",
+        view_func=lambda: "Đơn hàng danh sách"
+    )
+
     with app.app_context():
         db.create_all()
 
-        user = User(
+        admin = User(
             username="admin",
             full_name="Admin",
             role="admin"
         )
-        user.set_password("Admin@123")
+        admin.set_password("Admin@123")
 
-        db.session.add(user)
+        staff = User(
+            username="staff",
+            full_name="Nhân viên",
+            role="staff"
+        )
+        staff.set_password("Staff@123")
+
+        db.session.add_all([admin, staff])
         db.session.commit()
 
         yield app
@@ -76,3 +82,23 @@ def app():
 @pytest.fixture
 def client(app):
     return app.test_client()
+
+
+@pytest.fixture
+def login_admin(client):
+    def _login():
+        return client.post(
+            "/login",
+            data={"username": "admin", "password": "Admin@123"}
+        )
+    return _login
+
+
+@pytest.fixture
+def login_staff(client):
+    def _login():
+        return client.post(
+            "/login",
+            data={"username": "staff", "password": "Staff@123"}
+        )
+    return _login

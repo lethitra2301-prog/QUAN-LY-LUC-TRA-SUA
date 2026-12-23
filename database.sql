@@ -31,16 +31,8 @@ BEGIN
         category NVARCHAR(80) NOT NULL,
         price INT NOT NULL,
         description NVARCHAR(255) NULL,
-        active BIT NOT NULL,
-        image_filename VARCHAR(255) NULL
+        active BIT NOT NULL
     );
-END
-GO
-
-IF COL_LENGTH('dbo.product', 'image_filename') IS NULL
-BEGIN
-    ALTER TABLE dbo.product
-    ADD image_filename VARCHAR(255) NULL;
 END
 GO
 
@@ -132,27 +124,6 @@ BEGIN
             FOREIGN KEY (order_id) REFERENCES [order](id),
         CONSTRAINT FK_order_item_product
             FOREIGN KEY (product_id) REFERENCES product(id)
-    );
-END
-GO
-
--- 9. Bảng invoice
-IF OBJECT_ID('dbo.invoice', 'U') IS NULL
-BEGIN
-    CREATE TABLE invoice (
-        id INT IDENTITY(1,1) PRIMARY KEY,
-        invoice_code VARCHAR(20) NOT NULL UNIQUE,
-        order_id INT NOT NULL UNIQUE,
-        subtotal INT NOT NULL,
-        discount_amount INT NOT NULL DEFAULT 0,
-        total_amount INT NOT NULL,
-        payment_method VARCHAR(20) NOT NULL,
-        payment_status VARCHAR(20) NOT NULL DEFAULT 'unpaid',
-        issued_at DATETIME NOT NULL DEFAULT GETDATE(),
-        paid_at DATETIME NULL,
-        note NVARCHAR(255) NULL,
-        CONSTRAINT FK_invoice_order
-            FOREIGN KEY (order_id) REFERENCES [order](id)
     );
 END
 GO

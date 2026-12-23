@@ -1,5 +1,5 @@
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from flask import Flask, redirect, url_for, session, render_template
 from sqlalchemy import func
@@ -89,7 +89,7 @@ def create_app(test_config=None):
         if not session.get("user_id"):
             return redirect(url_for("member1_auth.login"))
 
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
 
         today_start = datetime(
             now.year,
