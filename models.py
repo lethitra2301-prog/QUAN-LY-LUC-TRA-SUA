@@ -1,7 +1,12 @@
 
-from datetime import datetime
+from datetime import datetime, timezone
 from werkzeug.security import generate_password_hash, check_password_hash
 from extensions import db
+
+
+def utc_now():
+    """Thời điểm UTC hiện tại dạng naive, tương thích cột DATETIME."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class User(db.Model):
@@ -81,7 +86,7 @@ class StockMovement(db.Model):
     note = db.Column(db.Unicode(255))
     created_at = db.Column(
         db.DateTime,
-        default=datetime.utcnow,
+        default=utc_now,
         nullable=False
     )
     ingredient = db.relationship("Ingredient", backref="movements")
@@ -112,7 +117,7 @@ class Order(db.Model):
     )
     created_at = db.Column(
         db.DateTime,
-        default=datetime.utcnow,
+        default=utc_now,
         nullable=False
     )
     customer = db.relationship("Customer")
@@ -201,7 +206,7 @@ class Invoice(db.Model):
         nullable=False,
         default="unpaid"
     )
-    issued_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    issued_at = db.Column(db.DateTime, default=utc_now, nullable=False)
     paid_at = db.Column(db.DateTime)
     note = db.Column(db.String(255))
     order = db.relationship("Order", back_populates="invoice")

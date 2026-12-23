@@ -36,7 +36,7 @@ def index():
 @customers_bp.route("/<int:item_id>/edit", methods=["GET", "POST"])
 @login_required
 def form(item_id=None):
-    customer = Customer.query.get_or_404(item_id) if item_id else Customer()
+    customer = db.get_or_404(Customer, item_id) if item_id else Customer()
 
     if request.method == "POST":
         name = request.form.get("name", "").strip()
@@ -100,7 +100,7 @@ def form(item_id=None):
 @customers_bp.route("/<int:item_id>/delete", methods=["POST"])
 @login_required
 def delete(item_id):
-    customer = Customer.query.get_or_404(item_id)
+    customer = db.get_or_404(Customer, item_id)
 
     # Không xóa khách hàng đã phát sinh đơn hàng
     order = Order.query.filter_by(customer_id=customer.id).first()

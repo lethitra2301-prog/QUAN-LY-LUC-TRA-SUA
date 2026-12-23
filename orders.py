@@ -585,10 +585,7 @@ def detail(order_id):
 @orders_bp.route("/<int:order_id>/status", methods=["POST"])
 @login_required
 def update_status(order_id):
-    order = Order.query.options(
-        joinedload(Order.details),
-        joinedload(Order.invoice),
-    ).get_or_404(order_id)
+    order = db.get_or_404(Order, order_id)
 
     status = request.form.get("status", "").strip()
     allowed_next_statuses = STATUS_TRANSITIONS.get(order.status, ())
