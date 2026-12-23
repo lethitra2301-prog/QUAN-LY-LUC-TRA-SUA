@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta
 import pytest
 from flask import Flask
 
+import invoices as invoice_module
 from extensions import db
 from invoices import invoice_bp
 from models import (
@@ -410,6 +411,104 @@ def test_invoice_can_be_downloaded_as_pdf(sales_client):
     assert response.status_code == 200
     assert response.mimetype == "application/pdf"
     assert response.data.startswith(b"%PDF-")
+
+
+def test_invoice_email_attaches_pdf_and_records_audit(
+    sales_client,
+    monkeypatch,
+):
+    with sales_client.application.app_context():
+        customer = Customer.query.filter_by(name="Khách thử").one()
+        customer.email = "customer@example.test"
+        db.session.commit()
+
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.test")
+    monkeypatch.setenv("SMTP_PORT", "587")
+    monkeypatch.setenv("SMTP_FROM", "shop@example.test")
+    monkeypatch.setenv("SMTP_USERNAME", "shop")
+    monkeypatch.setenv("SMTP_PASSWORD", "test-password")
+    monkeypatch.setenv("SMTP_USE_TLS", "true")
+    sent_messages = []
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout):
+            assert host == "smtp.example.test"
+            assert port == 587
+            assert timeout == 20
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+        def starttls(self, context):
+            assert context is not None
+
+        def login(self, username, password):
+            assert username == "shop"
+            assert password == "test-password"
+
+        def send_message(self, message):
+            sent_messages.append(message)
+
+    monkeypatch.setattr(invoice_module.smtplib, "SMTP", FakeSMTP)
+    response = sales_client.post("/invoices/1/email")
+
+    assert response.status_code == 302
+    assert len(sent_messages) == 1
+    message = sent_messages[0]
+    assert message["To"] == "customer@example.test"
+    attachments = list(message.iter_attachments())
+    assert len(attachments) == 1
+    assert attachments[0].get_filename() == "HD000001.pdf"
+    assert attachments[0].get_content().startswith(b"%PDF-")
+    with sales_client.application.app_context():
+        assert SalesAuditLog.query.filter_by(
+            entity_type="invoice",
+            entity_id=1,
+            action="emailed",
+        ).count() == 1
+
+
+def test_invoice_email_requires_customer_email(sales_client):
+    response = sales_client.post("/invoices/1/email")
+
+    assert response.status_code == 302
+    with sales_client.application.app_context():
+        assert SalesAuditLog.query.filter_by(
+            entity_type="invoice",
+            entity_id=1,
+            action="emailed",
+        ).count() == 0
+
+
+def test_invoice_email_reports_missing_smtp_configuration(
+    sales_client,
+    monkeypatch,
+):
+    with sales_client.application.app_context():
+        customer = Customer.query.filter_by(name="Khách thử").one()
+        customer.email = "customer@example.test"
+        db.session.commit()
+    monkeypatch.delenv("SMTP_HOST", raising=False)
+    monkeypatch.delenv("SMTP_FROM", raising=False)
+
+    response = sales_client.post(
+        "/invoices/1/email",
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert "Chưa cấu hình SMTP_HOST và SMTP_FROM" in response.get_data(
+        as_text=True
+    )
+    with sales_client.application.app_context():
+        assert SalesAuditLog.query.filter_by(
+            entity_type="invoice",
+            entity_id=1,
+            action="emailed",
+        ).count() == 0
 
 
 def test_invoice_detail_renders_payment_controls(sales_client):

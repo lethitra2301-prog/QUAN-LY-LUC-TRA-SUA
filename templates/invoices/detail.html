@@ -17,6 +17,13 @@
             <button type="button" class="btn" onclick="window.print()">In hóa đơn</button>
             <a href="{{ url_for('invoices.download_pdf', invoice_id=invoice.id) }}"
                class="btn secondary">Tải PDF</a>
+            {% if invoice.order.customer and invoice.order.customer.email %}
+            <form method="POST"
+                  action="{{ url_for('invoices.email_invoice', invoice_id=invoice.id) }}"
+                  onsubmit="return confirm('Gửi bản PDF của hóa đơn đến email khách hàng?')">
+                <button type="submit" class="btn secondary">Gửi qua email</button>
+            </form>
+            {% endif %}
             <a href="{{ url_for('invoices.index') }}" class="btn secondary">Danh sách</a>
         </div>
     </div>

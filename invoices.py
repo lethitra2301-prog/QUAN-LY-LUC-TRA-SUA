@@ -1,12 +1,13 @@
 import csv
 import io
+import smtplib
 from datetime import datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
 from flask import (
-    Blueprint, Response, flash, redirect, render_template, request,
-    send_file, url_for
+    Blueprint, Response, current_app, flash, redirect, render_template,
+    request, send_file, url_for
 )
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
@@ -23,6 +24,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import joinedload, selectinload
 
 from extensions import db
+from email_service import SMTPConfigurationError, send_invoice_email
 from models import (
     Customer, Invoice, InvoiceTransaction, Order, OrderItem, SalesAuditLog
 )
@@ -526,18 +528,7 @@ def cancel(invoice_id):
     return redirect(url_for("invoices.detail", invoice_id=invoice.id))
 
 
-@invoice_bp.route("/<int:invoice_id>/pdf")
-@login_required
-def download_pdf(invoice_id):
-    invoice = Invoice.query.options(
-        joinedload(Invoice.order).joinedload(Order.customer),
-        joinedload(Invoice.order).joinedload(Order.details),
-        joinedload(Invoice.order).selectinload(Order.items).joinedload(
-            OrderItem.product
-        ),
-        selectinload(Invoice.transactions),
-    ).get_or_404(invoice_id)
-
+def _render_invoice_pdf(invoice):
     font_dir = Path(__file__).parent / "static" / "fonts"
     vietnamese_font = font_dir / "NotoSans.ttf"
     registered_fonts = set(pdfmetrics.getRegisteredFontNames())
@@ -658,10 +649,85 @@ def download_pdf(invoice_id):
         story.append(paragraph(f"Ghi chú: {invoice.note}"))
 
     document.build(story)
-    buffer.seek(0)
+    return buffer.getvalue()
+
+
+@invoice_bp.route("/<int:invoice_id>/pdf")
+@login_required
+def download_pdf(invoice_id):
+    invoice = Invoice.query.options(
+        joinedload(Invoice.order).joinedload(Order.customer),
+        joinedload(Invoice.order).joinedload(Order.details),
+        joinedload(Invoice.order).selectinload(Order.items).joinedload(
+            OrderItem.product
+        ),
+        selectinload(Invoice.transactions),
+    ).get_or_404(invoice_id)
+    pdf_content = _render_invoice_pdf(invoice)
     return send_file(
-        buffer,
+        io.BytesIO(pdf_content),
         mimetype="application/pdf",
         as_attachment=True,
         download_name=f"{invoice.invoice_code}.pdf",
     )
+
+
+@invoice_bp.route("/<int:invoice_id>/email", methods=["POST"])
+@login_required
+def email_invoice(invoice_id):
+    invoice = Invoice.query.options(
+        joinedload(Invoice.order).joinedload(Order.customer),
+        joinedload(Invoice.order).joinedload(Order.details),
+        joinedload(Invoice.order).selectinload(Order.items).joinedload(
+            OrderItem.product
+        ),
+        selectinload(Invoice.transactions),
+    ).get_or_404(invoice_id)
+
+    customer = invoice.order.customer
+    if not customer or not customer.email:
+        flash("Khách hàng chưa có địa chỉ email để nhận hóa đơn.", "warning")
+        return redirect(url_for("invoices.detail", invoice_id=invoice.id))
+
+    try:
+        pdf_content = _render_invoice_pdf(invoice)
+        send_invoice_email(
+            customer.email,
+            invoice.invoice_code,
+            pdf_content,
+        )
+    except SMTPConfigurationError as error:
+        flash(str(error), "danger")
+        return redirect(url_for("invoices.detail", invoice_id=invoice.id))
+    except (smtplib.SMTPException, OSError):
+        current_app.logger.exception(
+            "Could not email invoice %s.", invoice.invoice_code
+        )
+        flash(
+            "Không gửi được hóa đơn. Hãy kiểm tra cấu hình và kết nối SMTP.",
+            "danger"
+        )
+        return redirect(url_for("invoices.detail", invoice_id=invoice.id))
+
+    record_sales_event(
+        "invoice",
+        invoice.id,
+        "emailed",
+        f"Đã gửi PDF hóa đơn đến {customer.email}.",
+        after={"recipient": customer.email},
+    )
+    try:
+        db.session.commit()
+        flash("Đã gửi hóa đơn đến email khách hàng.", "success")
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception(
+            "Invoice %s was emailed but audit logging failed.",
+            invoice.invoice_code,
+        )
+        flash(
+            "Email đã gửi, nhưng không lưu được nhật ký thao tác.",
+            "warning"
+        )
+
+    return redirect(url_for("invoices.detail", invoice_id=invoice.id))
