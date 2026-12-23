@@ -16,6 +16,7 @@ def index():
     q = request.args.get("q", "").strip()
     active = request.args.get("active", "").strip()
     sort = request.args.get("sort", "newest").strip()
+    position = request.args.get("position", "").strip()
 
     query = Employee.query
 
@@ -35,6 +36,10 @@ def index():
     elif active == "0":
         query = query.filter(Employee.active == False)
 
+    # Lọc nhân viên theo chức vụ
+    if position:
+        query = query.filter(Employee.position == position)
+
     # Các lựa chọn sắp xếp được cho phép
     sort_options = {
         "newest": Employee.id.desc(),
@@ -48,6 +53,17 @@ def index():
         sort = "newest"
 
     employees = query.order_by(sort_options[sort]).all()
+
+    # Lấy danh sách chức vụ đang có trong cơ sở dữ liệu
+    positions = [
+        item[0]
+        for item in db.session.query(Employee.position)
+        .filter(Employee.position.isnot(None))
+        .filter(Employee.position != "")
+        .distinct()
+        .order_by(Employee.position.asc())
+        .all()
+    ]
 
     # Thống kê số lượng nhân viên theo trạng thái
     total_active = Employee.query.filter_by(active=True).count()
@@ -64,6 +80,8 @@ def index():
         employee=None,
         active_filter=active,
         sort_by=sort,
+        position_filter=position,
+        positions=positions,
         total_active=total_active,
         total_inactive=total_inactive,
         total_salary=total_salary
@@ -142,6 +160,17 @@ def form(item_id=None):
 
     employees = Employee.query.order_by(Employee.id.desc()).all()
 
+    # Lấy danh sách chức vụ trong cơ sở dữ liệu
+    positions = [
+        item[0]
+        for item in db.session.query(Employee.position)
+        .filter(Employee.position.isnot(None))
+        .filter(Employee.position != "")
+        .distinct()
+        .order_by(Employee.position.asc())
+        .all()
+    ]
+
     # Thống kê số lượng nhân viên theo trạng thái
     total_active = Employee.query.filter_by(active=True).count()
     total_inactive = Employee.query.filter_by(active=False).count()
@@ -157,6 +186,8 @@ def form(item_id=None):
         employee=employee,
         active_filter="",
         sort_by="newest",
+        position_filter="",
+        positions=positions,
         total_active=total_active,
         total_inactive=total_inactive,
         total_salary=total_salary
