@@ -618,7 +618,27 @@ document.addEventListener("DOMContentLoaded", function () {
             maintainAspectRatio: false,
             plugins: {
                 legend: {
-                    position: "right"
+                    position: "right",
+                    labels: {
+                       generateLabels: function(chart) {
+                            const data = chart.data;
+                            const dataset = data.datasets[0];
+
+                            return data.labels.map((label, index) => {
+                                const quantity = dataset.data[index];
+                                const percentage = chartData.percentages[index];
+
+                                return {
+                                   text: `${label}: ${quantity} sản phẩm (${percentage}%)`,
+                                   fillStyle: dataset.backgroundColor[index],
+                                   strokeStyle: "#ffffff",
+                                   lineWidth: 2,
+                                   hidden: false,
+                                   index: index
+                                };
+                            });
+                        }
+                    }
                 },
                 tooltip: {
                     callbacks: {
