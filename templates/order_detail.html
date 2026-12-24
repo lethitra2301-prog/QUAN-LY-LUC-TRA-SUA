@@ -4,6 +4,7 @@
 {% block title %}Chi tiết đơn hàng{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/orders.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/invoices.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -56,7 +57,7 @@
     }
 </style>
 
-<div class="invoice-container order-detail-page">
+<div class="invoice-page invoice-container order-detail-page">
 
     <div class="topline no-print">
         <div>
@@ -93,67 +94,49 @@
         </div>
     </div>
 
-    <div class="panel">
-        <div class="invoice-heading">
+    <div class="panel invoice-paper">
+        <div class="invoice-paper-heading">
+            <div class="invoice-mark">🍵</div>
+            <p class="eyebrow">QUÁN LỤC TRÀ SỮA</p>
             <h2>PHIẾU ĐƠN HÀNG</h2>
-            <p>QUÁN TRÀ SỮA</p>
-            <p>Mã đơn hàng: #{{ order.id }}</p>
-            <p>Ngày lập:
-                {{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "—" }}
-            </p>
+            <p class="muted">Mã đơn hàng: <strong>#{{ order.id }}</strong></p>
+            <p class="muted">Ngày lập: {{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "—" }}</p>
             {% if order.invoice %}
-            <p>Mã hóa đơn: {{ order.invoice.invoice_code }}</p>
+            <p class="muted">Mã hóa đơn: <strong>{{ order.invoice.invoice_code }}</strong></p>
             {% endif %}
         </div>
 
-        <hr>
-
-        <h3>Thông tin đơn hàng</h3>
-
-        <p>
-            <strong>Khách hàng:</strong>
-            {{ order.customer.name if order.customer else "Khách lẻ" }}
-        </p>
-
-        <p>
-            <strong>Số điện thoại:</strong>
-            {{ order.customer.phone if order.customer and order.customer.phone else "—" }}
-        </p>
-
-        <p>
-            <strong>Nhân viên:</strong>
-            {{ order.employee.name if order.employee else "Chưa xác định" }}
-        </p>
-
-        <p>
-            <strong>Địa chỉ giao hàng:</strong>
-            {{ order.delivery_address or "Không yêu cầu giao hàng" }}
-        </p>
-
-        <p>
-            <strong>Phương thức thanh toán:</strong>
-            {% if order.payment_method == "cash" %}Tiền mặt
-            {% elif order.payment_method == "card" %}Thẻ
-            {% else %}Chuyển khoản{% endif %}
-        </p>
-
-        <p>
-            <strong>Trạng thái:</strong>
-            <span class="order-status-badge
-                {% if order.status == 'Hoàn thành' %}is-complete
-                {% elif order.status == 'Đang chuẩn bị' %}is-preparing
-                {% elif order.status == 'Đã hủy' %}is-cancelled
-                {% else %}is-pending{% endif %}">
-                {{ order.status }}
-            </span>
-        </p>
+        <div class="invoice-meta">
+            <p><span>Khách hàng</span><strong>{{ order.customer.name if order.customer else "Khách lẻ" }}</strong></p>
+            <p><span>Số điện thoại</span><strong>{{ order.customer.phone if order.customer and order.customer.phone else "—" }}</strong></p>
+            <p><span>Nhân viên</span><strong>{{ order.employee.name if order.employee else "Chưa xác định" }}</strong></p>
+            <p><span>Địa chỉ giao hàng</span><strong>{{ order.delivery_address or "Không yêu cầu giao hàng" }}</strong></p>
+            <p>
+                <span>Phương thức thanh toán</span>
+                <strong>
+                    {% if order.payment_method == "cash" %}Tiền mặt
+                    {% elif order.payment_method == "card" %}Thẻ
+                    {% else %}Chuyển khoản{% endif %}
+                </strong>
+            </p>
+            <p>
+                <span>Trạng thái</span>
+                <strong class="order-status-badge
+                    {% if order.status == 'Hoàn thành' %}is-complete
+                    {% elif order.status == 'Đang chuẩn bị' %}is-preparing
+                    {% elif order.status == 'Đã hủy' %}is-cancelled
+                    {% else %}is-pending{% endif %}">
+                    {{ order.status }}
+                </strong>
+            </p>
+        </div>
     </div>
 
-    <div class="panel" style="margin-top:20px;">
+    <div class="panel invoice-paper" style="margin-top:20px;">
         <h3>Chi tiết sản phẩm</h3>
 
         <div class="table-wrap">
-            <table>
+            <table class="invoice-table">
                 <thead>
                     <tr>
                         <th>STT</th>
@@ -195,23 +178,21 @@
             </table>
         </div>
 
-        <div class="invoice-total">
-            <p>Tạm tính: {{ "{:,.0f}".format(order.subtotal) }} đ</p>
+        <div class="invoice-totals">
+            <p><span>Tạm tính</span><strong>{{ "{:,.0f}".format(order.subtotal) }} đ</strong></p>
             {% if order.discount_amount %}
             <p>
-                Giảm giá{% if order.details.coupon_code %} ({{ order.details.coupon_code }}){% endif %}:
-                - {{ "{:,.0f}".format(order.discount_amount) }} đ
+                <span>Giảm giá{% if order.details.coupon_code %} ({{ order.details.coupon_code }}){% endif %}</span>
+                <strong>- {{ "{:,.0f}".format(order.discount_amount) }} đ</strong>
             </p>
             {% endif %}
-            <p>Tổng thanh toán: {{ "{:,.0f}".format(order.total) }} đ</p>
+            <p class="invoice-grand-total">
+                <span>Tổng thanh toán</span>
+                <strong>{{ "{:,.0f}".format(order.total) }} đ</strong>
+            </p>
         </div>
 
-        <hr>
-
-        <div class="invoice-heading">
-            <p>Cảm ơn quý khách đã mua hàng!</p>
-            <p>Hẹn gặp lại quý khách.</p>
-        </div>
+        <p class="invoice-thanks">Cảm ơn quý khách đã mua hàng và hẹn gặp lại!</p>
     </div>
 
     {% if order.details and order.details.cancel_reason %}
