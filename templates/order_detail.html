@@ -288,19 +288,19 @@
     <div class="panel no-print" style="margin-top:20px;">
         <h3>Cập nhật trạng thái đơn hàng</h3>
 
-        {% if next_statuses %}
         <form method="POST"
               action="{{ url_for('orders.update_status', order_id=order.id) }}">
 
             <label for="status">Trạng thái đơn hàng</label>
 
             <select name="status" id="status">
-                {% for status in next_statuses %}
-                <option value="{{ status }}">
+                {% for status in statuses %}
+                <option value="{{ status }}"{% if status == order.status %} selected{% endif %}>
                     {{ status }}
                 </option>
                 {% endfor %}
             </select>
+            <p class="muted">Có thể chọn trạng thái bất kỳ; tồn kho và hóa đơn sẽ được cập nhật theo trạng thái.</p>
 
             <label for="cancel_reason">Lý do hủy (bắt buộc nếu chọn hủy)</label>
             <textarea name="cancel_reason" id="cancel_reason" maxlength="255"
@@ -310,9 +310,6 @@
                 Cập nhật trạng thái
             </button>
         </form>
-        {% else %}
-        <p class="muted">Đơn hàng đã ở trạng thái cuối, không thể chuyển tiếp.</p>
-        {% endif %}
     </div>
 
 </div>
