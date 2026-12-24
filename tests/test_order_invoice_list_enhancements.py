@@ -204,18 +204,19 @@ def test_order_and_coupon_pages_render(sales_client):
         assert response.status_code == 200, path
 
 
-def test_order_detail_shows_all_statuses_but_disables_invalid_transitions(
-    sales_client,
-):
+def test_order_detail_allows_selecting_every_status(sales_client):
     response = sales_client.get("/orders/2")
 
     assert response.status_code == 200
     page = response.get_data(as_text=True)
-    assert '<option value="Đã xác nhận" selected>' in page
-    assert '<option value="Đã hủy">' in page
-    assert '<option value="Hoàn thành"' in page
-    assert '<option value="Hoàn thành" disabled>' in page
-    assert "Trạng thái chưa thể chuyển tới sẽ bị khóa." in page
+    status_select = page.split('<select name="status" id="status">', 1)[1]
+    status_select = status_select.split("</select>", 1)[0]
+    assert 'value="Chờ xử lý"' in status_select
+    assert 'value="Đã xác nhận"' in status_select
+    assert 'value="Đã hủy"' in status_select
+    assert 'value="Hoàn thành"' in status_select
+    assert "disabled" not in status_select
+    assert "tồn kho và hóa đơn sẽ được cập nhật theo trạng thái" in page
 
 
 def test_coupon_applies_to_order_and_is_copied_to_invoice(sales_client):
@@ -329,7 +330,9 @@ def test_pending_order_can_be_edited_and_processed_order_cannot(sales_client):
     assert response.status_code == 302
 
 
-def test_order_status_requires_valid_transition_and_cancel_reason(sales_client):
+def test_order_status_rejects_unknown_status_and_requires_cancel_reason(
+    sales_client,
+):
     client = sales_client
     with client.application.app_context():
         order = Order.query.filter_by(status="Đang chuẩn bị").one()
@@ -337,7 +340,7 @@ def test_order_status_requires_valid_transition_and_cancel_reason(sales_client):
 
     response = client.post(
         f"/orders/{order_id}/status",
-        data={"status": "Hoàn thành"},
+        data={"status": "Trạng thái không hợp lệ"},
     )
     assert response.status_code == 302
     with client.application.app_context():
@@ -391,6 +394,92 @@ def _create_order_for_stock_test(client, stock_quantity, recipe_quantity=None):
             ))
         db.session.commit()
         return order.id, ingredient.id
+
+
+def test_status_change_can_skip_stages_and_reconciles_inventory(sales_client):
+    order_id, ingredient_id = _create_order_for_stock_test(
+        sales_client,
+        stock_quantity=10,
+        recipe_quantity=0.25,
+    )
+
+    response = sales_client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Hoàn thành"},
+    )
+    assert response.status_code == 302
+    with sales_client.application.app_context():
+        assert db.session.get(Order, order_id).status == "Hoàn thành"
+        assert db.session.get(Ingredient, ingredient_id).quantity == 9.5
+        assert OrderIngredientMovement.query.filter_by(
+            order_id=order_id,
+            movement_type="OUT",
+        ).one().quantity == 0.5
+
+    response = sales_client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Chờ xác nhận"},
+    )
+    assert response.status_code == 302
+    with sales_client.application.app_context():
+        assert db.session.get(Order, order_id).status == "Chờ xác nhận"
+        assert db.session.get(Ingredient, ingredient_id).quantity == 10
+
+    response = sales_client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Đang giao hàng"},
+    )
+    assert response.status_code == 302
+    with sales_client.application.app_context():
+        assert db.session.get(Order, order_id).status == "Đang giao hàng"
+        assert db.session.get(Ingredient, ingredient_id).quantity == 9.5
+        assert OrderIngredientMovement.query.filter_by(
+            order_id=order_id,
+            movement_type="OUT",
+        ).count() == 2
+
+
+def test_reopening_cancelled_order_reopens_invoice_and_deducts_stock(
+    sales_client,
+):
+    order_id, ingredient_id = _create_order_for_stock_test(
+        sales_client,
+        stock_quantity=10,
+        recipe_quantity=0.25,
+    )
+    with sales_client.application.app_context():
+        order = db.session.get(Order, order_id)
+        db.session.add(Invoice(
+            invoice_code="HD-REOPEN",
+            order=order,
+            subtotal=30000,
+            total_amount=30000,
+            payment_method="cash",
+            payment_status="unpaid",
+        ))
+        db.session.commit()
+
+    response = sales_client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Đã hủy", "cancel_reason": "Khách đổi ý"},
+    )
+    assert response.status_code == 302
+
+    response = sales_client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Hoàn thành"},
+    )
+    assert response.status_code == 302
+    with sales_client.application.app_context():
+        order = db.session.get(Order, order_id)
+        assert order.status == "Hoàn thành"
+        assert order.details.cancel_reason is None
+        assert order.invoice.payment_status == "unpaid"
+        assert any(
+            transaction.transaction_type == "cancellation"
+            for transaction in order.invoice.transactions
+        )
+        assert db.session.get(Ingredient, ingredient_id).quantity == 9.5
 
 
 def test_processing_order_requires_product_recipe(sales_client):
