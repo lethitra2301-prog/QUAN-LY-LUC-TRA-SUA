@@ -42,15 +42,11 @@ LEGACY_STATUSES = [
 ALLOWED_STATUSES = ORDER_STATUSES + LEGACY_STATUSES
 EDITABLE_STATUSES = {"Chờ xác nhận", "Chờ xử lý"}
 PAYMENT_METHODS = {"cash", "card", "transfer"}
-STATUS_TRANSITIONS = {
-    "Chờ xác nhận": ("Đã xác nhận", "Đã hủy"),
-    "Chờ xử lý": ("Đã xác nhận", "Đã hủy"),
-    "Đã xác nhận": ("Đang xử lý", "Đã hủy"),
-    "Đang xử lý": ("Đang giao hàng", "Đã hủy"),
-    "Đang chuẩn bị": ("Đang giao hàng", "Đã hủy"),
-    "Đang giao hàng": ("Hoàn thành",),
-    "Hoàn thành": (),
-    "Đã hủy": (),
+STOCK_CONSUMING_STATUSES = {
+    "Đang xử lý",
+    "Đang chuẩn bị",
+    "Đang giao hàng",
+    "Hoàn thành",
 }
 
 
@@ -278,10 +274,27 @@ def _order_audit_snapshot(order):
     }
 
 
+def _get_order_ingredient_balances(order):
+    movements = OrderIngredientMovement.query.filter_by(
+        order_id=order.id
+    ).order_by(OrderIngredientMovement.ingredient_id).with_for_update().all()
+    balances = {}
+    for movement in movements:
+        direction = 1 if movement.movement_type == "OUT" else -1
+        balances[movement.ingredient_id] = (
+            balances.get(movement.ingredient_id, 0)
+            + direction * movement.quantity
+        )
+    return balances
+
+
 def _deduct_order_ingredients(order):
     if not order.items:
         raise ValueError("Đơn hàng chưa có sản phẩm để xuất nguyên liệu.")
-    if OrderIngredientMovement.query.filter_by(order_id=order.id).first():
+    if any(
+        not math.isclose(quantity, 0, abs_tol=1e-9)
+        for quantity in _get_order_ingredient_balances(order).values()
+    ):
         raise ValueError(
             "Kho đã ghi nhận biến động cho đơn này; cần kiểm tra lịch sử trước khi xử lý lại."
         )
@@ -341,16 +354,7 @@ def _deduct_order_ingredients(order):
 
 
 def _restore_order_ingredients(order):
-    movements = OrderIngredientMovement.query.filter_by(
-        order_id=order.id
-    ).order_by(OrderIngredientMovement.ingredient_id).with_for_update().all()
-    outstanding = {}
-    for movement in movements:
-        direction = 1 if movement.movement_type == "OUT" else -1
-        outstanding[movement.ingredient_id] = (
-            outstanding.get(movement.ingredient_id, 0)
-            + direction * movement.quantity
-        )
+    outstanding = _get_order_ingredient_balances(order)
 
     ingredients = {
         ingredient.id: ingredient
@@ -716,7 +720,6 @@ def detail(order_id):
             order_id=order.id
         ).order_by(OrderIngredientMovement.created_at.desc()).all(),
         statuses=ALLOWED_STATUSES,
-        next_statuses=STATUS_TRANSITIONS.get(order.status, ()),
         can_edit=(
             order.status in EDITABLE_STATUSES and order.invoice is None
         ),
@@ -736,10 +739,12 @@ def update_status(order_id):
     }
 
     status = request.form.get("status", "").strip()
-    allowed_next_statuses = STATUS_TRANSITIONS.get(order.status, ())
+    if status not in ALLOWED_STATUSES:
+        flash("Trạng thái đơn hàng không hợp lệ.", "danger")
+        return redirect(url_for("orders.detail", order_id=order.id))
 
-    if status not in allowed_next_statuses:
-        flash("Không thể chuyển đơn hàng sang trạng thái này.", "danger")
+    if status == order.status:
+        flash("Đơn hàng đã ở trạng thái này.", "info")
         return redirect(url_for("orders.detail", order_id=order.id))
 
     cancel_reason = request.form.get("cancel_reason", "").strip()
@@ -762,10 +767,36 @@ def update_status(order_id):
         return redirect(url_for("orders.detail", order_id=order.id))
 
     try:
-        if status == "Đang xử lý":
+        was_stock_consuming = order.status in STOCK_CONSUMING_STATUSES
+        will_consume_stock = status in STOCK_CONSUMING_STATUSES
+
+        if will_consume_stock and not was_stock_consuming:
             _deduct_order_ingredients(order)
-        if status == "Đã hủy":
+        elif was_stock_consuming and not will_consume_stock:
             _restore_order_ingredients(order)
+
+        if before["status"] == "Đã hủy":
+            if order.details:
+                order.details.cancel_reason = None
+            if order.invoice and order.invoice.payment_status == "cancelled":
+                invoice_before = {
+                    "payment_status": order.invoice.payment_status,
+                    "balance_due": order.invoice.balance_due,
+                }
+                order.invoice.payment_status = "unpaid"
+                record_sales_event(
+                    "invoice",
+                    order.invoice.id,
+                    "reopened",
+                    f"Hóa đơn được mở lại theo đơn hàng #{order.id}.",
+                    before=invoice_before,
+                    after={
+                        "payment_status": order.invoice.payment_status,
+                        "balance_due": order.invoice.balance_due,
+                    },
+                )
+
+        if status == "Đã hủy":
             if order.details is None:
                 order.details = OrderDetails(subtotal=order.total)
             order.details.cancel_reason = cancel_reason
