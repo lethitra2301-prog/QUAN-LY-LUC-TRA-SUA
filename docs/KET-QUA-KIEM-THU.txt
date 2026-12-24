@@ -3,44 +3,36 @@
 
 Cong cu: Python 3.13.14, Pytest 9.2.0
 Nguoi thuc hien: Thanh vien 6
-Ngay kiem thu: 20/12/2026
+Ngay kiem thu: 24/12/2026
 
 Lenh kiem thu:
-python -m pytest -v
+python -m pytest -q
 
 TONG HOP KET QUA
 ----------------
-Tong so test case: 49
-Passed: 39
-Failed: 10
-Ty le Passed: 79.59%
-
-CHI TIET
---------
-1. Dang nhap, dang xuat: 14 Passed, 0 Failed.
-2. Dang ky tai khoan: 1 Passed, 5 Failed.
-3. Quan ly san pham: 0 Passed, 5 Failed.
-4. Cac nhom kiem thu con lai: 24 Passed, 0 Failed.
+Tong so test case: 141
+Passed: 141
+Failed: 0
+Ty le Passed: 100%
 
 Thong tin bo sung:
-- 6 warnings.
+- 18 warnings.
 - 3 subtests passed.
+- Thoi gian chay: 50.48 giay.
 
-CAC VAN DE DUOC GHI NHAN
-------------------------
-- Quan ly san pham: loi BuildError khi tao URL endpoint,
-  ham xu ly form khong tra ve response hop le va yeu cau xoa
-  san pham tra ve HTTP 404.
-- Dang ky tai khoan: 5 test that bai do thieu template
-  register.html.
-- Quan ly kho: loi BuildError products.index cua lan kiem thu
-  truoc khong con xuat hien trong lan kiem thu moi nhat.
+CAC CANH BAO DUOC GHI NHAN
+--------------------------
+- 16 LegacyAPIWarning lien quan den Query.get() trong SQLAlchemy 2.0.
+- 2 DeprecationWarning lien quan den datetime.utcnow()
+  tai invoices.py:321.
 
 KET LUAN
 --------
-Co 39/49 test case dat yeu cau, tuong ung 79.59%.
-Con 10 test case that bai, gom 5 test quan ly san pham
-va 5 test dang ky tai khoan.
+Co 141/141 test case dat yeu cau, tuong ung ty le Passed 100%.
+Khong ghi nhan test case that bai trong lan kiem thu nay.
+
+Cac warnings khong lam test case that bai va can duoc
+thanh vien phu trach ma nguon lien quan xem xet.
 
 Thanh vien 6 ghi nhan va bao cao ket qua kiem thu,
 khong tu y sua code chuc nang cua thanh vien khac.
