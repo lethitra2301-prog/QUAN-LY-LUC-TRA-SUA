@@ -27,10 +27,17 @@ python -m venv .venv
 
 **Bước 4:** Kích hoạt môi trường ảo trên Windows:
 
+- Nếu sử dụng PowerShell:
+
 ```powershell
-.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 ```
 
+- Nếu sử dụng Command Prompt (CMD):
+
+```cmd
+.venv\Scripts\activate.bat
+```
 **Bước 5:** Cài đặt các thư viện cần thiết:
 
 ```bash
@@ -130,6 +137,20 @@ Các thao tác:
 - Xuất dữ liệu báo cáo.
 
 Lưu ý: Các chức năng cần được kiểm tra trên ứng dụng thực tế trước khi sử dụng chính thức.
+## 5. Lưu ý về trạng thái kiểm thử
+
+Theo kết quả kiểm thử ngày 23/12/2026:
+
+- Tổng số trường hợp kiểm thử: 65.
+- Số trường hợp đạt: 53.
+- Số trường hợp chưa đạt: 12.
+- Tỷ lệ kiểm thử đạt: 81,54%.
+
+Các lỗi còn tồn tại tập trung ở nhóm chức năng đăng nhập, đăng xuất và đăng ký tài khoản.
+
+Nhóm chức năng sản phẩm và kho từng ghi nhận lỗi trong các đợt kiểm thử trước, nhưng không xuất hiện lại trong lần kiểm thử tổng thể gần nhất. Cần tiếp tục theo dõi và xác nhận.
+
+Kết quả kiểm thử trên là căn cứ đánh giá tình trạng phần mềm tại thời điểm thực hiện, không đồng nghĩa toàn bộ chức năng đã được nghiệm thu.
 
 
 ## 6. Xử lý một số vấn đề thường gặp

@@ -8,9 +8,10 @@ Ghi nhận, phân loại và theo dõi các vấn đề phát hiện trong quá 
 
 | Mã lỗi | Chức năng | Mô tả | Mức độ | Trạng thái |
 |---|---|---|---|---|
-| BUG001 | Quản lý sản phẩm | 5 test case thất bại do lỗi endpoint, hàm xử lý form không trả về response hợp lệ và yêu cầu xóa sản phẩm trả về HTTP 404. | Cao | Chờ xác minh và xử lý |
-| BUG002 | Quản lý kho | Lỗi BuildError do template gọi endpoint products.index trong môi trường kiểm thử ở lần chạy trước. Lỗi không còn xuất hiện trong lần kiểm thử mới nhất. | Trung bình | Chờ xác nhận |
-| BUG003 | Đăng ký tài khoản | 5 test case thất bại do ứng dụng không tìm thấy template register.html khi hiển thị trang đăng ký. | Cao | Chờ xác minh và xử lý |
+| BUG001 | Quản lý sản phẩm | Các lỗi endpoint và xử lý yêu cầu sản phẩm được ghi nhận ở lần kiểm thử trước, không tái xuất hiện trong lần kiểm thử toàn bộ mới nhất. | Cao | Chưa tái xuất hiện, cần theo dõi |
+| BUG002 | Quản lý kho | Lỗi BuildError liên quan đến endpoint products.index được ghi nhận ở lần kiểm thử trước, không tái xuất hiện trong lần kiểm thử toàn bộ mới nhất. | Trung bình | Chưa tái xuất hiện, cần theo dõi |
+| BUG003 | Đăng ký tài khoản | 5 test case chưa đạt, liên quan đến tải trang đăng ký và xử lý biểu mẫu đăng ký. | Cao | Chờ xác minh và xử lý |
+| BUG004 | Đăng nhập, đăng xuất | 7 test case chưa đạt, liên quan đến xác thực tài khoản, đăng xuất và tải trang đăng nhập. | Cao | Chờ xác minh và xử lý |
 
 ## 3. Chi tiết lỗi
 
@@ -18,42 +19,63 @@ Ghi nhận, phân loại và theo dõi các vấn đề phát hiện trong quá 
 
 - **Mã lỗi:** BUG001
 - **Chức năng:** Quản lý sản phẩm.
-- **Bước phát hiện:** Chạy kiểm thử tự động bằng Pytest.
-- **Kết quả thực tế:** Có 5 test case thất bại. Các lỗi gồm BuildError khi tạo URL endpoint, hàm xử lý form không trả về response hợp lệ và yêu cầu xóa sản phẩm trả về HTTP 404.
-- **Nguyên nhân sơ bộ:** Các endpoint hoặc chức năng xử lý sản phẩm trong môi trường kiểm thử chưa đáp ứng yêu cầu của các test case.
-- **Mức độ:** Cao.
-- **Trạng thái:** Chờ xác minh và xử lý.
+- **Bước phát hiện:** Chạy kiểm thử tự động bằng Pytest ở lần kiểm thử trước.
+- **Kết quả thực tế trước đây:** Có 5 test case thất bại, gồm lỗi BuildError khi tạo URL endpoint, hàm xử lý form không trả về response hợp lệ và yêu cầu xóa sản phẩm trả về HTTP 404.
+- **Kết quả kiểm thử mới nhất:** Không ghi nhận test case thất bại thuộc nhóm quản lý sản phẩm trong lần chạy toàn bộ ngày 23/12/2026.
+- **Trạng thái:** Chưa tái xuất hiện, cần theo dõi.
 
 ### BUG002 – Lỗi endpoint khi hiển thị trang quản lý kho
 
 - **Mã lỗi:** BUG002
 - **Chức năng:** Quản lý kho.
 - **Bước phát hiện:** Chạy kiểm thử trang quản lý kho sau khi đăng nhập.
-- **Kết quả thực tế:** Lần kiểm thử trước thất bại với lỗi BuildError do template base.html gọi url_for('products.index') nhưng endpoint chưa được đăng ký trong ứng dụng kiểm thử.
-- **Kết quả kiểm thử mới nhất:** Không còn test quản lý kho nào thất bại trong lần chạy toàn bộ bộ kiểm thử.
-- **Mức độ:** Trung bình.
-- **Trạng thái:** Chờ xác nhận.
+- **Kết quả thực tế trước đây:** Lỗi BuildError do template base.html gọi url_for('products.index') nhưng endpoint chưa được đăng ký trong ứng dụng kiểm thử.
+- **Kết quả kiểm thử mới nhất:** Không ghi nhận test case thất bại thuộc nhóm quản lý kho trong lần chạy toàn bộ ngày 23/12/2026.
+- **Trạng thái:** Chưa tái xuất hiện, cần theo dõi.
 
-### BUG003 – Thiếu template trang đăng ký tài khoản
+### BUG003 – Lỗi trong chức năng đăng ký tài khoản
 
 - **Mã lỗi:** BUG003
 - **Chức năng:** Đăng ký tài khoản.
 - **Bước phát hiện:** Chạy kiểm thử tự động bằng Pytest.
-- **Kết quả thực tế:** 5 test case thất bại với lỗi TemplateNotFound: register.html khi ứng dụng cần hiển thị trang đăng ký.
-- **Nguyên nhân sơ bộ:** Chưa có template register.html trong thư mục templates tại thời điểm kiểm thử.
+- **Kết quả thực tế:** Có 5 test case chưa đạt, liên quan đến tải trang đăng ký, gửi biểu mẫu thiếu thông tin, xác nhận mật khẩu không khớp, mật khẩu không đáp ứng yêu cầu và tên tài khoản đã tồn tại.
+- **Nguyên nhân cần xác minh:** Cần kiểm tra template đăng ký, route xử lý biểu mẫu, dữ liệu đầu vào và cơ chế kiểm tra tài khoản trùng lặp.
+- **Mức độ:** Cao.
+- **Trạng thái:** Chờ xác minh và xử lý.
+
+### BUG004 – Các trường hợp kiểm thử đăng nhập và đăng xuất chưa đạt
+
+- **Mã lỗi:** BUG004
+- **Chức năng:** Đăng nhập và đăng xuất.
+- **Bước phát hiện:** Chạy kiểm thử tự động bằng Pytest ngày 23/12/2026.
+- **Kết quả thực tế:** Có 7 test case chưa đạt, liên quan đến:
+  - Đăng nhập bằng mật khẩu không chính xác.
+  - Đăng nhập bằng tên tài khoản không tồn tại.
+  - Đăng nhập khi bỏ trống tên tài khoản.
+  - Đăng nhập khi bỏ trống mật khẩu.
+  - Đăng nhập bằng tài khoản không hoạt động.
+  - Đăng xuất.
+  - Kiểm tra khả năng tải trang đăng nhập.
+- **Nguyên nhân cần xác minh:** Cần kiểm tra cấu hình ứng dụng, dữ liệu kiểm thử, quá trình xử lý xác thực và cơ chế quản lý phiên đăng nhập.
 - **Mức độ:** Cao.
 - **Trạng thái:** Chờ xác minh và xử lý.
 
 ## 4. Tổng hợp kết quả
 
-- Tổng số test case: 49.
-- Số test Passed: 39.
-- Số test Failed: 10.
-- Tỷ lệ Passed: 79,59%.
-- Số nhóm vấn đề được ghi nhận: 3.
-- Các test đăng nhập, đăng xuất và các nhóm kiểm thử còn lại ngoài đăng ký, sản phẩm đều đạt trong lần chạy mới nhất.
+Theo lần kiểm thử toàn bộ mới nhất ngày 23/12/2026:
 
-Lưu ý: BUG001 và BUG003 vẫn còn xuất hiện trong kết quả kiểm thử mới nhất. BUG002 không còn tái xuất hiện nhưng cần xác nhận trước khi đóng lỗi.
+- Tổng số test case: 65.
+- Số test Passed: 53.
+- Số test Failed: 12.
+- Tỷ lệ Passed: 81,54%.
+- Số warnings: 3.
+- Số subtests thành công: 3.
+- Số test thất bại thuộc nhóm đăng nhập, đăng xuất: 7.
+- Số test thất bại thuộc nhóm đăng ký tài khoản: 5.
+
+Các nhóm kiểm thử còn lại không ghi nhận test case thất bại trong lần chạy mới nhất.
+
+Lưu ý: BUG001 và BUG002 là các vấn đề ghi nhận ở lần kiểm thử trước, chưa tái xuất hiện trong lần kiểm thử mới nhất. BUG003 và BUG004 vẫn cần được phối hợp xác minh và kiểm tra lại.
 
 ## 5. Quy trình xử lý lỗi
 
@@ -69,7 +91,8 @@ Lưu ý: BUG001 và BUG003 vẫn còn xuất hiện trong kết quả kiểm th�
 - **Đang xử lý:** Thành viên phụ trách đang khắc phục.
 - **Đã sửa:** Thành viên phụ trách thông báo đã sửa.
 - **Đã kiểm tra lại:** Thành viên 6 đã chạy kiểm thử và xác nhận kết quả.
+- **Chưa tái xuất hiện, cần theo dõi:** Lỗi không xuất hiện trong lần kiểm thử mới nhất nhưng chưa đủ căn cứ để kết luận đã được khắc phục hoàn toàn.
 
 **Người lập báo cáo:** Thành viên 6
 
-**Ngày ghi nhận:** 20/12/2026
+**Ngày cập nhật:** 23/12/2026
