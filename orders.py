@@ -715,6 +715,7 @@ def detail(order_id):
         ingredient_movements=OrderIngredientMovement.query.filter_by(
             order_id=order.id
         ).order_by(OrderIngredientMovement.created_at.desc()).all(),
+        statuses=ALLOWED_STATUSES,
         next_statuses=STATUS_TRANSITIONS.get(order.status, ()),
         can_edit=(
             order.status in EDITABLE_STATUSES and order.invoice is None

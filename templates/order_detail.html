@@ -295,12 +295,13 @@
             <label for="status">Trạng thái đơn hàng</label>
 
             <select name="status" id="status">
-                {% for status in next_statuses %}
-                <option value="{{ status }}">
+                {% for status in statuses %}
+                <option value="{{ status }}"{% if status not in next_statuses %} disabled{% endif %}{% if next_statuses and status == next_statuses[0] %} selected{% endif %}>
                     {{ status }}
                 </option>
                 {% endfor %}
             </select>
+            <p class="muted">Trạng thái chưa thể chuyển tới sẽ bị khóa.</p>
 
             <label for="cancel_reason">Lý do hủy (bắt buộc nếu chọn hủy)</label>
             <textarea name="cancel_reason" id="cancel_reason" maxlength="255"
