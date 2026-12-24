@@ -394,3 +394,34 @@ class IngredientPriceHistory(db.Model):
     )
 
     ingredient = db.relationship("Ingredient")
+
+class IngredientBatch(db.Model):
+    """Theo dõi từng lô nguyên liệu và hạn sử dụng."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    batch_code = db.Column(db.String(50), unique=True, nullable=False)
+
+    ingredient_id = db.Column(
+        db.Integer,
+        db.ForeignKey("ingredient.id"),
+        nullable=False
+    )
+
+    import_slip_detail_id = db.Column(
+        db.Integer,
+        db.ForeignKey("import_slip_detail.id"),
+        nullable=True
+    )
+
+    received_quantity = db.Column(db.Float, nullable=False)
+    remaining_quantity = db.Column(db.Float, nullable=False)
+    expiry_date = db.Column(db.Date, nullable=False)
+
+    received_at = db.Column(
+        db.DateTime,
+        default=utc_now,
+        nullable=False
+    )
+
+    ingredient = db.relationship("Ingredient", backref="batches")
+    import_slip_detail = db.relationship("ImportSlipDetail")

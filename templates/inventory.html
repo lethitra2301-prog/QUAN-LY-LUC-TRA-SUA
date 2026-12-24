@@ -181,6 +181,54 @@
     color: #a83f4d;
 }
 
+.inv-search-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.inv-search-form input {
+    flex: 1;
+    min-width: 200px;
+    padding: 11px 12px;
+    border: 1px solid #ead9dd;
+    border-radius: 10px;
+    background: #fffdfd;
+    color: #63464a;
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+}
+
+.inv-search-form input:focus {
+    border-color: #d99aaa;
+    box-shadow: 0 0 0 3px rgba(217, 154, 170, .15);
+}
+
+.inv-search-form button {
+    border: 0;
+    border-radius: 10px;
+    padding: 11px 16px;
+    background: #d98fa2;
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.inv-search-form button:hover {
+    background: #c8798e;
+}
+
+.inv-search-form a {
+    color: #a45f72;
+    font-size: 13px;
+    text-decoration: none;
+}
+
 .inv-table-wrap {
     width: 100%;
     overflow-x: auto;
@@ -558,13 +606,13 @@
 <section class="inv-card">
             <h2 class="inv-card-title">🔄 Nhập / xuất kho</h2>
 
-            {% if ingredients %}
+            {% if all_ingredients %}
             <form method="POST" action="{{ url_for('inventory.movement') }}">
                 <div class="inv-form-grid">
                     <div class="inv-field">
                         <label for="inv-ingredient">Chọn nguyên liệu</label>
                         <select id="inv-ingredient" name="ingredient_id" required>
-                            {% for item in ingredients %}
+                            {% for item in all_ingredients %}
                             <option value="{{ item.id }}">
                                 {{ item.name }} (còn {{ item.quantity }} {{ item.unit }})
                             </option>
@@ -607,7 +655,19 @@
 
     <section class="inv-card">
         <h2 class="inv-card-title">🧋 Danh sách nguyên liệu</h2>
+        <form method="GET" action="{{ url_for('inventory.index') }}" class="inv-search-form">
+            <input
+        type="text"
+        name="search"
+        placeholder="Tìm nguyên liệu theo tên..."
+        value="{{ search }}"
+            >
+            <button type="submit">Tìm kiếm</button>
 
+            {% if search %}
+                <a href="{{ url_for('inventory.index') }}">Xóa tìm kiếm</a>
+            {% endif %}
+        </form>
         <div class="inv-table-wrap">
             <table class="inv-table">
                 <thead>

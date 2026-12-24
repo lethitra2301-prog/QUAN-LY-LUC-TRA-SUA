@@ -154,6 +154,8 @@ BEGIN
         CONSTRAINT FK_invoice_order
             FOREIGN KEY (order_id) REFERENCES [order](id)
     );
+END
+GO
 
 -- 10. Bảng import_slip
 IF OBJECT_ID('dbo.import_slip', 'U') IS NULL
@@ -207,6 +209,28 @@ BEGIN
         CONSTRAINT FK_ingredient_price_history_import_slip
             FOREIGN KEY (import_slip_id)
             REFERENCES dbo.import_slip(id)
+    );
+
+-- 13. Bảng lô nguyên liệu và hạn sử dụng
+IF OBJECT_ID('dbo.ingredient_batch', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ingredient_batch (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        batch_code VARCHAR(50) NOT NULL UNIQUE,
+        ingredient_id INT NOT NULL,
+        import_slip_detail_id INT NULL,
+        received_quantity FLOAT NOT NULL,
+        remaining_quantity FLOAT NOT NULL,
+        expiry_date DATE NOT NULL,
+        received_at DATETIME NOT NULL DEFAULT GETDATE(),
+
+        CONSTRAINT FK_ingredient_batch_ingredient
+            FOREIGN KEY (ingredient_id)
+            REFERENCES dbo.ingredient(id),
+
+        CONSTRAINT FK_ingredient_batch_import_detail
+            FOREIGN KEY (import_slip_detail_id)
+            REFERENCES dbo.import_slip_detail(id)
     );
 END
 GO
