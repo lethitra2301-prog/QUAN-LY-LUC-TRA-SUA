@@ -7,7 +7,8 @@ from models import (
     StockMovement,
     ImportSlip,
     ImportSlipDetail,
-    IngredientPriceHistory
+    IngredientPriceHistory,
+    IngredientBatch
 )
 
 
@@ -190,6 +191,7 @@ def test_create_import_slip_with_multiple_ingredients(client, app):
             "ingredient_id": [str(first_id), str(second_id)],
             "quantity": ["5", "3"],
             "unit_price": ["12000", "25000"],
+            "expiry_date": ["2027-12-31", "2027-12-31"],
             "note": "Nhap hang kiem thu"
         }
     )
@@ -234,6 +236,19 @@ def test_create_import_slip_with_multiple_ingredients(client, app):
 
         assert len(movements) == 2
 
+        batches = IngredientBatch.query.filter(
+            IngredientBatch.ingredient_id.in_(
+                [first_id, second_id]
+            )
+        ).all()
+
+        assert len(batches) == 2
+        assert all(batch.remaining_quantity > 0 for batch in batches)
+        assert all(
+            str(batch.expiry_date) == "2027-12-31"
+            for batch in batches
+        )
+
 
 def test_create_import_slip_rejects_invalid_price(client, app):
     login(client)
@@ -250,6 +265,7 @@ def test_create_import_slip_rejects_invalid_price(client, app):
             "ingredient_id": [str(ingredient_id)],
             "quantity": ["5"],
             "unit_price": ["-1000"],
+            "expiry_date": ["2027-12-31"],
             "note": "Phieu co gia khong hop le"
         }
     )
@@ -263,3 +279,4 @@ def test_create_import_slip_rejects_invalid_price(client, app):
         assert ImportSlip.query.count() == 0
         assert ImportSlipDetail.query.count() == 0
         assert IngredientPriceHistory.query.count() == 0
+        assert IngredientBatch.query.count() == 0
