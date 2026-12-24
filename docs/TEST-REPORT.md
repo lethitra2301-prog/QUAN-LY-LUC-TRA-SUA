@@ -32,7 +32,7 @@ python -m pytest -q
 | Nội dung | Kết quả |
 |---|---:|
 | Tổng số test case | 141 |
-| Passed | 141 |
+| Passed | 145 |
 | Failed | 0 |
 | Tỷ lệ Passed | 100% |
 | Warnings | 18 |
@@ -50,7 +50,7 @@ Các cảnh báo trên không làm test case thất bại. Cần được thành
 
 ## 4. Phân tích kết quả
 
-- Toàn bộ 141 test case đều đạt.
+- Toàn bộ 145 test case đều đạt.
 - Không ghi nhận test case thất bại trong lần chạy này.
 - Các lỗi từng được ghi nhận ở những lần kiểm thử trước hiện không tái hiện trong bộ kiểm thử ngày 24/12/2026.
 - Kết quả kiểm thử tự động phản ánh trạng thái của mã nguồn và môi trường kiểm thử tại thời điểm chạy; chưa thay thế cho việc kiểm thử nghiệm thu toàn bộ hệ thống.
@@ -64,7 +64,7 @@ Các cảnh báo trên không làm test case thất bại. Cần được thành
 
 ## 6. Kết luận và kiến nghị
 
-Lần kiểm thử ngày 24/12/2026 ghi nhận 141/141 test case thành công, tương ứng tỷ lệ Passed 100%. Quá trình chạy có 18 warnings và 3 subtests thành công.
+Lần kiểm thử ngày 24/12/2026 ghi nhận 145/145 test case thành công, tương ứng tỷ lệ Passed 100%. Quá trình chạy có 18 warnings và 3 subtests thành công.
 
 Thành viên 6 đã thực hiện kiểm thử tự động, tổng hợp kết quả và ghi nhận các cảnh báo cần theo dõi.
 

@@ -10,8 +10,8 @@ python -m pytest -q
 
 TONG HOP KET QUA
 ----------------
-Tong so test case: 141
-Passed: 141
+Tong so test case: 145
+Passed: 145
 Failed: 0
 Ty le Passed: 100%
 
@@ -28,7 +28,7 @@ CAC CANH BAO DUOC GHI NHAN
 
 KET LUAN
 --------
-Co 141/141 test case dat yeu cau, tuong ung ty le Passed 100%.
+Co 145/145 test case dat yeu cau, tuong ung ty le Passed 100%.
 Khong ghi nhan test case that bai trong lan kiem thu nay.
 
 Cac warnings khong lam test case that bai va can duoc

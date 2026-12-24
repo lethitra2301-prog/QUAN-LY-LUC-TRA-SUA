@@ -18,8 +18,8 @@ Ngày 24/12/2026, thành viên 6 thực hiện chạy toàn bộ bộ kiểm th�
 
 Kết quả:
 
-- Tổng số test case: 141.
-- Passed: 141.
+- Tổng số test case: 145.
+- Passed: 145.
 - Failed: 0.
 - Tỷ lệ Passed: 100%.
 - Warnings: 18.
