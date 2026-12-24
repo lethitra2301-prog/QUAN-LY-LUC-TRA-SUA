@@ -204,6 +204,20 @@ def test_order_and_coupon_pages_render(sales_client):
         assert response.status_code == 200, path
 
 
+def test_order_detail_shows_all_statuses_but_disables_invalid_transitions(
+    sales_client,
+):
+    response = sales_client.get("/orders/2")
+
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    assert '<option value="Đã xác nhận" selected>' in page
+    assert '<option value="Đã hủy">' in page
+    assert '<option value="Hoàn thành"' in page
+    assert '<option value="Hoàn thành" disabled>' in page
+    assert "Trạng thái chưa thể chuyển tới sẽ bị khóa." in page
+
+
 def test_coupon_applies_to_order_and_is_copied_to_invoice(sales_client):
     client = sales_client
     with client.application.app_context():
