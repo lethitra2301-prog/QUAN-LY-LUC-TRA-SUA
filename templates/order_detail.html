@@ -4,6 +4,7 @@
 {% block title %}Chi tiết đơn hàng{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/orders.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/invoices.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -56,7 +57,7 @@
     }
 </style>
 
-<div class="invoice-container order-detail-page">
+<div class="invoice-page invoice-container order-detail-page">
 
     <div class="topline no-print">
         <div>
@@ -93,67 +94,49 @@
         </div>
     </div>
 
-    <div class="panel">
-        <div class="invoice-heading">
+    <div class="panel invoice-paper">
+        <div class="invoice-paper-heading">
+            <div class="invoice-mark">🍵</div>
+            <p class="eyebrow">QUÁN LỤC TRÀ SỮA</p>
             <h2>PHIẾU ĐƠN HÀNG</h2>
-            <p>QUÁN TRÀ SỮA</p>
-            <p>Mã đơn hàng: #{{ order.id }}</p>
-            <p>Ngày lập:
-                {{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "—" }}
-            </p>
+            <p class="muted">Mã đơn hàng: <strong>#{{ order.id }}</strong></p>
+            <p class="muted">Ngày lập: {{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "—" }}</p>
             {% if order.invoice %}
-            <p>Mã hóa đơn: {{ order.invoice.invoice_code }}</p>
+            <p class="muted">Mã hóa đơn: <strong>{{ order.invoice.invoice_code }}</strong></p>
             {% endif %}
         </div>
 
-        <hr>
-
-        <h3>Thông tin đơn hàng</h3>
-
-        <p>
-            <strong>Khách hàng:</strong>
-            {{ order.customer.name if order.customer else "Khách lẻ" }}
-        </p>
-
-        <p>
-            <strong>Số điện thoại:</strong>
-            {{ order.customer.phone if order.customer and order.customer.phone else "—" }}
-        </p>
-
-        <p>
-            <strong>Nhân viên:</strong>
-            {{ order.employee.name if order.employee else "Chưa xác định" }}
-        </p>
-
-        <p>
-            <strong>Địa chỉ giao hàng:</strong>
-            {{ order.delivery_address or "Không yêu cầu giao hàng" }}
-        </p>
-
-        <p>
-            <strong>Phương thức thanh toán:</strong>
-            {% if order.payment_method == "cash" %}Tiền mặt
-            {% elif order.payment_method == "card" %}Thẻ
-            {% else %}Chuyển khoản{% endif %}
-        </p>
-
-        <p>
-            <strong>Trạng thái:</strong>
-            <span class="order-status-badge
-                {% if order.status == 'Hoàn thành' %}is-complete
-                {% elif order.status == 'Đang chuẩn bị' %}is-preparing
-                {% elif order.status == 'Đã hủy' %}is-cancelled
-                {% else %}is-pending{% endif %}">
-                {{ order.status }}
-            </span>
-        </p>
+        <div class="invoice-meta">
+            <p><span>Khách hàng</span><strong>{{ order.customer.name if order.customer else "Khách lẻ" }}</strong></p>
+            <p><span>Số điện thoại</span><strong>{{ order.customer.phone if order.customer and order.customer.phone else "—" }}</strong></p>
+            <p><span>Nhân viên</span><strong>{{ order.employee.name if order.employee else "Chưa xác định" }}</strong></p>
+            <p><span>Địa chỉ giao hàng</span><strong>{{ order.delivery_address or "Không yêu cầu giao hàng" }}</strong></p>
+            <p>
+                <span>Phương thức thanh toán</span>
+                <strong>
+                    {% if order.payment_method == "cash" %}Tiền mặt
+                    {% elif order.payment_method == "card" %}Thẻ
+                    {% else %}Chuyển khoản{% endif %}
+                </strong>
+            </p>
+            <p>
+                <span>Trạng thái</span>
+                <strong class="order-status-badge
+                    {% if order.status == 'Hoàn thành' %}is-complete
+                    {% elif order.status == 'Đang chuẩn bị' %}is-preparing
+                    {% elif order.status == 'Đã hủy' %}is-cancelled
+                    {% else %}is-pending{% endif %}">
+                    {{ order.status }}
+                </strong>
+            </p>
+        </div>
     </div>
 
-    <div class="panel" style="margin-top:20px;">
+    <div class="panel invoice-paper" style="margin-top:20px;">
         <h3>Chi tiết sản phẩm</h3>
 
         <div class="table-wrap">
-            <table>
+            <table class="invoice-table">
                 <thead>
                     <tr>
                         <th>STT</th>
@@ -169,7 +152,18 @@
                     <tr>
                         <td>{{ loop.index }}</td>
 
-                        <td>{{ item.product.name }}</td>
+                        <td>
+                            <div class="invoice-product-cell">
+                                {% if item.product and item.product.image_filename %}
+                                <img class="product-thumbnail"
+                                     src="{{ url_for('static', filename='uploads/products/' + item.product.image_filename) }}"
+                                     alt="{{ item.product.name }}" loading="lazy">
+                                {% else %}
+                                <span class="product-thumbnail-placeholder" aria-hidden="true">🧋</span>
+                                {% endif %}
+                                <span>{{ item.product.name if item.product else "Sản phẩm đã xóa" }}</span>
+                            </div>
+                        </td>
 
                         <td>
                             {{ "{:,.0f}".format(item.unit_price) }} đ
@@ -195,23 +189,21 @@
             </table>
         </div>
 
-        <div class="invoice-total">
-            <p>Tạm tính: {{ "{:,.0f}".format(order.subtotal) }} đ</p>
+        <div class="invoice-totals">
+            <p><span>Tạm tính</span><strong>{{ "{:,.0f}".format(order.subtotal) }} đ</strong></p>
             {% if order.discount_amount %}
             <p>
-                Giảm giá{% if order.details.coupon_code %} ({{ order.details.coupon_code }}){% endif %}:
-                - {{ "{:,.0f}".format(order.discount_amount) }} đ
+                <span>Giảm giá{% if order.details.coupon_code %} ({{ order.details.coupon_code }}){% endif %}</span>
+                <strong>- {{ "{:,.0f}".format(order.discount_amount) }} đ</strong>
             </p>
             {% endif %}
-            <p>Tổng thanh toán: {{ "{:,.0f}".format(order.total) }} đ</p>
+            <p class="invoice-grand-total">
+                <span>Tổng thanh toán</span>
+                <strong>{{ "{:,.0f}".format(order.total) }} đ</strong>
+            </p>
         </div>
 
-        <hr>
-
-        <div class="invoice-heading">
-            <p>Cảm ơn quý khách đã mua hàng!</p>
-            <p>Hẹn gặp lại quý khách.</p>
-        </div>
+        <p class="invoice-thanks">Cảm ơn quý khách đã mua hàng và hẹn gặp lại!</p>
     </div>
 
     {% if order.details and order.details.cancel_reason %}
@@ -219,6 +211,79 @@
         <strong>Lý do hủy:</strong> {{ order.details.cancel_reason }}
     </div>
     {% endif %}
+
+    {% if ingredient_movements %}
+    <section class="panel no-print">
+        <h3>Lịch sử nguyên liệu của đơn hàng</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Nguyên liệu</th>
+                        <th>Biến động</th>
+                        <th>Số lượng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movement in ingredient_movements %}
+                    <tr>
+                        <td>{{ movement.created_at.strftime("%d/%m/%Y %H:%M") }}</td>
+                        <td>{{ movement.ingredient.name }}</td>
+                        <td>
+                            {% if movement.movement_type == "IN" %}Hoàn kho
+                            {% else %}Trừ kho{% endif %}
+                        </td>
+                        <td>{{ movement.quantity }} {{ movement.ingredient.unit }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="panel no-print">
+        <h3>Nhật ký hoạt động đơn hàng</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Người thực hiện</th>
+                        <th>Thao tác</th>
+                        <th>Chi tiết</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in audit_logs %}
+                    <tr>
+                        <td>{{ log.created_at.strftime("%d/%m/%Y %H:%M:%S") }}</td>
+                        <td>{{ log.actor_name }}{% if log.actor_role %} ({{ log.actor_role }}){% endif %}</td>
+                        <td>
+                            {% if log.action == "created" %}Tạo đơn hàng
+                            {% elif log.action == "updated" %}Sửa đơn hàng
+                            {% else %}Cập nhật trạng thái{% endif %}
+                        </td>
+                        <td>
+                            {{ log.summary }}
+                            <details>
+                                <summary>Dữ liệu trước/sau</summary>
+                                <pre>{{ log.details_json }}</pre>
+                            </details>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" style="text-align:center;">
+                            Chưa có lịch sử thao tác.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 
     <div class="panel no-print" style="margin-top:20px;">
         <h3>Cập nhật trạng thái đơn hàng</h3>
@@ -230,12 +295,13 @@
             <label for="status">Trạng thái đơn hàng</label>
 
             <select name="status" id="status">
-                {% for status in next_statuses %}
-                <option value="{{ status }}">
+                {% for status in statuses %}
+                <option value="{{ status }}"{% if status not in next_statuses %} disabled{% endif %}{% if next_statuses and status == next_statuses[0] %} selected{% endif %}>
                     {{ status }}
                 </option>
                 {% endfor %}
             </select>
+            <p class="muted">Trạng thái chưa thể chuyển tới sẽ bị khóa.</p>
 
             <label for="cancel_reason">Lý do hủy (bắt buộc nếu chọn hủy)</label>
             <textarea name="cancel_reason" id="cancel_reason" maxlength="255"

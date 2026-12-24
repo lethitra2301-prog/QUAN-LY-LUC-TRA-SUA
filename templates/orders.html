@@ -2,8 +2,13 @@
 {% extends "base.html" %}
 
 {% block title %}Quản lý đơn hàng{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/orders.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/invoices.css') }}">
+{% endblock %}
 
 {% block content %}
+<div class="invoice-page order-page">
 <div class="topline">
     <div>
         <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
@@ -29,7 +34,7 @@
     </div>
 </div>
 
-<div class="panel">
+<div class="panel invoice-filter">
     <h3>Tìm kiếm và lọc đơn hàng</h3>
 
     <form method="GET" action="{{ url_for('orders.index') }}">
@@ -91,19 +96,22 @@
     </form>
 </div>
 
-<div class="panel">
-    <h3>Danh sách đơn hàng</h3>
+<div class="panel invoice-list-panel">
+    <div class="section-heading">
+        <h3>Danh sách đơn hàng</h3>
 
-    <p class="muted">
-        Tổng cộng <strong>{{ pagination.total }}</strong> đơn hàng.
-        Trang {{ pagination.page }} / {{ pagination.pages if pagination.pages > 0 else 1 }}.
-    </p>
+        <p class="muted">
+            Tổng cộng <strong>{{ pagination.total }}</strong> đơn hàng.
+            Trang {{ pagination.page }} / {{ pagination.pages if pagination.pages > 0 else 1 }}.
+        </p>
+    </div>
 
     <div class="table-wrap">
-        <table>
+        <table class="invoice-table">
             <thead>
                 <tr>
                     <th>Mã đơn</th>
+                    <th>Mặt hàng</th>
                     <th>Khách hàng</th>
                     <th>Nhân viên</th>
                     <th>Ngày tạo</th>
@@ -118,11 +126,37 @@
                 {% for order in orders %}
                 <tr>
                     <td>#{{ order.id }}</td>
+                    <td class="order-products-cell">
+                        {% if order.items %}
+                        <div class="order-product-thumbnails" aria-label="Ảnh sản phẩm trong đơn">
+                            {% for item in order.items[:3] %}
+                                {% if item.product and item.product.image_filename %}
+                                <img class="order-product-thumb"
+                                     src="{{ url_for('static', filename='uploads/products/' + item.product.image_filename) }}"
+                                     alt="{{ item.product.name }}" loading="lazy">
+                                {% else %}
+                                <span class="order-product-thumb is-placeholder" aria-hidden="true">🧋</span>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <span class="muted">{{ order.items|length }} món</span>
+                        {% else %}
+                        <span class="muted">Chưa có món</span>
+                        {% endif %}
+                    </td>
                     <td>{{ order.customer.name if order.customer else "Khách lẻ" }}</td>
                     <td>{{ order.employee.name if order.employee else "Chưa xác định" }}</td>
                     <td>{{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "—" }}</td>
                     <td><strong>{{ "{:,.0f}".format(order.total) }} đ</strong></td>
-                    <td>{{ order.status }}</td>
+                    <td>
+                        <span class="order-status-badge
+                            {% if order.status == 'Hoàn thành' %}is-complete
+                            {% elif order.status == 'Đang chuẩn bị' %}is-preparing
+                            {% elif order.status == 'Đã hủy' %}is-cancelled
+                            {% else %}is-pending{% endif %}">
+                            {{ order.status }}
+                        </span>
+                    </td>
                     <td>
                         {% if order.invoice %}
                         <a href="{{ url_for('invoices.detail', invoice_id=order.invoice.id) }}">
@@ -148,7 +182,7 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="8" style="text-align:center; padding:30px;">
+                    <td colspan="9" style="text-align:center; padding:30px;">
                         Không tìm thấy đơn hàng phù hợp.
                     </td>
                 </tr>
@@ -193,5 +227,6 @@
 
     </div>
     {% endif %}
+</div>
 </div>
 {% endblock %}

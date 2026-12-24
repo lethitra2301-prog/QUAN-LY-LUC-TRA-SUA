@@ -124,6 +124,36 @@
     color: var(--order-rose);
 }
 
+.order-products-cell {
+    min-width: 110px;
+    white-space: nowrap;
+}
+
+.order-product-thumbnails {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 5px;
+}
+
+.order-product-thumb {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    border: 1px solid var(--order-line);
+    border-radius: 10px;
+    object-fit: cover;
+    background: linear-gradient(145deg, #fff8fb, #f8dce6);
+    box-shadow: 0 3px 7px #a92f5c18;
+}
+
+.order-product-thumb.is-placeholder {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
 .order-page .product-line {
     border-color: var(--order-line);
     border-radius: 12px;

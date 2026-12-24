@@ -1,37 +1,24 @@
-from sqlalchemy import text
-
 from extensions import db
-
+from models import User as UserModel
 from .models import User
-
-SELECT_USER_COLUMNS = """
-    id,
-    username,
-    password_hash,
-    full_name,
-    role,
-    active AS is_active
-"""
 
 
 def get_user_by_username(username: str):
     if not username or not username.strip():
         return None
 
-    query = text(f"""
-        SELECT
-            {SELECT_USER_COLUMNS}
-        FROM [user]
-        WHERE username = :username
-    """)
+    user = db.session.execute(
+        db.select(UserModel).filter_by(username=username.strip())
+    ).scalar_one_or_none()
 
-    row = (
-        db.session.execute(
-            query,
-            {"username": username.strip()}
-        )
-        .mappings()
-        .first()
+    if user is None:
+        return None
+
+    return User(
+        id=user.id,
+        username=user.username,
+        password_hash=user.password_hash,
+        full_name=user.full_name,
+        role=user.role,
+        is_active=bool(user.active),
     )
-
-    return User.from_database_row(row)
