@@ -128,6 +128,27 @@ def test_order_list_shows_invoice_and_payment_status(sales_client):
     assert "Chưa lập hóa đơn" in page
 
 
+def test_order_and_invoice_pages_show_product_images(sales_client):
+    with sales_client.application.app_context():
+        product = Product.query.filter_by(name="Trà sữa thử").one()
+        product.image_filename = "test-product.jpg"
+        order = db.session.get(Order, 1)
+        db.session.add(OrderItem(
+            order=order,
+            product=product,
+            quantity=1,
+            unit_price=product.price,
+        ))
+        db.session.commit()
+
+    image_url = "/static/uploads/products/test-product.jpg"
+    for path in ("/orders/", "/orders/1", "/invoices/", "/invoices/1"):
+        response = sales_client.get(path)
+
+        assert response.status_code == 200, path
+        assert image_url in response.get_data(as_text=True), path
+
+
 def test_invoice_date_filter_includes_the_entire_end_date(sales_client):
     response = sales_client.get(
         "/invoices/?from_date=2024-01-02&to_date=2024-01-02"

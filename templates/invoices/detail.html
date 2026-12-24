@@ -70,7 +70,18 @@
             <tbody>
                 {% for item in invoice.order.items %}
                 <tr>
-                    <td>{{ item.product.name if item.product else "Sản phẩm đã xóa" }}</td>
+                    <td>
+                        <div class="invoice-product-cell">
+                            {% if item.product and item.product.image_filename %}
+                            <img class="product-thumbnail"
+                                 src="{{ url_for('static', filename='uploads/products/' + item.product.image_filename) }}"
+                                 alt="{{ item.product.name }}" loading="lazy">
+                            {% else %}
+                            <span class="product-thumbnail-placeholder" aria-hidden="true">🧋</span>
+                            {% endif %}
+                            <span>{{ item.product.name if item.product else "Sản phẩm đã xóa" }}</span>
+                        </div>
+                    </td>
                     <td>{{ "{:,.0f}".format(item.unit_price) }} đ</td>
                     <td>{{ item.quantity }}</td>
                     <td>{{ "{:,.0f}".format(item.unit_price * item.quantity) }} đ</td>

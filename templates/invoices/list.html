@@ -94,6 +94,7 @@
                 <tr>
                     <th>Mã hóa đơn</th>
                     <th>Mã đơn</th>
+                    <th>Sản phẩm</th>
                     <th>Khách hàng</th>
                     <th>Ngày lập</th>
                     <th>Tổng thanh toán</th>
@@ -108,6 +109,24 @@
                 <tr>
                     <td><strong>{{ invoice.invoice_code }}</strong></td>
                     <td>#{{ invoice.order.id }}</td>
+                    <td class="order-products-cell">
+                        {% if invoice.order.items %}
+                        <div class="order-product-thumbnails" aria-label="Ảnh sản phẩm trong hóa đơn">
+                            {% for item in invoice.order.items[:3] %}
+                                {% if item.product and item.product.image_filename %}
+                                <img class="order-product-thumb"
+                                     src="{{ url_for('static', filename='uploads/products/' + item.product.image_filename) }}"
+                                     alt="{{ item.product.name }}" loading="lazy">
+                                {% else %}
+                                <span class="order-product-thumb is-placeholder" aria-hidden="true">🧋</span>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <span class="muted">{{ invoice.order.items|length }} món</span>
+                        {% else %}
+                        <span class="muted">Chưa có món</span>
+                        {% endif %}
+                    </td>
                     <td>
                         {{ invoice.order.customer.name if invoice.order.customer else "Khách lẻ" }}
                     </td>
@@ -133,7 +152,7 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="9" style="text-align:center;">
+                    <td colspan="10" style="text-align:center;">
                         Không tìm thấy hóa đơn phù hợp.
                     </td>
                 </tr>

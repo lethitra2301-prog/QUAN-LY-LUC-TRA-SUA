@@ -111,6 +111,7 @@
             <thead>
                 <tr>
                     <th>Mã đơn</th>
+                    <th>Mặt hàng</th>
                     <th>Khách hàng</th>
                     <th>Nhân viên</th>
                     <th>Ngày tạo</th>
@@ -125,6 +126,24 @@
                 {% for order in orders %}
                 <tr>
                     <td>#{{ order.id }}</td>
+                    <td class="order-products-cell">
+                        {% if order.items %}
+                        <div class="order-product-thumbnails" aria-label="Ảnh sản phẩm trong đơn">
+                            {% for item in order.items[:3] %}
+                                {% if item.product and item.product.image_filename %}
+                                <img class="order-product-thumb"
+                                     src="{{ url_for('static', filename='uploads/products/' + item.product.image_filename) }}"
+                                     alt="{{ item.product.name }}" loading="lazy">
+                                {% else %}
+                                <span class="order-product-thumb is-placeholder" aria-hidden="true">🧋</span>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <span class="muted">{{ order.items|length }} món</span>
+                        {% else %}
+                        <span class="muted">Chưa có món</span>
+                        {% endif %}
+                    </td>
                     <td>{{ order.customer.name if order.customer else "Khách lẻ" }}</td>
                     <td>{{ order.employee.name if order.employee else "Chưa xác định" }}</td>
                     <td>{{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "—" }}</td>
@@ -163,7 +182,7 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="8" style="text-align:center; padding:30px;">
+                    <td colspan="9" style="text-align:center; padding:30px;">
                         Không tìm thấy đơn hàng phù hợp.
                     </td>
                 </tr>
