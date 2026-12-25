@@ -170,7 +170,9 @@
                         {% endif %}
                     </td>
                     <td>
-                        {% if order.status in ["Chờ xác nhận", "Chờ xử lý"] and not order.invoice %}
+                        {% if session.get('role') == 'admin'
+                              and order.status in ["Chờ xác nhận", "Chờ xử lý"]
+                              and not order.invoice %}
                         <a href="{{ url_for('orders.edit', order_id=order.id) }}">
                             Chỉnh sửa ·
                         </a>

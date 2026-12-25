@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, date
 
 from flask import (
     Blueprint, render_template, request,
-    redirect, url_for, flash, Response
+    redirect, url_for, flash, Response, session
 )
 from sqlalchemy import func, or_
 from sqlalchemy.exc import SQLAlchemyError
@@ -720,7 +720,7 @@ def add():
 
 
 @orders_bp.route("/<int:order_id>/edit", methods=["GET", "POST"])
-@login_required
+@admin_required
 def edit(order_id):
     order = Order.query.options(
         selectinload(Order.items)
@@ -782,6 +782,9 @@ def detail(order_id):
         Order.id == order_id
     ).first_or_404()
 
+    is_admin = session.get("role") == "admin"
+    can_update_status = is_admin or order.status != "Đã hủy"
+
     return render_template(
         "order_detail.html",
         order=order,
@@ -792,9 +795,19 @@ def detail(order_id):
         ingredient_movements=OrderIngredientMovement.query.filter_by(
             order_id=order.id
         ).order_by(OrderIngredientMovement.created_at.desc()).all(),
-        statuses=ALLOWED_STATUSES,
+        statuses=(
+            ALLOWED_STATUSES
+            if is_admin
+            else [
+                status for status in ALLOWED_STATUSES
+                if status != "Đã hủy"
+            ]
+        ),
+        can_update_status=can_update_status,
         can_edit=(
-            order.status in EDITABLE_STATUSES and order.invoice is None
+            is_admin
+            and order.status in EDITABLE_STATUSES
+            and order.invoice is None
         ),
     )
 
@@ -814,6 +827,15 @@ def update_status(order_id):
     status = request.form.get("status", "").strip()
     if status not in ALLOWED_STATUSES:
         flash("Trạng thái đơn hàng không hợp lệ.", "danger")
+        return redirect(url_for("orders.detail", order_id=order.id))
+
+    if session.get("role") != "admin" and (
+        status == "Đã hủy" or order.status == "Đã hủy"
+    ):
+        flash(
+            "Chỉ quản trị viên mới được hủy hoặc mở lại đơn hàng.",
+            "danger"
+        )
         return redirect(url_for("orders.detail", order_id=order.id))
 
     if status == order.status:

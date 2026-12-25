@@ -290,6 +290,7 @@
         </div>
     </section>
 
+    {% if can_update_status %}
     <div class="panel no-print" style="margin-top:20px;">
         <h3>Cập nhật trạng thái đơn hàng</h3>
 
@@ -316,6 +317,11 @@
             </button>
         </form>
     </div>
+    {% elif order.status == "Đã hủy" %}
+    <div class="panel no-print" style="margin-top:20px;">
+        <p>Chỉ quản trị viên mới được mở lại đơn hàng đã hủy.</p>
+    </div>
+    {% endif %}
 
 </div>
 <script>

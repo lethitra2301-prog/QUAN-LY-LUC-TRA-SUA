@@ -524,6 +524,68 @@ def test_order_status_rejects_unknown_status_and_requires_cancel_reason(
         ).count() == 1
 
 
+def test_staff_can_process_but_cannot_edit_or_cancel_orders(sales_client):
+    client = sales_client
+    with client.application.app_context():
+        order = Order.query.filter_by(status="Chờ xử lý").one()
+        order_id = order.id
+
+    with client.session_transaction() as session:
+        session["role"] = "staff"
+
+    response = client.get(f"/orders/{order_id}/edit")
+    assert response.status_code == 302
+
+    response = client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Đã xác nhận"},
+    )
+    assert response.status_code == 302
+    with client.application.app_context():
+        assert db.session.get(Order, order_id).status == "Đã xác nhận"
+
+    response = client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Đã hủy", "cancel_reason": "Khách đổi ý"},
+    )
+    assert response.status_code == 302
+    with client.application.app_context():
+        assert db.session.get(Order, order_id).status == "Đã xác nhận"
+
+
+def test_staff_cannot_reopen_cancelled_order(sales_client):
+    client = sales_client
+    with client.application.app_context():
+        order = Order(
+            total=30000,
+            status="Đã hủy",
+            details=OrderDetails(
+                subtotal=30000,
+                cancel_reason="Khách đổi ý",
+            ),
+        )
+        db.session.add(order)
+        db.session.commit()
+        order_id = order.id
+
+    with client.session_transaction() as session:
+        session["role"] = "staff"
+
+    response = client.get(f"/orders/{order_id}")
+    assert response.status_code == 200
+    assert "Chỉ quản trị viên mới được mở lại đơn hàng đã hủy." in (
+        response.get_data(as_text=True)
+    )
+
+    response = client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Chờ xác nhận"},
+    )
+    assert response.status_code == 302
+    with client.application.app_context():
+        assert db.session.get(Order, order_id).status == "Đã hủy"
+
+
 def _create_order_for_stock_test(client, stock_quantity, recipe_quantity=None):
     with client.application.app_context():
         customer = Customer.query.filter_by(name="Khách thử").one()
