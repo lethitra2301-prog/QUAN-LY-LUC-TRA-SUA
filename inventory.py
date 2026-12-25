@@ -237,6 +237,12 @@ def index():
         .limit(50)
         .all()
     )
+    import_slips = (
+        ImportSlip.query
+        .order_by(ImportSlip.created_at.desc())
+        .limit(50)
+        .all()
+    )
     stocktake_slips = (
         StocktakeSlip.query
         .order_by(StocktakeSlip.created_at.desc())
@@ -309,6 +315,7 @@ def index():
             today=today,
             warning_date=warning_date,
             stocktake_slips=stocktake_slips,
+            import_slips=import_slips,
         )
 
 # =========================================================
@@ -1335,3 +1342,24 @@ def create_stocktake_slip():
         )
 
     return redirect(url_for("inventory.index"))
+
+@inventory_bp.route("/print/<string:slip_type>/<int:slip_id>")
+@admin_required
+def print_slip(slip_type, slip_id):
+    if slip_type == "import":
+        slip = db.session.get(ImportSlip, slip_id)
+    elif slip_type == "export":
+        slip = db.session.get(ExportSlip, slip_id)
+    elif slip_type == "stocktake":
+        slip = db.session.get(StocktakeSlip, slip_id)
+    else:
+        abort(404)
+
+    if slip is None:
+        abort(404)
+
+    return render_template(
+        "inventory_slip_print.html",
+        slip=slip,
+        slip_type=slip_type
+    )
