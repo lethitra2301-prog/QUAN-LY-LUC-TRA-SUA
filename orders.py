@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, date
 
 from flask import (
     Blueprint, render_template, request,
-    redirect, url_for, flash, Response
+    redirect, url_for, flash, Response, session
 )
 from sqlalchemy import func, or_
 from sqlalchemy.exc import SQLAlchemyError
@@ -65,12 +65,17 @@ def filter_orders():
         conditions = [
             Customer.name.ilike(f"%{search_keyword}%"),
             Customer.phone.ilike(f"%{search_keyword}%"),
+            OrderDetails.guest_name.ilike(f"%{search_keyword}%"),
+            OrderDetails.guest_phone.ilike(f"%{search_keyword}%"),
         ]
         if search_keyword.isdigit():
             conditions.append(Order.id == int(search_keyword))
         query = query.outerjoin(
             Customer,
             Order.customer_id == Customer.id
+        ).outerjoin(
+            OrderDetails,
+            OrderDetails.order_id == Order.id
         ).filter(or_(*conditions))
 
     if status:
@@ -114,17 +119,40 @@ def filter_orders():
             search_keyword = keyword.lstrip("#").strip()
 
             if search_keyword.isdigit():
-                query = query.filter(
-                    Order.id == int(search_keyword)
-                )
+                query = query.outerjoin(
+                    Customer,
+                    Order.customer_id == Customer.id
+                ).outerjoin(
+                    OrderDetails,
+                    OrderDetails.order_id == Order.id
+                ).filter(or_(
+                    Order.id == int(search_keyword),
+                    Customer.name.ilike(f"%{search_keyword}%"),
+                    Customer.phone.ilike(f"%{search_keyword}%"),
+                    OrderDetails.guest_name.ilike(
+                        f"%{search_keyword}%"
+                    ),
+                    OrderDetails.guest_phone.ilike(
+                        f"%{search_keyword}%"
+                    ),
+                ))
             else:
                 query = query.outerjoin(
                     Customer,
                     Order.customer_id == Customer.id
+                ).outerjoin(
+                    OrderDetails,
+                    OrderDetails.order_id == Order.id
                 ).filter(
                     or_(
                         Customer.name.ilike(f"%{search_keyword}%"),
-                        Customer.phone.ilike(f"%{search_keyword}%")
+                        Customer.phone.ilike(f"%{search_keyword}%"),
+                        OrderDetails.guest_name.ilike(
+                            f"%{search_keyword}%"
+                        ),
+                        OrderDetails.guest_phone.ilike(
+                            f"%{search_keyword}%"
+                        ),
                     )
                 )
 
@@ -218,10 +246,18 @@ def _selected_order_items(existing_product_ids=None):
             raise ValueError("Số lượng sản phẩm phải lớn hơn 0.")
 
         subtotal += product.price * quantity
+        customization = request.form.get(
+            f"customization_{product_id}", ""
+        ).strip()
+        if len(customization) > 255:
+            raise ValueError(
+                f"Tùy chỉnh của {product.name} tối đa 255 ký tự."
+            )
         selected_items.append({
             "product": product,
             "quantity": quantity,
             "unit_price": product.price,
+            "customization": customization,
         })
 
     return selected_items, subtotal
@@ -241,6 +277,20 @@ def _order_form_references():
     if employee_id and not db.session.get(Employee, employee_id):
         raise ValueError("Nhân viên không tồn tại.")
 
+    guest_name = request.form.get("guest_name", "").strip()
+    guest_phone = request.form.get("guest_phone", "").strip()
+    if customer_id:
+        guest_name = ""
+        guest_phone = ""
+    elif not guest_name or not guest_phone:
+        raise ValueError(
+            "Vui lòng nhập tên và số điện thoại cho khách lẻ."
+        )
+    if len(guest_name) > 120 or len(guest_phone) > 20:
+        raise ValueError(
+            "Tên khách lẻ tối đa 120 ký tự, số điện thoại tối đa 20 ký tự."
+        )
+
     payment_method = request.form.get("payment_method", "cash").strip()
     if payment_method not in PAYMENT_METHODS:
         raise ValueError("Phương thức thanh toán không hợp lệ.")
@@ -249,7 +299,14 @@ def _order_form_references():
     if len(delivery_address) > 255:
         raise ValueError("Địa chỉ giao hàng tối đa 255 ký tự.")
 
-    return customer_id, employee_id, payment_method, delivery_address
+    return (
+        customer_id,
+        employee_id,
+        payment_method,
+        delivery_address,
+        guest_name,
+        guest_phone,
+    )
 
 
 def _order_audit_snapshot(order):
@@ -262,12 +319,15 @@ def _order_audit_snapshot(order):
         "total": order.total,
         "delivery_address": order.delivery_address,
         "payment_method": order.payment_method,
+        "guest_name": order.details.guest_name if order.details else None,
+        "guest_phone": order.details.guest_phone if order.details else None,
         "coupon_code": order.details.coupon_code if order.details else None,
         "items": [
             {
                 "product_id": item.product_id,
                 "quantity": item.quantity,
                 "unit_price": item.unit_price,
+                "customization": item.customization,
             }
             for item in order.items
         ],
@@ -555,9 +615,14 @@ def _save_order(order=None):
     is_new = order is None
     before = _order_audit_snapshot(order) if order else None
     try:
-        customer_id, employee_id, payment_method, delivery_address = (
-            _order_form_references()
-        )
+        (
+            customer_id,
+            employee_id,
+            payment_method,
+            delivery_address,
+            guest_name,
+            guest_phone,
+        ) = _order_form_references()
         existing_product_ids = {
             item.product_id for item in order.items
         } if order else set()
@@ -584,6 +649,7 @@ def _save_order(order=None):
             product_id=item["product"].id,
             quantity=item["quantity"],
             unit_price=item["unit_price"],
+            customization=item["customization"] or None,
         )
         for item in selected_items
     ]
@@ -594,6 +660,8 @@ def _save_order(order=None):
     order.details.discount_amount = discount_amount
     order.details.delivery_address = delivery_address or None
     order.details.payment_method = payment_method
+    order.details.guest_name = guest_name or None
+    order.details.guest_phone = guest_phone or None
     order.details.coupon_id = coupon.id if coupon else None
     order.details.coupon_code = coupon.code if coupon else None
 
@@ -647,11 +715,12 @@ def add():
         employees=employees,
         order=None,
         selected_quantities={},
+        selected_customizations={},
     )
 
 
 @orders_bp.route("/<int:order_id>/edit", methods=["GET", "POST"])
-@login_required
+@admin_required
 def edit(order_id):
     order = Order.query.options(
         selectinload(Order.items)
@@ -692,6 +761,10 @@ def edit(order_id):
         selected_quantities={
             item.product_id: item.quantity for item in order.items
         },
+        selected_customizations={
+            item.product_id: item.customization or ""
+            for item in order.items
+        },
     )
 
 
@@ -709,6 +782,9 @@ def detail(order_id):
         Order.id == order_id
     ).first_or_404()
 
+    is_admin = session.get("role") == "admin"
+    can_update_status = is_admin or order.status != "Đã hủy"
+
     return render_template(
         "order_detail.html",
         order=order,
@@ -719,9 +795,19 @@ def detail(order_id):
         ingredient_movements=OrderIngredientMovement.query.filter_by(
             order_id=order.id
         ).order_by(OrderIngredientMovement.created_at.desc()).all(),
-        statuses=ALLOWED_STATUSES,
+        statuses=(
+            ALLOWED_STATUSES
+            if is_admin
+            else [
+                status for status in ALLOWED_STATUSES
+                if status != "Đã hủy"
+            ]
+        ),
+        can_update_status=can_update_status,
         can_edit=(
-            order.status in EDITABLE_STATUSES and order.invoice is None
+            is_admin
+            and order.status in EDITABLE_STATUSES
+            and order.invoice is None
         ),
     )
 
@@ -741,6 +827,15 @@ def update_status(order_id):
     status = request.form.get("status", "").strip()
     if status not in ALLOWED_STATUSES:
         flash("Trạng thái đơn hàng không hợp lệ.", "danger")
+        return redirect(url_for("orders.detail", order_id=order.id))
+
+    if session.get("role") != "admin" and (
+        status == "Đã hủy" or order.status == "Đã hủy"
+    ):
+        flash(
+            "Chỉ quản trị viên mới được hủy hoặc mở lại đơn hàng.",
+            "danger"
+        )
         return redirect(url_for("orders.detail", order_id=order.id))
 
     if status == order.status:
@@ -883,8 +978,8 @@ def export():
     for order in orders:
         writer.writerow([
             order.id,
-            order.customer.name if order.customer else "Khách lẻ",
-            order.customer.phone if order.customer else "",
+            order.customer_display_name,
+            order.customer_display_phone,
             order.employee.name if order.employee else "Chưa xác định",
             order.created_at.strftime("%d/%m/%Y %H:%M")
             if order.created_at else "",

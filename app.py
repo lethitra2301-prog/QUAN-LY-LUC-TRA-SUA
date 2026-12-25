@@ -207,6 +207,11 @@ app = create_app()
 
 
 if __name__ == "__main__":
+    if app.config["AUTO_INIT_LOCAL_DATABASE"]:
+        from init_db import initialize_database
+
+        initialize_database(app)
+
     app.run(
         host="127.0.0.1",
         port=5000,

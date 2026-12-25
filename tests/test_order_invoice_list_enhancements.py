@@ -288,6 +288,163 @@ def test_coupon_applies_to_order_and_is_copied_to_invoice(sales_client):
         ).count() == 1
 
 
+def test_guest_order_contact_is_saved_searched_and_shown_on_invoice(
+    sales_client,
+):
+    client = sales_client
+    with client.application.app_context():
+        product = Product.query.filter_by(name="Trà sữa thử").one()
+        product_id = product.id
+
+    response = client.post(
+        "/orders/add",
+        data={
+            "customer_id": "",
+            "guest_name": "Nguyễn Khách Lẻ",
+            "guest_phone": "0901234567",
+            "employee_id": "",
+            "delivery_address": "12 Đường Trà",
+            "payment_method": "cash",
+            "coupon_code": "",
+            "product_id": [str(product_id)],
+            f"quantity_{product_id}": "1",
+        },
+    )
+    assert response.status_code == 302
+
+    with client.application.app_context():
+        order = Order.query.order_by(Order.id.desc()).first()
+        order_id = order.id
+        assert order.details.guest_name == "Nguyễn Khách Lẻ"
+        assert order.details.guest_phone == "0901234567"
+        assert order.customer_display_name == "Nguyễn Khách Lẻ"
+        assert order.customer_display_phone == "0901234567"
+
+    response = client.get("/orders/?keyword=0901234567")
+    assert "Nguyễn Khách Lẻ" in response.get_data(as_text=True)
+
+    response = client.get(f"/orders/{order_id}")
+    assert "0901234567" in response.get_data(as_text=True)
+
+    response = client.post(f"/invoices/create/{order_id}")
+    assert response.status_code == 302
+    with client.application.app_context():
+        invoice_id = Invoice.query.filter_by(order_id=order_id).one().id
+
+    response = client.get(f"/invoices/{invoice_id}")
+    page = response.get_data(as_text=True)
+    assert "Nguyễn Khách Lẻ" in page
+    assert "0901234567" in page
+
+    response = client.get("/invoices/export")
+    csv_text = response.get_data(as_text=True)
+    assert "Nguyễn Khách Lẻ" in csv_text
+    assert "0901234567" in csv_text
+
+
+def test_guest_order_requires_name_and_phone(sales_client):
+    client = sales_client
+    with client.application.app_context():
+        product = Product.query.filter_by(name="Trà sữa thử").one()
+        product_id = product.id
+        order_count = Order.query.count()
+
+    response = client.post(
+        "/orders/add",
+        data={
+            "customer_id": "",
+            "guest_name": "",
+            "guest_phone": "",
+            "employee_id": "",
+            "delivery_address": "",
+            "payment_method": "cash",
+            "coupon_code": "",
+            "product_id": [str(product_id)],
+            f"quantity_{product_id}": "1",
+        },
+    )
+    assert response.status_code == 302
+    with client.application.app_context():
+        assert Order.query.count() == order_count
+
+
+def test_order_item_customization_is_saved_and_rendered_in_invoice(
+    sales_client,
+):
+    client = sales_client
+    with client.application.app_context():
+        product = Product.query.filter_by(name="Trà sữa thử").one()
+        customer = Customer.query.filter_by(name="Khách thử").one()
+        product_id = product.id
+        customer_id = customer.id
+
+    response = client.post(
+        "/orders/add",
+        data={
+            "customer_id": str(customer_id),
+            "employee_id": "",
+            "delivery_address": "",
+            "payment_method": "cash",
+            "coupon_code": "",
+            "product_id": [str(product_id)],
+            f"quantity_{product_id}": "2",
+            f"customization_{product_id}": "Ít đường, 50% đá, thêm trân châu",
+        },
+    )
+    assert response.status_code == 302
+    with client.application.app_context():
+        order = Order.query.order_by(Order.id.desc()).first()
+        order_id = order.id
+        assert order.items[0].customization == (
+            "Ít đường, 50% đá, thêm trân châu"
+        )
+
+    response = client.get(f"/orders/{order_id}")
+    assert "Ít đường, 50% đá, thêm trân châu" in (
+        response.get_data(as_text=True)
+    )
+
+    response = client.post(f"/invoices/create/{order_id}")
+    assert response.status_code == 302
+    with client.application.app_context():
+        invoice_id = Invoice.query.filter_by(order_id=order_id).one().id
+
+    response = client.get(f"/invoices/{invoice_id}")
+    assert "Ít đường, 50% đá, thêm trân châu" in (
+        response.get_data(as_text=True)
+    )
+    response = client.get(f"/invoices/{invoice_id}/pdf")
+    assert response.status_code == 200
+    assert response.mimetype == "application/pdf"
+
+
+def test_order_item_customization_rejects_text_over_limit(sales_client):
+    client = sales_client
+    with client.application.app_context():
+        product = Product.query.filter_by(name="Trà sữa thử").one()
+        customer = Customer.query.filter_by(name="Khách thử").one()
+        product_id = product.id
+        customer_id = customer.id
+        order_count = Order.query.count()
+
+    response = client.post(
+        "/orders/add",
+        data={
+            "customer_id": str(customer_id),
+            "employee_id": "",
+            "delivery_address": "",
+            "payment_method": "cash",
+            "coupon_code": "",
+            "product_id": [str(product_id)],
+            f"quantity_{product_id}": "1",
+            f"customization_{product_id}": "x" * 256,
+        },
+    )
+    assert response.status_code == 302
+    with client.application.app_context():
+        assert Order.query.count() == order_count
+
+
 def test_pending_order_can_be_edited_and_processed_order_cannot(sales_client):
     client = sales_client
     with client.application.app_context():
@@ -309,12 +466,15 @@ def test_pending_order_can_be_edited_and_processed_order_cannot(sales_client):
         f"/orders/{order_id}/edit",
         data={
             "customer_id": "",
+            "guest_name": "Khách sửa",
+            "guest_phone": "0900000001",
             "employee_id": "",
             "delivery_address": "Địa chỉ mới",
             "payment_method": "cash",
             "coupon_code": "",
             "product_id": [str(product_id)],
             f"quantity_{product_id}": "2",
+            f"customization_{product_id}": "ít đá",
         },
     )
     assert response.status_code == 302
@@ -322,6 +482,7 @@ def test_pending_order_can_be_edited_and_processed_order_cannot(sales_client):
         order = db.session.get(Order, order_id)
         assert order.total == 60000
         assert order.delivery_address == "Địa chỉ mới"
+        assert order.items[0].customization == "ít đá"
 
         order.status = "Đã xác nhận"
         db.session.commit()
@@ -361,6 +522,68 @@ def test_order_status_rejects_unknown_status_and_requires_cancel_reason(
             entity_id=order_id,
             action="status_changed",
         ).count() == 1
+
+
+def test_staff_can_process_but_cannot_edit_or_cancel_orders(sales_client):
+    client = sales_client
+    with client.application.app_context():
+        order = Order.query.filter_by(status="Chờ xử lý").one()
+        order_id = order.id
+
+    with client.session_transaction() as session:
+        session["role"] = "staff"
+
+    response = client.get(f"/orders/{order_id}/edit")
+    assert response.status_code == 302
+
+    response = client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Đã xác nhận"},
+    )
+    assert response.status_code == 302
+    with client.application.app_context():
+        assert db.session.get(Order, order_id).status == "Đã xác nhận"
+
+    response = client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Đã hủy", "cancel_reason": "Khách đổi ý"},
+    )
+    assert response.status_code == 302
+    with client.application.app_context():
+        assert db.session.get(Order, order_id).status == "Đã xác nhận"
+
+
+def test_staff_cannot_reopen_cancelled_order(sales_client):
+    client = sales_client
+    with client.application.app_context():
+        order = Order(
+            total=30000,
+            status="Đã hủy",
+            details=OrderDetails(
+                subtotal=30000,
+                cancel_reason="Khách đổi ý",
+            ),
+        )
+        db.session.add(order)
+        db.session.commit()
+        order_id = order.id
+
+    with client.session_transaction() as session:
+        session["role"] = "staff"
+
+    response = client.get(f"/orders/{order_id}")
+    assert response.status_code == 200
+    assert "Chỉ quản trị viên mới được mở lại đơn hàng đã hủy." in (
+        response.get_data(as_text=True)
+    )
+
+    response = client.post(
+        f"/orders/{order_id}/status",
+        data={"status": "Chờ xác nhận"},
+    )
+    assert response.status_code == 302
+    with client.application.app_context():
+        assert db.session.get(Order, order_id).status == "Đã hủy"
 
 
 def _create_order_for_stock_test(client, stock_quantity, recipe_quantity=None):

@@ -251,7 +251,7 @@
                     </a>
                   </td>
                   <td>
-                    <span class="db-customer-name">{{ order.customer.name if order.customer else 'Khách lẻ' }}</span>
+                    <span class="db-customer-name">{{ order.customer_display_name }}</span>
                     <span class="db-order-sub">NV: {{ order.employee.name if order.employee else 'Chưa xác định' }}</span>
                   </td>
                   <td>

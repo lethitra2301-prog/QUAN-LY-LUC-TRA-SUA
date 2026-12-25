@@ -194,12 +194,11 @@ def export():
     ])
 
     for invoice in invoices:
-        customer = invoice.order.customer
         writer.writerow([
             invoice.invoice_code,
             invoice.order.id,
-            customer.name if customer else "Khách lẻ",
-            customer.phone if customer and customer.phone else "",
+            invoice.order.customer_display_name,
+            invoice.order.customer_display_phone,
             invoice.issued_at.strftime("%d/%m/%Y %H:%M")
             if invoice.issued_at else "",
             invoice.subtotal,
@@ -575,7 +574,6 @@ def _render_invoice_pdf(invoice):
     def paragraph(value, style=normal_style):
         return Paragraph(escape(str(value or "")), style)
 
-    customer = invoice.order.customer
     details = invoice.order.details
     rows = [[
         paragraph("Sản phẩm", bold_style),
@@ -584,8 +582,15 @@ def _render_invoice_pdf(invoice):
         paragraph("Thành tiền", bold_style),
     ]]
     for item in invoice.order.items:
+        product_cell = [
+            paragraph(
+                item.product.name if item.product else "Sản phẩm đã xóa"
+            )
+        ]
+        if item.customization:
+            product_cell.append(paragraph(f"Tùy chỉnh: {item.customization}"))
         rows.append([
-            paragraph(item.product.name if item.product else "Sản phẩm đã xóa"),
+            product_cell,
             paragraph(f"{item.unit_price:,.0f} đ"),
             paragraph(item.quantity),
             paragraph(f"{item.unit_price * item.quantity:,.0f} đ"),
@@ -599,10 +604,11 @@ def _render_invoice_pdf(invoice):
         paragraph(f"Mã đơn hàng: #{invoice.order.id}"),
         paragraph(f"Ngày lập: {invoice.issued_at:%d/%m/%Y %H:%M}"),
         paragraph(
-            f"Khách hàng: {customer.name if customer else 'Khách lẻ'}"
+            f"Khách hàng: {invoice.order.customer_display_name}"
         ),
         paragraph(
-            f"Số điện thoại: {customer.phone if customer and customer.phone else '—'}"
+            "Số điện thoại: "
+            f"{invoice.order.customer_display_phone or '—'}"
         ),
         paragraph(
             "Địa chỉ giao hàng: "
