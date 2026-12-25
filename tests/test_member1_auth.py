@@ -193,6 +193,13 @@ class TestRoutes:
             "error": "Vui lòng nhập tên đăng nhập."
         }
 
+    def test_register_page_includes_username_availability_controls(self, client_m1):
+        response = client_m1.get("/register")
+
+        assert response.status_code == 200
+        assert b'id="register-submit"' in response.data
+        assert b"/static/js/register.js" in response.data
+
     def test_login_page_loads(self, client_m1):
         r = client_m1.get("/login")
         assert r.status_code == 200

@@ -1,8 +1,9 @@
 (() => {
     const usernameInput = document.getElementById("username");
     const status = document.getElementById("username-status");
+    const submitButton = document.getElementById("register-submit");
 
-    if (!usernameInput || !status) {
+    if (!usernameInput || !status || !submitButton) {
         return;
     }
 
@@ -20,6 +21,7 @@
         if (!username) {
             status.textContent = "";
             status.removeAttribute("data-state");
+            submitButton.disabled = false;
             return;
         }
 
@@ -49,6 +51,7 @@
                     ? "Tên đăng nhập có thể sử dụng."
                     : "Tên đăng nhập đã tồn tại.";
                 status.dataset.state = result.available ? "available" : "taken";
+                submitButton.disabled = !result.available;
             } catch (error) {
                 if (currentRequest !== requestNumber) {
                     return;
@@ -58,6 +61,7 @@
                 status.textContent =
                     "Chưa thể kiểm tra lúc này. Bạn vẫn có thể gửi form để kiểm tra.";
                 status.dataset.state = "error";
+                submitButton.disabled = false;
             }
         }, 300);
     });
