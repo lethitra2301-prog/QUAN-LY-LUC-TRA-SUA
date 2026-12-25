@@ -156,3 +156,72 @@ BEGIN
     );
 END
 GO
+
+-- 10. Bổ sung size, topping và combo cho product (member2)
+IF OBJECT_ID(N'dbo.product_size', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.product_size (
+        id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        product_id INT NOT NULL,
+        name NVARCHAR(40) NOT NULL,
+        price INT NOT NULL CONSTRAINT DF_product_size_price DEFAULT 0,
+        active BIT NOT NULL CONSTRAINT DF_product_size_active DEFAULT 1,
+        CONSTRAINT FK_product_size_product
+            FOREIGN KEY (product_id) REFERENCES dbo.product(id)
+    );
+    CREATE INDEX IX_product_size_product_id ON dbo.product_size(product_id);
+END;
+
+IF OBJECT_ID(N'dbo.topping', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.topping (
+        id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        name NVARCHAR(100) NOT NULL,
+        price INT NOT NULL CONSTRAINT DF_topping_price DEFAULT 0,
+        image_filename NVARCHAR(255) NULL,
+        active BIT NOT NULL CONSTRAINT DF_topping_active DEFAULT 1
+    );
+END;
+
+IF OBJECT_ID(N'dbo.product_topping', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.product_topping (
+        id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        product_id INT NOT NULL,
+        topping_id INT NOT NULL,
+        CONSTRAINT FK_product_topping_product
+            FOREIGN KEY (product_id) REFERENCES dbo.product(id),
+        CONSTRAINT FK_product_topping_topping
+            FOREIGN KEY (topping_id) REFERENCES dbo.topping(id),
+        CONSTRAINT UQ_product_topping UNIQUE(product_id, topping_id)
+    );
+    CREATE INDEX IX_product_topping_product_id ON dbo.product_topping(product_id);
+END;
+
+IF OBJECT_ID(N'dbo.product_combo', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.product_combo (
+        id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        name NVARCHAR(120) NOT NULL,
+        description NVARCHAR(255) NULL,
+        price INT NOT NULL CONSTRAINT DF_product_combo_price DEFAULT 0,
+        image_filename NVARCHAR(255) NULL,
+        active BIT NOT NULL CONSTRAINT DF_product_combo_active DEFAULT 1,
+        created_at DATETIME2 NOT NULL CONSTRAINT DF_product_combo_created DEFAULT GETUTCDATE()
+    );
+END;
+
+IF OBJECT_ID(N'dbo.combo_item', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.combo_item (
+        id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        combo_id INT NOT NULL,
+        product_id INT NOT NULL,
+        quantity INT NOT NULL CONSTRAINT DF_combo_item_quantity DEFAULT 1,
+        CONSTRAINT FK_combo_item_combo
+            FOREIGN KEY (combo_id) REFERENCES dbo.product_combo(id),
+        CONSTRAINT FK_combo_item_product
+            FOREIGN KEY (product_id) REFERENCES dbo.product(id)
+    );
+    CREATE INDEX IX_combo_item_combo_id ON dbo.combo_item(combo_id);
+END;
