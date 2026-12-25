@@ -7,7 +7,7 @@
 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><p class="eyebrow">MENU MANAGEMENT</p><h1>Quản lý combo</h1><p class="muted">Tạo combo gồm hai hoặc nhiều món đồ uống với giá bán riêng.</p></div><a class="btn" href="{{ url_for('products.combo_form') }}">＋ Tạo combo</a></div>
 <div class="combo-grid">
 {% for c in combos %}<article class="combo-card">
- {% if c.image_filename %}<img src="{{ url_for('static',filename='uploads/combos/'+c.image_filename) }}" style="width:100%;height:150px;object-fit:cover;border-radius:12px">{% else %}<div style="height:100px;display:grid;place-items:center;background:#fff0f3;border-radius:12px;font-size:40px">🎀</div>{% endif %}
+ {% if c.image_filename %}<img src="{{ image_url(c.image_filename, 'combos') }}" style="width:100%;height:150px;object-fit:cover;border-radius:12px">{% else %}<div style="height:100px;display:grid;place-items:center;background:#fff0f3;border-radius:12px;font-size:40px">🎀</div>{% endif %}
  <h3>{{ c.name }}</h3><p>{{ c.description or '' }}</p><div class="combo-price">{{ "{:,.0f}".format(c.price) }} đ</div>
  <ul>{% for row in c.items %}<li>{{ row.product.name }} × {{ row.quantity }}</li>{% endfor %}</ul>
  <p>{{ 'Đang bán' if c.active else 'Ngừng bán' }}</p>

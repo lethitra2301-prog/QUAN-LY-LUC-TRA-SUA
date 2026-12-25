@@ -193,11 +193,32 @@ def create_app(test_config=None):
             daily_sales=daily_sales
         )
 
+    def image_url(image_value, folder="products"):
+        """Trả URL Cloudinary hoặc URL static cho ảnh cũ trong dự án."""
+        if not image_value:
+            return ""
+
+        image_value = str(image_value).strip()
+        if image_value.startswith(("https://", "http://")):
+            return image_value
+
+        # Hỗ trợ dữ liệu cũ lưu tên file hoặc đường dẫn static/uploads.
+        image_value = image_value.replace("\\", "/")
+        if image_value.startswith("static/"):
+            image_value = image_value[len("static/"):]
+        if image_value.startswith("uploads/"):
+            filename = image_value
+        else:
+            filename = f"uploads/{folder}/{image_value}"
+
+        return url_for("static", filename=filename)
+
     @app.context_processor
     def inject_user():
         return {
             "current_user_name": session.get("full_name"),
-            "current_role": session.get("role")
+            "current_role": session.get("role"),
+            "image_url": image_url,
         }
 
     return app
@@ -207,7 +228,9 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    if app.config["AUTO_INIT_LOCAL_DATABASE"]:
+
+    if app.config.get("AUTO_INIT_LOCAL_DATABASE", False):
+
         from init_db import initialize_database
 
         initialize_database(app)
