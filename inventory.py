@@ -23,6 +23,8 @@ from models import (
     Product,
     ProductIngredient,
     StockMovement,
+    StocktakeSlip,
+    StocktakeSlipDetail,
     Supplier,
 )
 from utils import admin_required
@@ -1180,6 +1182,149 @@ def create_export_slip():
         flash(
             "Tạo phiếu xuất thất bại. Toàn bộ dữ liệu kho đã được "
             "hoàn tác, không có nguyên liệu nào bị trừ một phần.",
+            "danger"
+        )
+
+    return redirect(url_for("inventory.index"))
+
+
+# =========================================================
+# TẠO PHIẾU KIỂM KHO KK
+# =========================================================
+
+@inventory_bp.route("/stocktake-slip", methods=["POST"])
+@admin_required
+def create_stocktake_slip():
+    """Tạo phiếu kiểm kho và điều chỉnh tồn kho theo số lượng thực tế."""
+
+    checked_by = request.form.get("checked_by", "").strip()
+    reason = request.form.get("reason", "").strip()
+    note = request.form.get("note", "").strip()
+
+    ingredient_ids = request.form.getlist("ingredient_id")
+    actual_quantities = request.form.getlist("actual_quantity")
+
+    # Kiểm tra thông tin phiếu
+    if not checked_by or not reason:
+        flash("Vui lòng nhập người kiểm kho và lý do kiểm kho.", "danger")
+        return redirect(url_for("inventory.index"))
+
+    if len(checked_by) > 120 or len(reason) > 255 or len(note) > 255:
+        flash("Thông tin phiếu kiểm kho vượt quá giới hạn ký tự.", "danger")
+        return redirect(url_for("inventory.index"))
+
+    if not ingredient_ids:
+        flash("Phiếu kiểm kho phải có ít nhất một nguyên liệu.", "danger")
+        return redirect(url_for("inventory.index"))
+
+    if len(ingredient_ids) != len(actual_quantities):
+        flash("Dữ liệu nguyên liệu kiểm kho không hợp lệ.", "danger")
+        return redirect(url_for("inventory.index"))
+
+    if len(set(ingredient_ids)) != len(ingredient_ids):
+        flash("Mỗi nguyên liệu chỉ được kiểm kho một lần trong một phiếu.", "danger")
+        return redirect(url_for("inventory.index"))
+
+    try:
+        validated_items = []
+
+        # Kiểm tra toàn bộ dữ liệu trước khi cập nhật kho
+        for raw_id, raw_actual in zip(
+            ingredient_ids,
+            actual_quantities,
+            strict=True
+        ):
+            try:
+                ingredient_id = int(raw_id)
+            except (ValueError, TypeError):
+                raise ValueError("Nguyên liệu được chọn không hợp lệ.")
+
+            ingredient = (
+                Ingredient.query
+                .filter_by(id=ingredient_id)
+                .with_for_update()
+                .first()
+            )
+
+            if ingredient is None:
+                raise ValueError("Có nguyên liệu không còn tồn tại.")
+
+            actual_quantity = get_non_negative_number(raw_actual)
+
+            if actual_quantity is None:
+                raise ValueError(
+                    f"Số lượng thực tế của {ingredient.name} không hợp lệ."
+                )
+
+            system_quantity = float(ingredient.quantity or 0)
+            difference = actual_quantity - system_quantity
+
+            validated_items.append({
+                "ingredient": ingredient,
+                "system_quantity": system_quantity,
+                "actual_quantity": actual_quantity,
+                "difference": difference
+            })
+
+        # Tạo phiếu kiểm kho
+        slip_code = generate_slip_code("KK")
+
+        slip = StocktakeSlip(
+            slip_code=slip_code,
+            checked_by=checked_by,
+            reason=reason,
+            note=note or None
+        )
+
+        db.session.add(slip)
+        db.session.flush()
+
+        # Lưu chi tiết và điều chỉnh tồn kho
+        for item in validated_items:
+            ingredient = item["ingredient"]
+            difference = item["difference"]
+
+            detail = StocktakeSlipDetail(
+                stocktake_slip_id=slip.id,
+                ingredient_id=ingredient.id,
+                system_quantity=item["system_quantity"],
+                actual_quantity=item["actual_quantity"],
+                difference=difference
+            )
+
+            db.session.add(detail)
+
+            # Chỉ cập nhật kho và ghi biến động khi có chênh lệch
+            if abs(difference) > 1e-9:
+                ingredient.quantity = item["actual_quantity"]
+
+                movement = StockMovement(
+                    ingredient_id=ingredient.id,
+                    movement_type="IN" if difference > 0 else "OUT",
+                    quantity=abs(difference),
+                    note=(
+                        f"Điều chỉnh kiểm kho theo phiếu {slip_code}. "
+                        f"Lý do: {reason}"
+                    )
+                )
+
+                db.session.add(movement)
+
+        db.session.commit()
+
+        flash(
+            f"Tạo phiếu kiểm kho {slip_code} thành công.",
+            "success"
+        )
+
+    except ValueError as error:
+        db.session.rollback()
+        flash(str(error), "danger")
+
+    except Exception:
+        db.session.rollback()
+        flash(
+            "Tạo phiếu kiểm kho thất bại. Dữ liệu kho đã được hoàn tác.",
             "danger"
         )
 
