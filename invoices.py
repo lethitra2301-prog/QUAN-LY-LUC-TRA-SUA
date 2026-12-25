@@ -582,8 +582,15 @@ def _render_invoice_pdf(invoice):
         paragraph("Thành tiền", bold_style),
     ]]
     for item in invoice.order.items:
+        product_cell = [
+            paragraph(
+                item.product.name if item.product else "Sản phẩm đã xóa"
+            )
+        ]
+        if item.customization:
+            product_cell.append(paragraph(f"Tùy chỉnh: {item.customization}"))
         rows.append([
-            paragraph(item.product.name if item.product else "Sản phẩm đã xóa"),
+            product_cell,
             paragraph(f"{item.unit_price:,.0f} đ"),
             paragraph(item.quantity),
             paragraph(f"{item.unit_price * item.quantity:,.0f} đ"),

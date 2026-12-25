@@ -246,10 +246,18 @@ def _selected_order_items(existing_product_ids=None):
             raise ValueError("Số lượng sản phẩm phải lớn hơn 0.")
 
         subtotal += product.price * quantity
+        customization = request.form.get(
+            f"customization_{product_id}", ""
+        ).strip()
+        if len(customization) > 255:
+            raise ValueError(
+                f"Tùy chỉnh của {product.name} tối đa 255 ký tự."
+            )
         selected_items.append({
             "product": product,
             "quantity": quantity,
             "unit_price": product.price,
+            "customization": customization,
         })
 
     return selected_items, subtotal
@@ -319,6 +327,7 @@ def _order_audit_snapshot(order):
                 "product_id": item.product_id,
                 "quantity": item.quantity,
                 "unit_price": item.unit_price,
+                "customization": item.customization,
             }
             for item in order.items
         ],
@@ -640,6 +649,7 @@ def _save_order(order=None):
             product_id=item["product"].id,
             quantity=item["quantity"],
             unit_price=item["unit_price"],
+            customization=item["customization"] or None,
         )
         for item in selected_items
     ]
@@ -705,6 +715,7 @@ def add():
         employees=employees,
         order=None,
         selected_quantities={},
+        selected_customizations={},
     )
 
 
@@ -749,6 +760,10 @@ def edit(order_id):
         order=order,
         selected_quantities={
             item.product_id: item.quantity for item in order.items
+        },
+        selected_customizations={
+            item.product_id: item.customization or ""
+            for item in order.items
         },
     )
 

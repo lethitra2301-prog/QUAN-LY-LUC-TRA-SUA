@@ -265,6 +265,7 @@ class OrderItem(db.Model):
 
     quantity = db.Column(db.Integer, nullable=False)
     unit_price = db.Column(db.Integer, nullable=False)
+    customization = db.Column(db.Unicode(255))
 
     product = db.relationship("Product")
 

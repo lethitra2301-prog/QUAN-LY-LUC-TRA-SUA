@@ -79,7 +79,12 @@
                             {% else %}
                             <span class="product-thumbnail-placeholder" aria-hidden="true">🧋</span>
                             {% endif %}
-                            <span>{{ item.product.name if item.product else "Sản phẩm đã xóa" }}</span>
+                            <span>
+                                {{ item.product.name if item.product else "Sản phẩm đã xóa" }}
+                                {% if item.customization %}
+                                <small>Tùy chỉnh: {{ item.customization }}</small>
+                                {% endif %}
+                            </span>
                         </div>
                     </td>
                     <td>{{ "{:,.0f}".format(item.unit_price) }} đ</td>

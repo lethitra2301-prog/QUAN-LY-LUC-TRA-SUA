@@ -119,6 +119,12 @@
                    name="quantity_{{ product.id }}" min="1"
                    value="{{ selected_quantities.get(product.id, 1) }}"
                    aria-label="Số lượng {{ product.name }}">
+            <label class="order-customization">
+                Tùy chỉnh món (không bắt buộc)
+                <textarea name="customization_{{ product.id }}"
+                          maxlength="255" rows="2"
+                          placeholder="Ví dụ: ít đường, 50% đá, thêm trân châu">{{ selected_customizations.get(product.id, "") }}</textarea>
+            </label>
         </div>
         {% else %}
         <p class="muted">Hiện chưa có sản phẩm đang kinh doanh.</p>

@@ -1,13 +1,14 @@
 from sqlalchemy import inspect
 from sqlalchemy.schema import CreateColumn
 
-from models import OrderDetails
+from models import OrderDetails, OrderItem
 
 
 def migrate_order_schema(engine):
     columns = [
         OrderDetails.__table__.c.guest_name,
         OrderDetails.__table__.c.guest_phone,
+        OrderItem.__table__.c.customization,
     ]
 
     with engine.begin() as connection:

@@ -21,6 +21,17 @@ def test_migrate_order_schema_adds_guest_contact_columns_idempotently():
             )
             """
         )
+        connection.exec_driver_sql(
+            """
+            CREATE TABLE order_item (
+                id INTEGER PRIMARY KEY,
+                order_id INTEGER NOT NULL,
+                product_id INTEGER NOT NULL,
+                quantity INTEGER NOT NULL,
+                unit_price INTEGER NOT NULL
+            )
+            """
+        )
 
     migrate_order_schema(engine)
     migrate_order_schema(engine)
@@ -31,4 +42,9 @@ def test_migrate_order_schema_adds_guest_contact_columns_idempotently():
     }
     assert "guest_name" in columns
     assert "guest_phone" in columns
+    item_columns = {
+        column["name"]
+        for column in inspect(engine).get_columns("order_item")
+    }
+    assert "customization" in item_columns
     engine.dispose()
