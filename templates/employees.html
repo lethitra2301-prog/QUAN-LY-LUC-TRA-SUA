@@ -15,7 +15,6 @@
     </a>
 </div>
 
-<!-- Tìm kiếm, lọc và sắp xếp nhân viên -->
 <div class="panel">
     <form method="GET" action="{{ url_for('employees.index') }}" class="search">
         <input
@@ -37,9 +36,10 @@
             </option>
         </select>
 
+        <!-- Bộ lọc chức vụ -->
         <select name="position">
             <option value="">Tất cả chức vụ</option>
-            {% for item_position in positions %}
+            {% for item_position in ['Quản lý', 'Pha chế', 'Giữ xe', 'Thu ngân', 'Phục vụ', 'Nhân viên kiểm kho'] %}
             <option
                 value="{{ item_position }}"
                 {% if position_filter|default('') == item_position %}selected{% endif %}
@@ -123,12 +123,18 @@
         </label>
 
         <label>
-            Chức vụ
-            <input
-                type="text"
-                name="position"
-                value="{{ employee.position or 'Nhân viên' }}"
-            >
+            Chức vụ *
+            <select name="position" required>
+                <option value="">-- Chọn chức vụ --</option>
+                {% for role in ['Quản lý', 'Pha chế', 'Giữ xe', 'Thu ngân', 'Phục vụ', 'Nhân viên kiểm kho'] %}
+                <option
+                    value="{{ role }}"
+                    {% if employee.position == role %}selected{% endif %}
+                >
+                    {{ role }}
+                </option>
+                {% endfor %}
+            </select>
         </label>
 
         <label>
