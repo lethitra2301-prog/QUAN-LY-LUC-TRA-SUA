@@ -1,6 +1,7 @@
 from flask import (
     Blueprint,
     flash,
+    jsonify,
     redirect,
     render_template,
     request,
@@ -110,6 +111,19 @@ def register():
 
     flash("Đăng ký thành công! Vui lòng đăng nhập.", "success")
     return redirect(url_for("member1_auth.login"))
+
+
+@auth_bp.get("/register/username-availability")
+def username_availability():
+    username = request.args.get("username", "").strip()
+    if not username:
+        return jsonify({"error": "Vui lòng nhập tên đăng nhập."}), 400
+
+    from .user_repository import get_user_by_username
+
+    return jsonify({
+        "available": get_user_by_username(username) is None
+    })
 
 
 @auth_bp.route("/logout", methods=["GET", "POST"])
