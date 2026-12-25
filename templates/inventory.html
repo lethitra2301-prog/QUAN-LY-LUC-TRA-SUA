@@ -1010,6 +1010,78 @@
             <p class="inv-empty">Chưa có nguyên liệu để kiểm kho.</p>
             {% endif %}
         </section>
+        <!-- Lịch sử kiểm kho -->
+        <section class="inv-card">
+            <h2 class="inv-card-title">📋 Lịch sử kiểm kho</h2>
+
+            <div class="inv-table-wrap">
+                <table class="inv-table">
+                    <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>Mã phiếu</th>
+                            <th>Thời gian</th>
+                            <th>Người kiểm kho</th>
+                            <th>Lý do</th>
+                            <th>Chi tiết kiểm kho</th>
+                            <th>Ghi chú</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for slip in stocktake_slips %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+
+                            <td>
+                                <strong>{{ slip.slip_code }}</strong>
+                            </td>
+
+                            <td>
+                                {{ slip.created_at.strftime('%d/%m/%Y %H:%M')
+                                if slip.created_at else '-' }}
+                            </td>
+
+                            <td>{{ slip.checked_by }}</td>
+
+                            <td>{{ slip.reason }}</td>
+
+                            <td>
+                                {% for detail in slip.details %}
+                                <div style="margin-bottom: 8px;">
+                                    <strong>
+                                        {{ detail.ingredient.name
+                                        if detail.ingredient else 'Nguyên liệu đã xóa' }}
+                                    </strong>
+                                    <br>
+                                    Hệ thống: {{ detail.system_quantity }}
+                                    <br>
+                                    Thực tế: {{ detail.actual_quantity }}
+                                    <br>
+                                    Chênh lệch:
+                                    <span style="color:
+                                        {{ '#27845b' if detail.difference > 0
+                                        else '#c05b68' if detail.difference < 0
+                                        else '#777' }};">
+                                        {{ '%+.4f'|format(detail.difference) }}
+                                    </span>
+                                </div>
+                                {% endfor %}
+                            </td>
+
+                            <td>{{ slip.note or '-' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="inv-empty">
+                                Chưa có lịch sử kiểm kho.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
         <!-- Giao dịch nhập xuất -->
         <section class="inv-card">
             <h2 class="inv-card-title">🔄 Nhập / xuất kho</h2>

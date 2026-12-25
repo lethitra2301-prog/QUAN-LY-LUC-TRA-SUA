@@ -237,6 +237,12 @@ def index():
         .limit(50)
         .all()
     )
+    stocktake_slips = (
+        StocktakeSlip.query
+        .order_by(StocktakeSlip.created_at.desc())
+        .limit(50)
+        .all()
+    )
 
     total_ingredients = len(all_ingredients)
 
@@ -290,20 +296,20 @@ def index():
             )
             .all()
         ),
-        search=search,
-        movements=movements,
-        order_movements=order_movements,
-        export_slips=export_slips,
-        total_ingredients=total_ingredients,
-        low_stock_count=low_stock_count,
-        out_of_stock_count=out_of_stock_count,
-        batches=batches,
-        expired_batches=expired_batches,
-        expiring_batches=expiring_batches,
-        today=today,
-        warning_date=warning_date
-    )
-
+                search=search,
+            movements=movements,
+            order_movements=order_movements,
+            export_slips=export_slips,
+            total_ingredients=total_ingredients,
+            low_stock_count=low_stock_count,
+            out_of_stock_count=out_of_stock_count,
+            batches=batches,
+            expired_batches=expired_batches,
+            expiring_batches=expiring_batches,
+            today=today,
+            warning_date=warning_date,
+            stocktake_slips=stocktake_slips,
+        )
 
 # =========================================================
 # THÊM NGUYÊN LIỆU
