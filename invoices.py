@@ -1,7 +1,7 @@
 import csv
 import io
 import smtplib
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
@@ -46,6 +46,24 @@ PAYMENT_STATUS_LABELS = {
     "refunded": "Đã hoàn tiền",
     "cancelled": "Đã hủy",
 }
+VIETNAM_TIMEZONE = timezone(timedelta(hours=7))
+
+
+def _to_vietnam_datetime(value):
+    if value is None:
+        return None
+
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+
+    return value.astimezone(VIETNAM_TIMEZONE)
+
+
+def _vietnam_datetime_to_utc_naive(value):
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=VIETNAM_TIMEZONE)
+
+    return value.astimezone(timezone.utc).replace(tzinfo=None)
 
 
 def filter_invoices():
@@ -101,10 +119,15 @@ def filter_invoices():
         end_date = None
 
     if start_date:
-        query = query.filter(Invoice.issued_at >= start_date)
+        query = query.filter(
+            Invoice.issued_at >= _vietnam_datetime_to_utc_naive(start_date)
+        )
     if end_date:
         query = query.filter(
-            Invoice.issued_at < end_date + timedelta(days=1)
+            Invoice.issued_at
+            < _vietnam_datetime_to_utc_naive(
+                end_date + timedelta(days=1)
+            )
         )
 
     sort_options = {
@@ -162,6 +185,7 @@ def index():
         from_date=from_date,
         to_date=to_date,
         sort=sort,
+        to_vietnam_datetime=_to_vietnam_datetime,
     )
 
 
@@ -199,7 +223,9 @@ def export():
             invoice.order.id,
             invoice.order.customer_display_name,
             invoice.order.customer_display_phone,
-            invoice.issued_at.strftime("%d/%m/%Y %H:%M")
+            _to_vietnam_datetime(invoice.issued_at).strftime(
+                "%d/%m/%Y %H:%M"
+            )
             if invoice.issued_at else "",
             invoice.subtotal,
             invoice.discount_amount,
@@ -306,6 +332,7 @@ def detail(invoice_id):
         "invoices/detail.html",
         invoice=invoice,
         audit_logs=audit_logs,
+        to_vietnam_datetime=_to_vietnam_datetime,
     )
 
 
@@ -602,7 +629,10 @@ def _render_invoice_pdf(invoice):
         Spacer(1, 5 * mm),
         paragraph(f"Mã hóa đơn: {invoice.invoice_code}", bold_style),
         paragraph(f"Mã đơn hàng: #{invoice.order.id}"),
-        paragraph(f"Ngày lập: {invoice.issued_at:%d/%m/%Y %H:%M}"),
+        paragraph(
+            "Ngày lập: "
+            f"{_to_vietnam_datetime(invoice.issued_at):%d/%m/%Y %H:%M}"
+        ),
         paragraph(
             f"Khách hàng: {invoice.order.customer_display_name}"
         ),
