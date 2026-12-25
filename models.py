@@ -201,6 +201,20 @@ class Order(db.Model):
     def payment_method(self):
         return self.details.payment_method if self.details else "cash"
 
+    @property
+    def customer_display_name(self):
+        if self.customer:
+            return self.customer.name
+        if self.details and self.details.guest_name:
+            return self.details.guest_name
+        return "Khách lẻ"
+
+    @property
+    def customer_display_phone(self):
+        if self.customer:
+            return self.customer.phone or ""
+        return self.details.guest_phone if self.details else ""
+
 
 class OrderDetails(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -227,6 +241,8 @@ class OrderDetails(db.Model):
     coupon_id = db.Column(db.Integer, db.ForeignKey("coupon.id"))
     coupon_code = db.Column(db.String(30))
     cancel_reason = db.Column(db.Unicode(255))
+    guest_name = db.Column(db.Unicode(120))
+    guest_phone = db.Column(db.String(20))
 
     order = db.relationship("Order", back_populates="details")
     coupon = db.relationship("Coupon")

@@ -66,7 +66,7 @@ http://127.0.0.1:5000
 ### 4.4. Quản lý đơn hàng và hóa đơn
 
 - Tìm đơn theo mã đơn, tên hoặc số điện thoại khách hàng; lọc theo ngày và trạng thái, sắp xếp và phân trang.
-- Tạo đơn với khách hàng, sản phẩm, số lượng, địa chỉ giao hàng và phương thức thanh toán.
+- Tạo đơn với khách hàng đã lưu hoặc nhập tên, số điện thoại khách lẻ; chọn sản phẩm, số lượng, địa chỉ giao hàng và phương thức thanh toán.
 - Quản lý mã giảm giá theo phần trăm hoặc số tiền, thời hạn, giá trị đơn tối thiểu và giới hạn lượt sử dụng.
 - Chỉnh sửa đơn đang chờ xác nhận; cập nhật trạng thái theo quy trình và ghi lý do khi hủy.
 - Xem thông tin đơn, sản phẩm, giảm giá, tổng tiền và trạng thái hóa đơn.

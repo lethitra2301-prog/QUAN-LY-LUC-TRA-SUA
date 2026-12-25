@@ -144,7 +144,7 @@
                         <span class="muted">Chưa có món</span>
                         {% endif %}
                     </td>
-                    <td>{{ order.customer.name if order.customer else "Khách lẻ" }}</td>
+                    <td>{{ order.customer_display_name }}</td>
                     <td>{{ order.employee.name if order.employee else "Chưa xác định" }}</td>
                     <td>{{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "—" }}</td>
                     <td><strong>{{ "{:,.0f}".format(order.total) }} đ</strong></td>

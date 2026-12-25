@@ -2,6 +2,7 @@ import os
 
 from extensions import db
 from models import User, Product, Customer, Employee, Ingredient
+from schema_migrations import migrate_order_schema
 
 
 def initialize_database(app):
@@ -9,6 +10,7 @@ def initialize_database(app):
 
     with app.app_context():
         db.create_all()
+        migrate_order_schema(db.engine)
         if not User.query.filter_by(username="admin").first():
             admin = User(username="admin", full_name="Quản trị viên", role="admin")
             admin.set_password("Admin@123")

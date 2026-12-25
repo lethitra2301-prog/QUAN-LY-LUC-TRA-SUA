@@ -288,6 +288,86 @@ def test_coupon_applies_to_order_and_is_copied_to_invoice(sales_client):
         ).count() == 1
 
 
+def test_guest_order_contact_is_saved_searched_and_shown_on_invoice(
+    sales_client,
+):
+    client = sales_client
+    with client.application.app_context():
+        product = Product.query.filter_by(name="Trà sữa thử").one()
+        product_id = product.id
+
+    response = client.post(
+        "/orders/add",
+        data={
+            "customer_id": "",
+            "guest_name": "Nguyễn Khách Lẻ",
+            "guest_phone": "0901234567",
+            "employee_id": "",
+            "delivery_address": "12 Đường Trà",
+            "payment_method": "cash",
+            "coupon_code": "",
+            "product_id": [str(product_id)],
+            f"quantity_{product_id}": "1",
+        },
+    )
+    assert response.status_code == 302
+
+    with client.application.app_context():
+        order = Order.query.order_by(Order.id.desc()).first()
+        order_id = order.id
+        assert order.details.guest_name == "Nguyễn Khách Lẻ"
+        assert order.details.guest_phone == "0901234567"
+        assert order.customer_display_name == "Nguyễn Khách Lẻ"
+        assert order.customer_display_phone == "0901234567"
+
+    response = client.get("/orders/?keyword=0901234567")
+    assert "Nguyễn Khách Lẻ" in response.get_data(as_text=True)
+
+    response = client.get(f"/orders/{order_id}")
+    assert "0901234567" in response.get_data(as_text=True)
+
+    response = client.post(f"/invoices/create/{order_id}")
+    assert response.status_code == 302
+    with client.application.app_context():
+        invoice_id = Invoice.query.filter_by(order_id=order_id).one().id
+
+    response = client.get(f"/invoices/{invoice_id}")
+    page = response.get_data(as_text=True)
+    assert "Nguyễn Khách Lẻ" in page
+    assert "0901234567" in page
+
+    response = client.get("/invoices/export")
+    csv_text = response.get_data(as_text=True)
+    assert "Nguyễn Khách Lẻ" in csv_text
+    assert "0901234567" in csv_text
+
+
+def test_guest_order_requires_name_and_phone(sales_client):
+    client = sales_client
+    with client.application.app_context():
+        product = Product.query.filter_by(name="Trà sữa thử").one()
+        product_id = product.id
+        order_count = Order.query.count()
+
+    response = client.post(
+        "/orders/add",
+        data={
+            "customer_id": "",
+            "guest_name": "",
+            "guest_phone": "",
+            "employee_id": "",
+            "delivery_address": "",
+            "payment_method": "cash",
+            "coupon_code": "",
+            "product_id": [str(product_id)],
+            f"quantity_{product_id}": "1",
+        },
+    )
+    assert response.status_code == 302
+    with client.application.app_context():
+        assert Order.query.count() == order_count
+
+
 def test_pending_order_can_be_edited_and_processed_order_cannot(sales_client):
     client = sales_client
     with client.application.app_context():
@@ -309,6 +389,8 @@ def test_pending_order_can_be_edited_and_processed_order_cannot(sales_client):
         f"/orders/{order_id}/edit",
         data={
             "customer_id": "",
+            "guest_name": "Khách sửa",
+            "guest_phone": "0900000001",
             "employee_id": "",
             "delivery_address": "Địa chỉ mới",
             "payment_method": "cash",

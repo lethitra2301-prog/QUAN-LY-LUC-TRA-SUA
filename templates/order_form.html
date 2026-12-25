@@ -24,7 +24,7 @@
         <div class="form-grid">
             <label>
                 Khách hàng
-                <select name="customer_id">
+                <select id="order-customer" name="customer_id">
                     <option value="">Khách lẻ</option>
                     {% for customer in customers %}
                     <option value="{{ customer.id }}"
@@ -80,6 +80,23 @@
                        placeholder="Nhập mã giảm giá (nếu có)">
             </label>
         </div>
+        <div id="guest-contact-fields" class="form-grid"
+             style="{% if order and order.customer_id %}display:none;{% endif %} margin-top:14px;">
+            <label>
+                Tên khách lẻ
+                <input type="text" name="guest_name" maxlength="120"
+                       value="{{ order.details.guest_name if order and order.details else '' }}"
+                       placeholder="Nhập tên khách"
+                       {% if not order or not order.customer_id %}required{% endif %}>
+            </label>
+            <label>
+                Số điện thoại khách lẻ
+                <input type="tel" name="guest_phone" maxlength="20"
+                       value="{{ order.details.guest_phone if order and order.details else '' }}"
+                       placeholder="Nhập số điện thoại"
+                       {% if not order or not order.customer_id %}required{% endif %}>
+            </label>
+        </div>
     </div>
 
     <div class="panel" style="margin-top:20px;">
@@ -120,6 +137,19 @@
 </div>
 
 <script>
+    const customerSelect = document.getElementById("order-customer");
+    const guestContactFields = document.getElementById("guest-contact-fields");
+    function updateGuestContactFields() {
+        const isGuest = !customerSelect.value;
+        guestContactFields.style.display = isGuest ? "grid" : "none";
+        guestContactFields.querySelectorAll("input").forEach((input) => {
+            input.required = isGuest;
+            input.disabled = !isGuest;
+        });
+    }
+    customerSelect.addEventListener("change", updateGuestContactFields);
+    updateGuestContactFields();
+
     const orderLines = document.querySelectorAll(".product-line");
     const subtotalOutput = document.getElementById("order-subtotal");
     const currencyFormat = new Intl.NumberFormat("vi-VN");

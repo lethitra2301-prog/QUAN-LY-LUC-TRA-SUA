@@ -107,8 +107,8 @@
         </div>
 
         <div class="invoice-meta">
-            <p><span>Khách hàng</span><strong>{{ order.customer.name if order.customer else "Khách lẻ" }}</strong></p>
-            <p><span>Số điện thoại</span><strong>{{ order.customer.phone if order.customer and order.customer.phone else "—" }}</strong></p>
+            <p><span>Khách hàng</span><strong>{{ order.customer_display_name }}</strong></p>
+            <p><span>Số điện thoại</span><strong>{{ order.customer_display_phone or "—" }}</strong></p>
             <p><span>Nhân viên</span><strong>{{ order.employee.name if order.employee else "Chưa xác định" }}</strong></p>
             <p><span>Địa chỉ giao hàng</span><strong>{{ order.delivery_address or "Không yêu cầu giao hàng" }}</strong></p>
             <p>

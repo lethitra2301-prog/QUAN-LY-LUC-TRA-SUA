@@ -65,12 +65,17 @@ def filter_orders():
         conditions = [
             Customer.name.ilike(f"%{search_keyword}%"),
             Customer.phone.ilike(f"%{search_keyword}%"),
+            OrderDetails.guest_name.ilike(f"%{search_keyword}%"),
+            OrderDetails.guest_phone.ilike(f"%{search_keyword}%"),
         ]
         if search_keyword.isdigit():
             conditions.append(Order.id == int(search_keyword))
         query = query.outerjoin(
             Customer,
             Order.customer_id == Customer.id
+        ).outerjoin(
+            OrderDetails,
+            OrderDetails.order_id == Order.id
         ).filter(or_(*conditions))
 
     if status:
@@ -114,17 +119,40 @@ def filter_orders():
             search_keyword = keyword.lstrip("#").strip()
 
             if search_keyword.isdigit():
-                query = query.filter(
-                    Order.id == int(search_keyword)
-                )
+                query = query.outerjoin(
+                    Customer,
+                    Order.customer_id == Customer.id
+                ).outerjoin(
+                    OrderDetails,
+                    OrderDetails.order_id == Order.id
+                ).filter(or_(
+                    Order.id == int(search_keyword),
+                    Customer.name.ilike(f"%{search_keyword}%"),
+                    Customer.phone.ilike(f"%{search_keyword}%"),
+                    OrderDetails.guest_name.ilike(
+                        f"%{search_keyword}%"
+                    ),
+                    OrderDetails.guest_phone.ilike(
+                        f"%{search_keyword}%"
+                    ),
+                ))
             else:
                 query = query.outerjoin(
                     Customer,
                     Order.customer_id == Customer.id
+                ).outerjoin(
+                    OrderDetails,
+                    OrderDetails.order_id == Order.id
                 ).filter(
                     or_(
                         Customer.name.ilike(f"%{search_keyword}%"),
-                        Customer.phone.ilike(f"%{search_keyword}%")
+                        Customer.phone.ilike(f"%{search_keyword}%"),
+                        OrderDetails.guest_name.ilike(
+                            f"%{search_keyword}%"
+                        ),
+                        OrderDetails.guest_phone.ilike(
+                            f"%{search_keyword}%"
+                        ),
                     )
                 )
 
@@ -241,6 +269,20 @@ def _order_form_references():
     if employee_id and not db.session.get(Employee, employee_id):
         raise ValueError("Nhân viên không tồn tại.")
 
+    guest_name = request.form.get("guest_name", "").strip()
+    guest_phone = request.form.get("guest_phone", "").strip()
+    if customer_id:
+        guest_name = ""
+        guest_phone = ""
+    elif not guest_name or not guest_phone:
+        raise ValueError(
+            "Vui lòng nhập tên và số điện thoại cho khách lẻ."
+        )
+    if len(guest_name) > 120 or len(guest_phone) > 20:
+        raise ValueError(
+            "Tên khách lẻ tối đa 120 ký tự, số điện thoại tối đa 20 ký tự."
+        )
+
     payment_method = request.form.get("payment_method", "cash").strip()
     if payment_method not in PAYMENT_METHODS:
         raise ValueError("Phương thức thanh toán không hợp lệ.")
@@ -249,7 +291,14 @@ def _order_form_references():
     if len(delivery_address) > 255:
         raise ValueError("Địa chỉ giao hàng tối đa 255 ký tự.")
 
-    return customer_id, employee_id, payment_method, delivery_address
+    return (
+        customer_id,
+        employee_id,
+        payment_method,
+        delivery_address,
+        guest_name,
+        guest_phone,
+    )
 
 
 def _order_audit_snapshot(order):
@@ -262,6 +311,8 @@ def _order_audit_snapshot(order):
         "total": order.total,
         "delivery_address": order.delivery_address,
         "payment_method": order.payment_method,
+        "guest_name": order.details.guest_name if order.details else None,
+        "guest_phone": order.details.guest_phone if order.details else None,
         "coupon_code": order.details.coupon_code if order.details else None,
         "items": [
             {
@@ -555,9 +606,14 @@ def _save_order(order=None):
     is_new = order is None
     before = _order_audit_snapshot(order) if order else None
     try:
-        customer_id, employee_id, payment_method, delivery_address = (
-            _order_form_references()
-        )
+        (
+            customer_id,
+            employee_id,
+            payment_method,
+            delivery_address,
+            guest_name,
+            guest_phone,
+        ) = _order_form_references()
         existing_product_ids = {
             item.product_id for item in order.items
         } if order else set()
@@ -594,6 +650,8 @@ def _save_order(order=None):
     order.details.discount_amount = discount_amount
     order.details.delivery_address = delivery_address or None
     order.details.payment_method = payment_method
+    order.details.guest_name = guest_name or None
+    order.details.guest_phone = guest_phone or None
     order.details.coupon_id = coupon.id if coupon else None
     order.details.coupon_code = coupon.code if coupon else None
 
@@ -883,8 +941,8 @@ def export():
     for order in orders:
         writer.writerow([
             order.id,
-            order.customer.name if order.customer else "Khách lẻ",
-            order.customer.phone if order.customer else "",
+            order.customer_display_name,
+            order.customer_display_phone,
             order.employee.name if order.employee else "Chưa xác định",
             order.created_at.strftime("%d/%m/%Y %H:%M")
             if order.created_at else "",
