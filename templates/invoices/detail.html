@@ -53,7 +53,7 @@
         </p>
         <p>
             <span>Ngày lập</span>
-            <strong>{{ invoice.issued_at.strftime("%d/%m/%Y %H:%M") }}</strong>
+            <strong>{{ to_vietnam_datetime(invoice.issued_at).strftime("%d/%m/%Y %H:%M") }}</strong>
         </p>
     </div>
 

@@ -136,9 +136,9 @@
                         {% endif %}
                     </td>
                     <td data-label="Ngày lập">
-                        {{ invoice.issued_at.strftime("%d/%m/%Y") }}
+                        {{ to_vietnam_datetime(invoice.issued_at).strftime("%d/%m/%Y") }}
                         <span class="invoice-list-subline">
-                            {{ invoice.issued_at.strftime("%H:%M") }}
+                            {{ to_vietnam_datetime(invoice.issued_at).strftime("%H:%M") }}
                         </span>
                     </td>
                     <td data-label="Thanh toán">

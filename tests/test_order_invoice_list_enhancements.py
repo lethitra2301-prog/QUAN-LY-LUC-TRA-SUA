@@ -156,13 +156,28 @@ def test_invoice_date_filter_includes_the_entire_end_date(sales_client):
 
     assert response.status_code == 200
     page = response.get_data(as_text=True)
-    assert "HD000002" in page
-    assert "HD000001" not in page
+    assert "HD000001" in page
+    assert "HD000002" not in page
+
+
+def test_invoice_list_shows_issued_at_in_vietnam_time(sales_client):
+    response = sales_client.get("/invoices/")
+
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    assert "02/01/2024" in page
+    assert "06:00" in page
+    assert "03/01/2024" in page
+    assert "06:59" in page
+
+    detail_response = sales_client.get("/invoices/1")
+    assert detail_response.status_code == 200
+    assert "02/01/2024 06:00" in detail_response.get_data(as_text=True)
 
 
 def test_invoice_csv_export_respects_date_and_payment_filters(sales_client):
     response = sales_client.get(
-        "/invoices/export?from_date=2024-01-02&to_date=2024-01-02"
+        "/invoices/export?from_date=2024-01-03&to_date=2024-01-03"
         "&status=paid"
     )
 
@@ -174,6 +189,7 @@ def test_invoice_csv_export_respects_date_and_payment_filters(sales_client):
     csv_text = response.get_data(as_text=True)
     assert csv_text.startswith("\ufeff")
     assert "HD000002" in csv_text
+    assert "03/01/2024 06:59" in csv_text
     assert "Đã thanh toán" in csv_text
     assert "HD000001" not in csv_text
 
