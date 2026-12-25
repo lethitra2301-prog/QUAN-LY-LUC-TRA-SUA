@@ -157,6 +157,76 @@ BEGIN
 END
 GO
 
+
+-- Bổ sung size, topping và combo cho product (member2)
+IF OBJECT_ID(N'dbo.product_size', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.product_size (
+        id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        product_id INT NOT NULL,
+        name NVARCHAR(40) NOT NULL,
+        price INT NOT NULL CONSTRAINT DF_product_size_price DEFAULT 0,
+        active BIT NOT NULL CONSTRAINT DF_product_size_active DEFAULT 1,
+        CONSTRAINT FK_product_size_product
+            FOREIGN KEY (product_id) REFERENCES dbo.product(id)
+    );
+    CREATE INDEX IX_product_size_product_id ON dbo.product_size(product_id);
+END;
+
+IF OBJECT_ID(N'dbo.topping', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.topping (
+        id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        name NVARCHAR(100) NOT NULL,
+        price INT NOT NULL CONSTRAINT DF_topping_price DEFAULT 0,
+        image_filename NVARCHAR(255) NULL,
+        active BIT NOT NULL CONSTRAINT DF_topping_active DEFAULT 1
+    );
+END;
+
+IF OBJECT_ID(N'dbo.product_topping', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.product_topping (
+        id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        product_id INT NOT NULL,
+        topping_id INT NOT NULL,
+        CONSTRAINT FK_product_topping_product
+            FOREIGN KEY (product_id) REFERENCES dbo.product(id),
+        CONSTRAINT FK_product_topping_topping
+            FOREIGN KEY (topping_id) REFERENCES dbo.topping(id),
+        CONSTRAINT UQ_product_topping UNIQUE(product_id, topping_id)
+    );
+    CREATE INDEX IX_product_topping_product_id ON dbo.product_topping(product_id);
+END;
+
+IF OBJECT_ID(N'dbo.product_combo', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.product_combo (
+        id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        name NVARCHAR(120) NOT NULL,
+        description NVARCHAR(255) NULL,
+        price INT NOT NULL CONSTRAINT DF_product_combo_price DEFAULT 0,
+        image_filename NVARCHAR(255) NULL,
+        active BIT NOT NULL CONSTRAINT DF_product_combo_active DEFAULT 1,
+        created_at DATETIME2 NOT NULL CONSTRAINT DF_product_combo_created DEFAULT GETUTCDATE()
+    );
+END;
+
+IF OBJECT_ID(N'dbo.combo_item', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.combo_item (
+        id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        combo_id INT NOT NULL,
+        product_id INT NOT NULL,
+        quantity INT NOT NULL CONSTRAINT DF_combo_item_quantity DEFAULT 1,
+        CONSTRAINT FK_combo_item_combo
+            FOREIGN KEY (combo_id) REFERENCES dbo.product_combo(id),
+        CONSTRAINT FK_combo_item_product
+            FOREIGN KEY (product_id) REFERENCES dbo.product(id)
+    );
+    CREATE INDEX IX_combo_item_combo_id ON dbo.combo_item(combo_id);
+END;
+
 -- 10. Bảng import_slip
 IF OBJECT_ID('dbo.import_slip', 'U') IS NULL
 BEGIN
@@ -233,4 +303,82 @@ BEGIN
             REFERENCES dbo.import_slip_detail(id)
     );
 END
+GO
+
+SET XACT_ABORT ON;
+
+BEGIN TRY
+    BEGIN TRANSACTION;
+
+    -- 1. Matcha Latte
+    INSERT INTO dbo.product
+        (name, category, price, description, active, image_filename)
+    VALUES
+        (N'Matcha Latte', N'Matcha', 30000, NULL, 1, 'matcha_latte.png');
+
+    -- 2. Trà Đào
+    INSERT INTO dbo.product
+        (name, category, price, description, active, image_filename)
+    VALUES
+        (N'Trà Đào', N'Trà trái cây', 20000, NULL, 1, 'tra_dao.png');
+
+    -- 3. Trà Sữa Hạt Dẻ
+    INSERT INTO dbo.product
+        (name, category, price, description, active, image_filename)
+    VALUES
+        (N'Trà Sữa Hạt Dẻ', N'Trà sữa', 30000, NULL, 1, 'tra_sua_hat_de.png');
+
+    -- 4. Trà Sữa Kem Trứng Dừa Nướng
+    INSERT INTO dbo.product
+        (name, category, price, description, active, image_filename)
+    VALUES
+        (N'Trà Sữa Kem Trứng Dừa Nướng', N'Trà sữa', 35000, NULL, 1, 'tra_sua_kem_trung_dua_nuong.png');
+
+    -- 5. Trà Sữa Truyền Thống
+    INSERT INTO dbo.product
+        (name, category, price, description, active, image_filename)
+    VALUES
+        (N'Trà Sữa Truyền Thống', N'Trà sữa', 25000, NULL, 1, 'tra_sua_truyen_thong.png');
+
+    -- 6. Trà Trái Cây Nhiệt Đới
+    INSERT INTO dbo.product
+        (name, category, price, description, active, image_filename)
+    VALUES
+        (N'Trà Trái Cây Nhiệt Đới', N'Trà trái cây', 23000, NULL, 1, 'tra_trai_cay_nhiet_doi.png');
+
+    -- 7. Trà Vải
+    INSERT INTO dbo.product
+        (name, category, price, description, active, image_filename)
+    VALUES
+        (N'Trà Vải', N'Trà trái cây', 20000, NULL, 1, 'tra_vai.png');
+
+    -- 8. Trà Sữa Khoai Môn
+    INSERT INTO dbo.product
+        (name, category, price, description, active, image_filename)
+    VALUES
+        (N'Trà Sữa Khoai Môn', N'Trà sữa', 30000, NULL, 1, 'tra_sua_khoai_mon.png');
+
+    -- Kiểm tra kết quả trước khi hoàn tất
+    SELECT
+        id,
+        name,
+        category,
+        price,
+        image_filename,
+        active
+    FROM dbo.product
+    ORDER BY id;
+
+    COMMIT TRANSACTION;
+
+    PRINT N'Thêm thành công 8 sản phẩm!';
+
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0
+        ROLLBACK TRANSACTION;
+
+    PRINT N'Có lỗi xảy ra. Đã hoàn tác giao dịch.';
+    THROW;
+END CATCH;
 GO

@@ -3,7 +3,7 @@ import os
 from app import app
 from extensions import db
 from models import User
-from schema_migrations import migrate_inventory_schema
+from schema_migrations import migrate_inventory_schema, migrate_order_schema
 
 
 def initialize_database():
@@ -17,6 +17,7 @@ def initialize_database():
 
     with app.app_context():
         db.create_all()
+        migrate_order_schema(db.engine)
         migrate_inventory_schema(db.engine)
 
         admin = User.query.filter_by(username=username).first()

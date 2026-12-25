@@ -143,6 +143,30 @@ class TestPermissions:
 # ---------------------------------------------------------------------------
 
 class TestRoutes:
+    def test_register_then_login_with_new_account(self, client_m1):
+        register_response = client_m1.post(
+            "/register",
+            data={
+                "full_name": "Người dùng mới",
+                "username": "newuser",
+                "password": "Password123",
+                "confirm_password": "Password123",
+            },
+        )
+        assert register_response.status_code == 302
+        assert register_response.headers["Location"] == "/login"
+
+        login_response = client_m1.post(
+            "/login",
+            data={"username": "newuser", "password": "Password123"},
+            follow_redirects=False,
+        )
+        assert login_response.status_code == 302
+        assert login_response.headers["Location"] == "/"
+
+        with client_m1.session_transaction() as s:
+            assert s.get("username") == "newuser"
+
     def test_login_page_loads(self, client_m1):
         r = client_m1.get("/login")
         assert r.status_code == 200

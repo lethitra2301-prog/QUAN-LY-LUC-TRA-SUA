@@ -166,6 +166,16 @@
     background: #fff7fa;
 }
 
+.order-page .product-line .order-customization {
+    grid-column: 1 / -1;
+}
+
+.order-page .product-line textarea {
+    width: 100%;
+    min-height: 56px;
+    resize: vertical;
+}
+
 .order-status-badge {
     display: inline-flex;
     align-items: center;

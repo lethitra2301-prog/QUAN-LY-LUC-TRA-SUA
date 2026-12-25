@@ -7,6 +7,7 @@ from flask import (
     session,
     url_for,
 )
+from sqlalchemy.exc import IntegrityError
 
 from .auth_service import (
     AccountLockedError,
@@ -98,8 +99,14 @@ def register():
 
     new_user = User(username=username, full_name=full_name, role="staff", active=True)
     new_user.set_password(password)
-    db.session.add(new_user)
-    db.session.commit()
+
+    try:
+        db.session.add(new_user)
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        flash("Tên đăng nhập đã tồn tại!", "error")
+        return render_template("register.html")
 
     flash("Đăng ký thành công! Vui lòng đăng nhập.", "success")
     return redirect(url_for("member1_auth.login"))

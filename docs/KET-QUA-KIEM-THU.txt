@@ -1,46 +1,38 @@
-﻿KET QUA KIEM THU - QUAN LY LUC TRA SUA
+KẾT QUẢ KIỂM THỬ - QUẢN LÝ LỤC TRÀ SỮA
 ======================================
 
-Cong cu: Python 3.13.14, Pytest 9.2.0
-Nguoi thuc hien: Thanh vien 6
-Ngay kiem thu: 20/12/2026
+Công cụ: Python 3.13.14, Pytest 9.2.0
+Người thực hiện: Thành viên 6
+Ngày kiểm thử: 25/12/2026
 
-Lenh kiem thu:
-python -m pytest -v
+Lệnh kiểm thử:
+python -m pytest -q
 
-TONG HOP KET QUA
+TỔNG HỢP KẾT QUẢ
 ----------------
-Tong so test case: 49
-Passed: 39
-Failed: 10
-Ty le Passed: 79.59%
+Tổng số test case: 148
+Passed: 148
+Failed: 0
+Tỷ lệ Passed: 100%
 
-CHI TIET
---------
-1. Dang nhap, dang xuat: 14 Passed, 0 Failed.
-2. Dang ky tai khoan: 1 Passed, 5 Failed.
-3. Quan ly san pham: 0 Passed, 5 Failed.
-4. Cac nhom kiem thu con lai: 24 Passed, 0 Failed.
-
-Thong tin bo sung:
-- 6 warnings.
+Thông tin bổ sung:
+- 18 warnings.
 - 3 subtests passed.
+- Thời gian chạy: 56,45 giây.
 
-CAC VAN DE DUOC GHI NHAN
-------------------------
-- Quan ly san pham: loi BuildError khi tao URL endpoint,
-  ham xu ly form khong tra ve response hop le va yeu cau xoa
-  san pham tra ve HTTP 404.
-- Dang ky tai khoan: 5 test that bai do thieu template
-  register.html.
-- Quan ly kho: loi BuildError products.index cua lan kiem thu
-  truoc khong con xuat hien trong lan kiem thu moi nhat.
+CÁC CẢNH BÁO ĐƯỢC GHI NHẬN
+--------------------------
+- 16 LegacyAPIWarning liên quan đến Query.get() đã lỗi thời trong SQLAlchemy 2.0.
+- 2 DeprecationWarning liên quan đến datetime.utcnow()
+  tại invoices.py:321.
 
-KET LUAN
+Các cảnh báo không làm test case thất bại và cần được
+thành viên phụ trách mã nguồn liên quan xem xét.
+
+KẾT LUẬN
 --------
-Co 39/49 test case dat yeu cau, tuong ung 79.59%.
-Con 10 test case that bai, gom 5 test quan ly san pham
-va 5 test dang ky tai khoan.
+Có 148/148 test case đạt yêu cầu, tương ứng tỷ lệ Passed 100%.
+Không ghi nhận test case thất bại trong lần kiểm thử này.
 
-Thanh vien 6 ghi nhan va bao cao ket qua kiem thu,
-khong tu y sua code chuc nang cua thanh vien khac.
+Thành viên 6 thực hiện kiểm thử, ghi nhận và báo cáo kết quả,
+không tự ý sửa code chức năng của thành viên khác.

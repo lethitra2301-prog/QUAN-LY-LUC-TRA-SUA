@@ -128,7 +128,7 @@
                         {% endif %}
                     </td>
                     <td>
-                        {{ invoice.order.customer.name if invoice.order.customer else "Khách lẻ" }}
+                        {{ invoice.order.customer_display_name }}
                     </td>
                     <td>{{ invoice.issued_at.strftime("%d/%m/%Y %H:%M") }}</td>
                     <td>{{ "{:,.0f}".format(invoice.total_amount) }} đ</td>
