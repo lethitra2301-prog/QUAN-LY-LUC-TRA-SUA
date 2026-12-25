@@ -15,7 +15,7 @@
     </div>
 </div>
 
-<!-- Khu vực tìm kiếm khách hàng -->
+<!-- Tìm kiếm khách hàng -->
 <div class="panel">
     <form method="GET" action="{{ url_for('customers.index') }}" class="search">
         <input
@@ -33,7 +33,7 @@
     </form>
 </div>
 
-<!-- Khu vực thêm khách hàng -->
+<!-- Thêm và sửa khách hàng -->
 <div class="panel">
     <div class="topline">
         <h2>Thông tin khách hàng</h2>
@@ -70,7 +70,7 @@
     {% endif %}
 </div>
 
-<!-- Bảng danh sách khách hàng -->
+<!-- Danh sách khách hàng -->
 <div class="panel">
     <h2>Danh sách khách hàng</h2>
 
@@ -94,21 +94,34 @@
                     <td>{{ item.name }}</td>
                     <td>{{ item.phone or 'Chưa cập nhật' }}</td>
                     <td>{{ item.email or 'Chưa cập nhật' }}</td>
-                   <td>{{ item.address or 'Chưa cập nhật' }}</td>
+                    <td>{{ item.address or 'Chưa cập nhật' }}</td>
 
-<td>
-    <a href="{{ url_for('customers.form', item_id=item.id) }}" class="btn">
-        Sửa
-    </a>
+                    <td>
+                        <a
+                            href="{{ url_for('customers.purchase_history', item_id=item.id) }}"
+                            class="btn"
+                        >
+                            Lịch sử
+                        </a>
 
-    <form method="POST"
-          action="{{ url_for('customers.delete', item_id=item.id) }}"
-          style="display:inline;"
-          onsubmit="return confirm('Bà có chắc muốn xóa khách hàng này không?');">
-        <button type="submit" class="btn danger">Xóa</button>
-    </form>
-</td>
+                        <a
+                            href="{{ url_for('customers.form', item_id=item.id) }}"
+                            class="btn"
+                        >
+                            Sửa
+                        </a>
+
+                        <form
+                            method="POST"
+                            action="{{ url_for('customers.delete', item_id=item.id) }}"
+                            style="display:inline;"
+                            onsubmit="return confirm('Bạn có chắc muốn xóa khách hàng này không?');"
+                        >
+                            <button type="submit" class="btn danger">Xóa</button>
+                        </form>
+                    </td>
                 </tr>
+
                 {% else %}
                 <tr>
                     <td colspan="6">Chưa có khách hàng nào.</td>
@@ -118,4 +131,5 @@
         </table>
     </div>
 </div>
+
 {% endblock %}
