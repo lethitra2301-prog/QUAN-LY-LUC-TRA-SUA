@@ -21,6 +21,7 @@ from models import (
     Product,
     ProductIngredient,
     StockMovement,
+    Supplier,
 )
 from utils import admin_required
 
@@ -148,6 +149,9 @@ def index():
         "inventory.html",
         ingredients=ingredients,
         all_ingredients=all_ingredients,
+        suppliers=Supplier.query.filter_by(active=True).order_by(
+            Supplier.name.asc()
+        ).all(),
         products=Product.query.order_by(Product.name.asc()).all(),
         recipes=ProductIngredient.query.join(Product).join(Ingredient).order_by(
             Product.name.asc(),
@@ -604,6 +608,47 @@ def movement():
     return redirect(url_for("inventory.index"))
 
 
+@inventory_bp.route("/supplier", methods=["POST"])
+@admin_required
+def add_supplier():
+    """Thêm nhà cung cấp nguyên liệu."""
+    name = request.form.get("name", "").strip()
+    phone = request.form.get("phone", "").strip()
+    address = request.form.get("address", "").strip()
+
+    if not name:
+        flash("Vui lòng nhập tên nhà cung cấp.", "danger")
+        return redirect(url_for("inventory.index"))
+
+    if len(name) > 120 or len(phone) > 20 or len(address) > 255:
+        flash("Thông tin nhà cung cấp vượt quá độ dài cho phép.", "danger")
+        return redirect(url_for("inventory.index"))
+
+    existing = Supplier.query.filter(
+        db.func.lower(Supplier.name) == name.lower()
+    ).first()
+
+    if existing:
+        flash("Nhà cung cấp này đã tồn tại.", "warning")
+        return redirect(url_for("inventory.index"))
+
+    try:
+        supplier = Supplier(
+            name=name,
+            phone=phone or None,
+            address=address or None,
+            active=True
+        )
+        db.session.add(supplier)
+        db.session.commit()
+        flash("Thêm nhà cung cấp thành công.", "success")
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash("Không thể thêm nhà cung cấp. Vui lòng thử lại.", "danger")
+
+    return redirect(url_for("inventory.index"))
+
+
 @inventory_bp.route("/import-slip", methods=["POST"])
 @admin_required
 def create_import_slip():
@@ -614,6 +659,22 @@ def create_import_slip():
     unit_prices = request.form.getlist("unit_price")
     expiry_dates = request.form.getlist("expiry_date")
     note = request.form.get("note", "").strip()
+    raw_supplier_id = request.form.get("supplier_id", "").strip()
+
+    try:
+        supplier_id = int(raw_supplier_id)
+    except (ValueError, TypeError):
+        flash("Vui lòng chọn nhà cung cấp.", "danger")
+        return redirect(url_for("inventory.index"))
+
+    supplier = Supplier.query.filter_by(
+        id=supplier_id,
+        active=True
+    ).first()
+
+    if supplier is None:
+        flash("Nhà cung cấp không hợp lệ.", "danger")
+        return redirect(url_for("inventory.index"))
 
     if len(note) > 255:
         flash("Ghi chú không được vượt quá 255 ký tự.", "danger")
@@ -723,6 +784,7 @@ def create_import_slip():
 
         slip = ImportSlip(
             slip_code=slip_code,
+            supplier_id=supplier.id,
             total_amount=total_amount,
             note=note or None
         )

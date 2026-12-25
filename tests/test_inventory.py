@@ -1,6 +1,6 @@
 
 from decimal import Decimal
-
+from models import Supplier
 from extensions import db
 from models import (
     Ingredient,
@@ -251,9 +251,20 @@ def test_create_import_slip_with_multiple_ingredients(client, app):
         quantity=20
     )
 
+    with app.app_context():
+        supplier = Supplier(
+            name="Nha cung cap kiem thu",
+            phone="0901234567",
+            address="Hue"
+        )
+        db.session.add(supplier)
+        db.session.commit()
+        supplier_id = supplier.id
+
     response = client.post(
         "/inventory/import-slip",
         data={
+            "supplier_id": str(supplier_id),
             "ingredient_id": [str(first_id), str(second_id)],
             "quantity": ["5", "3"],
             "unit_price": ["12000", "25000"],
@@ -314,7 +325,7 @@ def test_create_import_slip_with_multiple_ingredients(client, app):
             str(batch.expiry_date) == "2027-12-31"
             for batch in batches
         )
-
+    
 
 def test_create_import_slip_rejects_invalid_price(client, app):
     login(client)
@@ -330,12 +341,11 @@ def test_create_import_slip_rejects_invalid_price(client, app):
         data={
             "ingredient_id": [str(ingredient_id)],
             "quantity": ["5"],
-            "unit_price": ["-1000"],
+            "unit_price": ["-100"],
             "expiry_date": ["2027-12-31"],
-            "note": "Phieu co gia khong hop le"
+            "note": "Kiem tra gia khong hop le"
         }
     )
-
     assert response.status_code == 302
 
     with app.app_context():

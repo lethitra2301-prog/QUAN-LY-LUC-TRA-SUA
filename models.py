@@ -56,6 +56,17 @@ class Employee(db.Model):
     active = db.Column(db.Boolean, nullable=False, default=True)
 
 
+class Supplier(db.Model):
+    """Nhà cung cấp nguyên liệu."""
+    __tablename__ = "supplier"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.Unicode(120), nullable=False, unique=True)
+    phone = db.Column(db.String(20))
+    address = db.Column(db.Unicode(255))
+    active = db.Column(db.Boolean, nullable=False, default=True)
+
+
 class Ingredient(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Unicode(120), nullable=False)
@@ -387,6 +398,12 @@ class ImportSlip(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     slip_code = db.Column(db.String(30), unique=True, nullable=False)
+    supplier_id = db.Column(
+        db.Integer,
+        db.ForeignKey("supplier.id"),
+        nullable=True
+    )
+    supplier = db.relationship("Supplier", backref="import_slips")
     total_amount = db.Column(
         db.Numeric(15, 2),
         nullable=False,
