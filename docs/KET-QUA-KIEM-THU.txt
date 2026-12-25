@@ -1,4 +1,4 @@
-﻿KẾT QUẢ KIỂM THỬ - QUẢN LÝ LỤC TRÀ SỮA
+KẾT QUẢ KIỂM THỬ - QUẢN LÝ LỤC TRÀ SỮA
 ======================================
 
 Công cụ: Python 3.13.14, Pytest 9.2.0
@@ -10,15 +10,15 @@ python -m pytest -q
 
 TỔNG HỢP KẾT QUẢ
 ----------------
-Tổng số test case: 145
-Passed: 145
+Tổng số test case: 148
+Passed: 148
 Failed: 0
 Tỷ lệ Passed: 100%
 
 Thông tin bổ sung:
 - 18 warnings.
 - 3 subtests passed.
-- Thời gian chạy: 52,89 giây.
+- Thời gian chạy: 56,45 giây.
 
 CÁC CẢNH BÁO ĐƯỢC GHI NHẬN
 --------------------------
@@ -31,7 +31,7 @@ thành viên phụ trách mã nguồn liên quan xem xét.
 
 KẾT LUẬN
 --------
-Có 145/145 test case đạt yêu cầu, tương ứng tỷ lệ Passed 100%.
+Có 148/148 test case đạt yêu cầu, tương ứng tỷ lệ Passed 100%.
 Không ghi nhận test case thất bại trong lần kiểm thử này.
 
 Thành viên 6 thực hiện kiểm thử, ghi nhận và báo cáo kết quả,

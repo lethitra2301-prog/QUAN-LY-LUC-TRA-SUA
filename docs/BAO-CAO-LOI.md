@@ -18,13 +18,13 @@ Ngày 25/12/2026, thành viên 6 thực hiện chạy toàn bộ bộ kiểm th�
 
 Kết quả:
 
-- Tổng số test case: 145.
-- Passed: 145.
+- Tổng số test case: 148.
+- Passed: 148.
 - Failed: 0.
 - Tỷ lệ Passed: 100%.
 - Warnings: 18.
 - Subtests thành công: 3.
-- Thời gian chạy: 52,89 giây.
+- Thời gian chạy: 56,45 giây.
 
 Các vấn đề BUG001, BUG002 và BUG003 không tái hiện trong lần chạy kiểm thử này.
 
