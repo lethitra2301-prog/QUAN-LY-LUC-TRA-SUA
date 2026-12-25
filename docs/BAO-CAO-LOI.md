@@ -1,4 +1,4 @@
-﻿# BÁO CÁO LỖI – QUẢN LÝ LỤC TRÀ SỮA
+# BÁO CÁO LỖI – QUẢN LÝ LỤC TRÀ SỮA
 
 ## 1. Mục đích
 
@@ -8,13 +8,13 @@ Ghi nhận, phân loại và theo dõi các vấn đề phát hiện trong quá 
 
 | Mã lỗi | Chức năng | Mô tả | Mức độ | Trạng thái |
 |---|---|---|---|---|
-| BUG001 | Quản lý sản phẩm | Từng ghi nhận lỗi endpoint, xử lý form và yêu cầu xóa sản phẩm trả về HTTP 404. | Cao | Chưa tái hiện trong lần kiểm thử 24/12/2026 |
-| BUG002 | Quản lý kho | Từng ghi nhận lỗi BuildError do thiếu endpoint products.index trong môi trường kiểm thử. | Trung bình | Chưa tái hiện trong lần kiểm thử 24/12/2026 |
-| BUG003 | Đăng ký tài khoản | Từng ghi nhận lỗi TemplateNotFound: register.html khi hiển thị trang đăng ký. | Cao | Chưa tái hiện trong lần kiểm thử 24/12/2026 |
+| BUG001 | Quản lý sản phẩm | Từng ghi nhận lỗi endpoint, xử lý form và yêu cầu xóa sản phẩm trả về HTTP 404. | Cao | Chưa tái hiện trong lần kiểm thử 25/12/2026 |
+| BUG002 | Quản lý kho | Từng ghi nhận lỗi BuildError do thiếu endpoint products.index trong môi trường kiểm thử. | Trung bình | Chưa tái hiện trong lần kiểm thử 25/12/2026 |
+| BUG003 | Đăng ký tài khoản | Từng ghi nhận lỗi TemplateNotFound: register.html khi hiển thị trang đăng ký. | Cao | Chưa tái hiện trong lần kiểm thử 25/12/2026 |
 
 ## 3. Kết quả kiểm thử lại
 
-Ngày 24/12/2026, thành viên 6 thực hiện chạy toàn bộ bộ kiểm thử bằng Pytest.
+Ngày 25/12/2026, thành viên 6 thực hiện chạy toàn bộ bộ kiểm thử bằng Pytest.
 
 Kết quả:
 
@@ -24,6 +24,7 @@ Kết quả:
 - Tỷ lệ Passed: 100%.
 - Warnings: 18.
 - Subtests thành công: 3.
+- Thời gian chạy: 52,89 giây.
 
 Các vấn đề BUG001, BUG002 và BUG003 không tái hiện trong lần chạy kiểm thử này.
 
@@ -54,4 +55,4 @@ Các cảnh báo trên không làm test case thất bại. Thành viên phụ tr
 
 **Người lập báo cáo:** Thành viên 6
 
-**Ngày cập nhật:** 24/12/2026
+**Ngày cập nhật:** 25/12/2026
