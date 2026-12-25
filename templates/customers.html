@@ -9,13 +9,14 @@
     <div>
         <p class="eyebrow">QUẢN LÝ KHÁCH HÀNG</p>
         <h1>Danh sách khách hàng</h1>
-        <p class="muted">
-            Quản lý thông tin và liên hệ khách hàng của quán.
-        </p>
+        <p class="muted">Quản lý thông tin và liên hệ khách hàng của quán.</p>
     </div>
+
+    <a href="{{ url_for('customers.form') }}" class="btn">
+        + Thêm khách hàng
+    </a>
 </div>
 
-<!-- Khu vực tìm kiếm khách hàng -->
 <div class="panel">
     <form method="GET" action="{{ url_for('customers.index') }}" class="search">
         <input
@@ -24,61 +25,69 @@
             placeholder="Tìm tên hoặc số điện thoại..."
             value="{{ request.args.get('q', '') }}"
         >
-
         <button type="submit" class="btn">Tìm kiếm</button>
-
-        <a href="{{ url_for('customers.index') }}" class="btn secondary">
-            Làm mới
-        </a>
+        <a href="{{ url_for('customers.index') }}" class="btn secondary">Làm mới</a>
     </form>
 </div>
 
-<!-- Khu vực thêm khách hàng -->
+{% if customer is not none %}
 <div class="panel">
-    <div class="topline">
-        <h2>Thông tin khách hàng</h2>
+    <h2>
+        {% if customer.id %}
+            Chỉnh sửa khách hàng
+        {% else %}
+            Thêm khách hàng mới
+        {% endif %}
+    </h2>
 
-        <a href="{{ url_for('customers.form') }}" class="btn">
-            + Thêm khách hàng
-        </a>
-    </div>
-
-    {% if customer %}
     <form method="POST" class="form-grid">
         <label>
-            Họ và tên
-            <input type="text" name="name" value="{{ customer.name or '' }}" required>
+            Họ và tên *
+            <input type="text" name="name"
+                   value="{{ customer.name or '' }}" required>
         </label>
 
         <label>
             Số điện thoại
-            <input type="text" name="phone" value="{{ customer.phone or '' }}">
+            <input type="text" name="phone"
+                   value="{{ customer.phone or '' }}">
         </label>
 
         <label>
             Email
-            <input type="email" name="email" value="{{ customer.email or '' }}">
+            <input type="email" name="email"
+                   value="{{ customer.email or '' }}">
         </label>
 
         <label>
             Địa chỉ
-            <input type="text" name="address" value="{{ customer.address or '' }}">
+            <input type="text" name="address"
+                   value="{{ customer.address or '' }}">
         </label>
 
-        <button type="submit" class="btn">Lưu khách hàng</button>
+        <div class="full-width">
+            <button type="submit" class="btn">Lưu thông tin</button>
+            <a href="{{ url_for('customers.index') }}" class="btn secondary">Hủy</a>
+        </div>
     </form>
-    {% endif %}
 </div>
+{% endif %}
 
-<!-- Bảng danh sách khách hàng -->
 <div class="panel">
-    <h2>Danh sách khách hàng</h2>
+    <div class="topline">
+        <div>
+            <h2>Danh sách khách hàng</h2>
+            <p class="muted">
+                Tổng số khách hàng: <strong>{{ customers|length }}</strong>
+            </p>
+        </div>
+    </div>
 
     <div class="table-wrap">
         <table>
             <thead>
                 <tr>
-                    <th>Mã khách hàng</th>
+                    <th>Mã KH</th>
                     <th>Họ và tên</th>
                     <th>Số điện thoại</th>
                     <th>Email</th>
@@ -91,23 +100,20 @@
                 {% for item in customers %}
                 <tr>
                     <td>{{ item.id }}</td>
-                    <td>{{ item.name }}</td>
-                    <td>{{ item.phone or 'Chưa cập nhật' }}</td>
-                    <td>{{ item.email or 'Chưa cập nhật' }}</td>
-                   <td>{{ item.address or 'Chưa cập nhật' }}</td>
+                    <td><strong>{{ item.name }}</strong></td>
+                    <td>{{ item.phone or 'Chưa có' }}</td>
+                    <td>{{ item.email or 'Chưa có' }}</td>
+                    <td>{{ item.address or 'Chưa có' }}</td>
+                    <td>
+                        <a href="{{ url_for('customers.form', item_id=item.id) }}">Sửa</a>
 
-<td>
-    <a href="{{ url_for('customers.form', item_id=item.id) }}" class="btn">
-        Sửa
-    </a>
-
-    <form method="POST"
-          action="{{ url_for('customers.delete', item_id=item.id) }}"
-          style="display:inline;"
-          onsubmit="return confirm('Bà có chắc muốn xóa khách hàng này không?');">
-        <button type="submit" class="btn danger">Xóa</button>
-    </form>
-</td>
+                        <form method="POST"
+                              action="{{ url_for('customers.delete', item_id=item.id) }}"
+                              class="inline"
+                              onsubmit="return confirm('Bạn có chắc muốn xóa khách hàng này?');">
+                            <button type="submit" class="link danger-text">Xóa</button>
+                        </form>
+                    </td>
                 </tr>
                 {% else %}
                 <tr>
@@ -118,4 +124,5 @@
         </table>
     </div>
 </div>
+
 {% endblock %}

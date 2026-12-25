@@ -6,7 +6,6 @@ from utils import login_required
 
 customers_bp = Blueprint("customers", __name__, url_prefix="/customers")
 
-
 # Hiển thị và tìm kiếm khách hàng
 @customers_bp.route("/")
 @login_required
@@ -32,7 +31,7 @@ def index():
     )
 
 
-# Thêm và sửa thông tin khách hàng
+# Thêm khách hàng và sửa thông tin khách hàng
 @customers_bp.route("/add", methods=["GET", "POST"])
 @customers_bp.route("/<int:item_id>/edit", methods=["GET", "POST"])
 @login_required
@@ -45,9 +44,11 @@ def form(item_id=None):
         email = request.form.get("email", "").strip()
         address = request.form.get("address", "").strip()
 
+        # Kiểm tra tên khách hàng
         if not name:
             flash("Vui lòng nhập tên khách hàng!", "error")
 
+        # Kiểm tra định dạng email
         elif email and not re.fullmatch(
             r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
             email
@@ -55,6 +56,7 @@ def form(item_id=None):
             flash("Email không đúng định dạng!", "error")
 
         else:
+            # Kiểm tra số điện thoại đã tồn tại chưa
             existing = None
 
             if phone:
@@ -64,7 +66,10 @@ def form(item_id=None):
                 ).first()
 
             if existing:
-                flash("Số điện thoại này đã được sử dụng!", "error")
+                flash(
+                    "Số điện thoại này đã được sử dụng!",
+                    "error"
+                )
 
             else:
                 customer.name = name
@@ -75,7 +80,11 @@ def form(item_id=None):
                 db.session.add(customer)
                 db.session.commit()
 
-                flash("Lưu thông tin khách hàng thành công!", "success")
+                flash(
+                    "Lưu thông tin khách hàng thành công!",
+                    "success"
+                )
+
                 return redirect(url_for("customers.index"))
 
     customers = Customer.query.order_by(Customer.id.desc()).all()
@@ -93,14 +102,21 @@ def form(item_id=None):
 def delete(item_id):
     customer = Customer.query.get_or_404(item_id)
 
+    # Không xóa khách hàng đã phát sinh đơn hàng
     order = Order.query.filter_by(customer_id=customer.id).first()
 
     if order:
-        flash("Không thể xóa khách hàng đã có đơn hàng!", "error")
+        flash(
+            "Không thể xóa khách hàng đã có đơn hàng!",
+            "error"
+        )
     else:
         db.session.delete(customer)
         db.session.commit()
 
-        flash("Xóa khách hàng thành công!", "success")
+        flash(
+            "Đã xóa khách hàng thành công!",
+            "success"
+        )
 
     return redirect(url_for("customers.index"))
