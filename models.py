@@ -601,3 +601,59 @@ class ExportSlipDetail(db.Model):
     quantity = db.Column(db.Float, nullable=False)
 
     ingredient = db.relationship("Ingredient")
+
+class StocktakeSlip(db.Model):
+    """Phiếu kiểm kho nguyên liệu."""
+
+    __tablename__ = "stocktake_slip"
+
+    id = db.Column(db.Integer, primary_key=True)
+    slip_code = db.Column(db.String(30), unique=True, nullable=False)
+    checked_by = db.Column(db.Unicode(120), nullable=False)
+    reason = db.Column(db.Unicode(255), nullable=False)
+    note = db.Column(db.Unicode(255))
+    created_at = db.Column(
+        db.DateTime,
+        default=utc_now,
+        nullable=False
+    )
+
+    details = db.relationship(
+        "StocktakeSlipDetail",
+        backref="stocktake_slip",
+        cascade="all, delete-orphan"
+    )
+
+
+class StocktakeSlipDetail(db.Model):
+    """Chi tiết kiểm kê từng nguyên liệu."""
+
+    __tablename__ = "stocktake_slip_detail"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    stocktake_slip_id = db.Column(
+        db.Integer,
+        db.ForeignKey("stocktake_slip.id"),
+        nullable=False
+    )
+
+    ingredient_id = db.Column(
+        db.Integer,
+        db.ForeignKey("ingredient.id"),
+        nullable=False
+    )
+
+    system_quantity = db.Column(db.Float, nullable=False)
+    actual_quantity = db.Column(db.Float, nullable=False)
+    difference = db.Column(db.Float, nullable=False)
+
+    ingredient = db.relationship("Ingredient")
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "stocktake_slip_id",
+            "ingredient_id",
+            name="uq_stocktake_slip_ingredient"
+        ),
+    )    
