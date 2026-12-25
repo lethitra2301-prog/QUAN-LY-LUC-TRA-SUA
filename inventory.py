@@ -17,6 +17,8 @@ from models import (
     ImportSlip,
     ImportSlipDetail,
     IngredientBatch,
+    ExportSlip,
+    ExportSlipDetail,
     OrderIngredientMovement,
     Product,
     ProductIngredient,
@@ -34,6 +36,10 @@ inventory_bp = Blueprint(
 
 CENT = Decimal("0.01")
 
+
+# =========================================================
+# HÀM HỖ TRỢ
+# =========================================================
 
 def get_positive_number(value):
     """Chuyển dữ liệu thành số thực dương hợp lệ."""
@@ -85,6 +91,110 @@ def validate_ingredient(name, unit):
     return None
 
 
+def get_export_stock(ingredient):
+    """
+    Tính lượng nguyên liệu có thể xuất.
+
+    - Lô còn hạn: được phép xuất.
+    - Lô hết hạn: không được phép xuất.
+    - Tồn kho cũ chưa quản lý theo lô: vẫn được phép xuất.
+    - Ưu tiên lô gần hết hạn trước theo FEFO.
+    """
+
+    all_batches = (
+        IngredientBatch.query
+        .filter(
+            IngredientBatch.ingredient_id == ingredient.id,
+            IngredientBatch.remaining_quantity > 0
+        )
+        .all()
+    )
+
+    tracked_quantity = sum(
+        batch.remaining_quantity for batch in all_batches
+    )
+
+    legacy_quantity = max(
+        ingredient.quantity - tracked_quantity,
+        0
+    )
+
+    today = date.today()
+
+    available_batches = (
+        IngredientBatch.query
+        .filter(
+            IngredientBatch.ingredient_id == ingredient.id,
+            IngredientBatch.remaining_quantity > 0,
+            IngredientBatch.expiry_date >= today
+        )
+        .order_by(
+            IngredientBatch.expiry_date.asc(),
+            IngredientBatch.received_at.asc(),
+            IngredientBatch.id.asc()
+        )
+        .all()
+    )
+
+    batch_quantity = sum(
+        batch.remaining_quantity for batch in available_batches
+    )
+
+    return {
+        "batches": available_batches,
+        "legacy_quantity": legacy_quantity,
+        "available_quantity": batch_quantity + legacy_quantity
+    }
+
+
+def deduct_export_stock(ingredient, quantity, stock_info):
+    """
+    Trừ tồn kho theo FEFO.
+    Chỉ gọi sau khi đã kiểm tra đủ số lượng có thể xuất.
+    """
+
+    remaining = quantity
+    used_batches = []
+
+    for batch in stock_info["batches"]:
+        if remaining <= 0:
+            break
+
+        used = min(batch.remaining_quantity, remaining)
+
+        batch.remaining_quantity -= used
+        remaining -= used
+
+        if used > 0:
+            used_batches.append(
+                f"{batch.batch_code}: {used:g}"
+            )
+
+    if remaining > stock_info["legacy_quantity"] + 1e-9:
+        raise ValueError(
+            f"Tồn kho khả dụng của {ingredient.name} đã thay đổi."
+        )
+
+    ingredient.quantity -= quantity
+
+    if ingredient.quantity < 0 and ingredient.quantity > -1e-9:
+        ingredient.quantity = 0
+
+    return used_batches
+
+
+def generate_slip_code(prefix):
+    """Sinh mã phiếu duy nhất."""
+    return (
+        f"{prefix}-{datetime.now().strftime('%Y%m%d-%H%M%S')}-"
+        f"{uuid4().hex[:6].upper()}"
+    )
+
+
+# =========================================================
+# TRANG QUẢN LÝ KHO
+# =========================================================
+
 @inventory_bp.route("/")
 @admin_required
 def index():
@@ -105,12 +215,26 @@ def index():
         Ingredient.name.asc()
     ).all()
 
-    movements = StockMovement.query.order_by(
-        StockMovement.created_at.desc()
-    ).limit(50).all()
-    order_movements = OrderIngredientMovement.query.order_by(
-        OrderIngredientMovement.created_at.desc()
-    ).limit(50).all()
+    movements = (
+        StockMovement.query
+        .order_by(StockMovement.created_at.desc())
+        .limit(50)
+        .all()
+    )
+
+    order_movements = (
+        OrderIngredientMovement.query
+        .order_by(OrderIngredientMovement.created_at.desc())
+        .limit(50)
+        .all()
+    )
+
+    export_slips = (
+        ExportSlip.query
+        .order_by(ExportSlip.created_at.desc())
+        .limit(50)
+        .all()
+    )
 
     total_ingredients = len(all_ingredients)
 
@@ -124,7 +248,6 @@ def index():
         if item.quantity <= 0
     )
 
-    # Thống kê lô hàng và hạn sử dụng.
     today = date.today()
     warning_date = today + timedelta(days=7)
 
@@ -149,17 +272,26 @@ def index():
         "inventory.html",
         ingredients=ingredients,
         all_ingredients=all_ingredients,
-        suppliers=Supplier.query.filter_by(active=True).order_by(
-            Supplier.name.asc()
+        suppliers=Supplier.query.filter_by(
+            active=True
+        ).order_by(Supplier.name.asc()).all(),
+        products=Product.query.order_by(
+            Product.name.asc()
         ).all(),
-        products=Product.query.order_by(Product.name.asc()).all(),
-        recipes=ProductIngredient.query.join(Product).join(Ingredient).order_by(
-            Product.name.asc(),
-            Ingredient.name.asc()
-        ).all(),
+        recipes=(
+            ProductIngredient.query
+            .join(Product)
+            .join(Ingredient)
+            .order_by(
+                Product.name.asc(),
+                Ingredient.name.asc()
+            )
+            .all()
+        ),
         search=search,
         movements=movements,
         order_movements=order_movements,
+        export_slips=export_slips,
         total_ingredients=total_ingredients,
         low_stock_count=low_stock_count,
         out_of_stock_count=out_of_stock_count,
@@ -170,6 +302,10 @@ def index():
         warning_date=warning_date
     )
 
+
+# =========================================================
+# THÊM NGUYÊN LIỆU
+# =========================================================
 
 @inventory_bp.route("/ingredient", methods=["POST"])
 @admin_required
@@ -210,13 +346,14 @@ def add_ingredient():
         db.session.flush()
 
         if quantity > 0:
-            movement = StockMovement(
-                ingredient_id=ingredient.id,
-                movement_type="IN",
-                quantity=quantity,
-                note="Số lượng tồn kho ban đầu"
+            db.session.add(
+                StockMovement(
+                    ingredient_id=ingredient.id,
+                    movement_type="IN",
+                    quantity=quantity,
+                    note="Số lượng tồn kho ban đầu"
+                )
             )
-            db.session.add(movement)
 
         db.session.commit()
         flash("Thêm nguyên liệu thành công.", "success")
@@ -230,6 +367,10 @@ def add_ingredient():
 
     return redirect(url_for("inventory.index"))
 
+
+# =========================================================
+# SỬA NGUYÊN LIỆU
+# =========================================================
 
 @inventory_bp.route(
     "/ingredient/<int:ingredient_id>/edit",
@@ -277,6 +418,9 @@ def edit_ingredient(ingredient_id):
     return redirect(url_for("inventory.index"))
 
 
+# =========================================================
+# XÓA NGUYÊN LIỆU
+# =========================================================
 
 @inventory_bp.route(
     "/ingredient/<int:ingredient_id>/delete",
@@ -289,44 +433,42 @@ def delete_ingredient(ingredient_id):
     if ingredient is None:
         abort(404)
 
-    # Kiểm tra lịch sử xuất nhập kho.
     has_movement = StockMovement.query.filter_by(
         ingredient_id=ingredient.id
     ).first()
 
-    # Kiểm tra lịch sử nguyên liệu đã sử dụng trong đơn hàng.
     has_order_history = OrderIngredientMovement.query.filter_by(
         ingredient_id=ingredient.id
     ).first()
 
-    # Kiểm tra nguyên liệu có nằm trong định mức sản phẩm.
     has_recipe = ProductIngredient.query.filter_by(
         ingredient_id=ingredient.id
     ).first()
 
-    # Kiểm tra chi tiết phiếu nhập.
     has_import_detail = ImportSlipDetail.query.filter_by(
         ingredient_id=ingredient.id
     ).first()
 
-    # Kiểm tra lịch sử giá nhập.
     has_price_history = IngredientPriceHistory.query.filter_by(
         ingredient_id=ingredient.id
     ).first()
 
-    # Kiểm tra lịch sử lô nguyên liệu.
     has_batch = IngredientBatch.query.filter_by(
         ingredient_id=ingredient.id
     ).first()
 
-    # Không cho xóa nếu nguyên liệu đã phát sinh dữ liệu liên quan.
+    has_export_detail = ExportSlipDetail.query.filter_by(
+        ingredient_id=ingredient.id
+    ).first()
+
     if any((
         has_movement,
         has_order_history,
         has_recipe,
         has_import_detail,
         has_price_history,
-        has_batch
+        has_batch,
+        has_export_detail
     )):
         flash(
             "Nguyên liệu đã có lịch sử nhập xuất, đang được dùng "
@@ -346,6 +488,10 @@ def delete_ingredient(ingredient_id):
 
     return redirect(url_for("inventory.index"))
 
+
+# =========================================================
+# ĐỊNH MỨC NGUYÊN LIỆU THEO SẢN PHẨM
+# =========================================================
 
 @inventory_bp.route("/recipe", methods=["POST"])
 @admin_required
@@ -414,44 +560,78 @@ def add_recipe():
 
     return redirect(url_for("inventory.index"))
 
-@inventory_bp.route("/recipe/<int:recipe_id>/edit", methods=["POST"])
+
+@inventory_bp.route(
+    "/recipe/<int:recipe_id>/edit",
+    methods=["POST"]
+)
 @admin_required
 def edit_recipe(recipe_id):
     recipe = db.session.get(ProductIngredient, recipe_id)
+
     if recipe is None:
         abort(404)
 
-    quantity = get_positive_number(request.form.get("quantity", ""))
+    quantity = get_positive_number(
+        request.form.get("quantity", "")
+    )
+
     if quantity is None:
-        flash("Định mức phải là số hợp lệ lớn hơn 0.", "danger")
+        flash(
+            "Định mức phải là số hợp lệ lớn hơn 0.",
+            "danger"
+        )
         return redirect(url_for("inventory.index"))
 
     recipe.quantity = quantity
+
     try:
         db.session.commit()
         flash("Đã cập nhật định mức sản phẩm.", "success")
+
     except SQLAlchemyError:
         db.session.rollback()
-        flash("Không thể cập nhật định mức. Vui lòng thử lại.", "danger")
+        flash(
+            "Không thể cập nhật định mức. Vui lòng thử lại.",
+            "danger"
+        )
+
     return redirect(url_for("inventory.index"))
 
 
-@inventory_bp.route("/recipe/<int:recipe_id>/delete", methods=["POST"])
+@inventory_bp.route(
+    "/recipe/<int:recipe_id>/delete",
+    methods=["POST"]
+)
 @admin_required
 def delete_recipe(recipe_id):
     recipe = db.session.get(ProductIngredient, recipe_id)
+
     if recipe is None:
         abort(404)
 
     db.session.delete(recipe)
+
     try:
         db.session.commit()
-        flash("Đã xóa nguyên liệu khỏi định mức sản phẩm.", "success")
+        flash(
+            "Đã xóa nguyên liệu khỏi định mức sản phẩm.",
+            "success"
+        )
+
     except SQLAlchemyError:
         db.session.rollback()
-        flash("Không thể xóa định mức. Vui lòng thử lại.", "danger")
+        flash(
+            "Không thể xóa định mức. Vui lòng thử lại.",
+            "danger"
+        )
+
     return redirect(url_for("inventory.index"))
 
+
+# =========================================================
+# GIAO DỊCH NHẬP / XUẤT KHO THỦ CÔNG
+# =========================================================
 
 @inventory_bp.route("/movement", methods=["POST"])
 @admin_required
@@ -461,7 +641,10 @@ def movement():
             request.form.get("ingredient_id", "")
         )
     except (ValueError, TypeError):
-        flash("Vui lòng chọn nguyên liệu hợp lệ.", "danger")
+        flash(
+            "Vui lòng chọn nguyên liệu hợp lệ.",
+            "danger"
+        )
         return redirect(url_for("inventory.index"))
 
     ingredient = db.session.get(Ingredient, ingredient_id)
@@ -481,103 +664,51 @@ def movement():
             "Số lượng giao dịch phải là số hợp lệ lớn hơn 0.",
             "danger"
         )
+        return redirect(url_for("inventory.index"))
 
-    elif movement_type not in ("IN", "OUT"):
+    if movement_type not in ("IN", "OUT"):
         flash("Loại giao dịch không hợp lệ.", "danger")
+        return redirect(url_for("inventory.index"))
 
-    elif movement_type == "OUT" and ingredient.quantity < quantity:
+    if len(note) > 255:
         flash(
-            f"Tồn kho hiện tại là {ingredient.quantity:g} "
-            f"{ingredient.unit}, không đủ để xuất số lượng yêu cầu.",
+            "Ghi chú không được vượt quá 255 ký tự.",
             "danger"
         )
+        return redirect(url_for("inventory.index"))
 
-    elif len(note) > 255:
-        flash("Ghi chú không được vượt quá 255 ký tự.", "danger")
+    try:
+        if movement_type == "IN":
+            ingredient.quantity += quantity
+            message = "Nhập kho thành công."
 
-    else:
-        try:
-            if movement_type == "IN":
-                ingredient.quantity += quantity
+        else:
+            stock_info = get_export_stock(ingredient)
 
-            else:
-                # Lấy các lô còn hạn, ưu tiên lô hết hạn gần nhất.
-                available_batches = (
-                    IngredientBatch.query
-                    .filter(
-                        IngredientBatch.ingredient_id == ingredient.id,
-                        IngredientBatch.remaining_quantity > 0,
-                        IngredientBatch.expiry_date >= date.today()
-                    )
-                    .order_by(
-                        IngredientBatch.expiry_date.asc(),
-                        IngredientBatch.received_at.asc()
-                    )
-                    .all()
+            if stock_info["available_quantity"] + 1e-9 < quantity:
+                flash(
+                    "Không đủ nguyên liệu còn hạn sử dụng để xuất kho. "
+                    f"Số lượng có thể xuất: "
+                    f"{stock_info['available_quantity']:g} "
+                    f"{ingredient.unit}.",
+                    "danger"
                 )
+                return redirect(url_for("inventory.index"))
 
-                all_batches = IngredientBatch.query.filter_by(
-                    ingredient_id=ingredient.id
-                ).all()
+            used_batches = deduct_export_stock(
+                ingredient,
+                quantity,
+                stock_info
+            )
 
-                all_batch_quantity = sum(
-                    batch.remaining_quantity
-                    for batch in all_batches
-                )
+            if used_batches:
+                batch_note = "Lô xuất: " + ", ".join(used_batches)
+                note = f"{note} | {batch_note}" if note else batch_note
 
-                # Hàng tồn cũ chưa được quản lý theo lô.
-                legacy_quantity = max(
-                    ingredient.quantity - all_batch_quantity,
-                    0
-                )
+            message = "Xuất kho thành công."
 
-                batch_available = sum(
-                    batch.remaining_quantity
-                    for batch in available_batches
-                )
-
-                usable_quantity = batch_available + legacy_quantity
-
-                if usable_quantity < quantity:
-                    flash(
-                        "Không đủ nguyên liệu còn hạn sử dụng để xuất kho. "
-                        "Vui lòng kiểm tra các lô đã hết hạn.",
-                        "danger"
-                    )
-                    return redirect(url_for("inventory.index"))
-
-                remaining_to_issue = quantity
-                used_batches = []
-
-                for batch in available_batches:
-                    if remaining_to_issue <= 0:
-                        break
-
-                    used = min(
-                        batch.remaining_quantity,
-                        remaining_to_issue
-                    )
-
-                    batch.remaining_quantity -= used
-                    remaining_to_issue -= used
-
-                    used_batches.append(
-                        f"{batch.batch_code}: {used:g}"
-                    )
-
-                if remaining_to_issue > legacy_quantity:
-                    raise ValueError(
-                        "Số lượng xuất vượt tồn kho khả dụng."
-                    )
-
-                ingredient.quantity -= quantity
-
-                if used_batches:
-                    note = (
-                        f"{note} | Lô xuất: {', '.join(used_batches)}"
-                    ).strip(" |")
-
-            transaction = StockMovement(
+        db.session.add(
+            StockMovement(
                 ingredient_id=ingredient.id,
                 movement_type=movement_type,
                 quantity=quantity,
@@ -586,32 +717,30 @@ def movement():
                     else "Xuất kho"
                 )
             )
+        )
 
-            db.session.add(transaction)
-            db.session.commit()
+        db.session.commit()
+        flash(message, "success")
 
-            message = (
-                "Nhập kho thành công."
-                if movement_type == "IN"
-                else "Xuất kho thành công."
-            )
-
-            flash(message, "success")
-
-        except Exception:
-            db.session.rollback()
-            flash(
-                "Giao dịch thất bại. Vui lòng thử lại.",
-                "danger"
-            )
+    except Exception:
+        db.session.rollback()
+        flash(
+            "Giao dịch thất bại. Dữ liệu kho chưa được thay đổi.",
+            "danger"
+        )
 
     return redirect(url_for("inventory.index"))
 
+
+# =========================================================
+# THÊM NHÀ CUNG CẤP
+# =========================================================
 
 @inventory_bp.route("/supplier", methods=["POST"])
 @admin_required
 def add_supplier():
     """Thêm nhà cung cấp nguyên liệu."""
+
     name = request.form.get("name", "").strip()
     phone = request.form.get("phone", "").strip()
     address = request.form.get("address", "").strip()
@@ -621,7 +750,10 @@ def add_supplier():
         return redirect(url_for("inventory.index"))
 
     if len(name) > 120 or len(phone) > 20 or len(address) > 255:
-        flash("Thông tin nhà cung cấp vượt quá độ dài cho phép.", "danger")
+        flash(
+            "Thông tin nhà cung cấp vượt quá độ dài cho phép.",
+            "danger"
+        )
         return redirect(url_for("inventory.index"))
 
     existing = Supplier.query.filter(
@@ -639,15 +771,25 @@ def add_supplier():
             address=address or None,
             active=True
         )
+
         db.session.add(supplier)
         db.session.commit()
+
         flash("Thêm nhà cung cấp thành công.", "success")
+
     except SQLAlchemyError:
         db.session.rollback()
-        flash("Không thể thêm nhà cung cấp. Vui lòng thử lại.", "danger")
+        flash(
+            "Không thể thêm nhà cung cấp. Vui lòng thử lại.",
+            "danger"
+        )
 
     return redirect(url_for("inventory.index"))
 
+
+# =========================================================
+# TẠO PHIẾU NHẬP KHO PN
+# =========================================================
 
 @inventory_bp.route("/import-slip", methods=["POST"])
 @admin_required
@@ -658,6 +800,7 @@ def create_import_slip():
     quantities = request.form.getlist("quantity")
     unit_prices = request.form.getlist("unit_price")
     expiry_dates = request.form.getlist("expiry_date")
+
     note = request.form.get("note", "").strip()
     raw_supplier_id = request.form.get("supplier_id", "").strip()
 
@@ -681,7 +824,10 @@ def create_import_slip():
         return redirect(url_for("inventory.index"))
 
     if not ingredient_ids:
-        flash("Phiếu nhập phải có ít nhất một nguyên liệu.", "danger")
+        flash(
+            "Phiếu nhập phải có ít nhất một nguyên liệu.",
+            "danger"
+        )
         return redirect(url_for("inventory.index"))
 
     if not (
@@ -690,7 +836,10 @@ def create_import_slip():
         == len(unit_prices)
         == len(expiry_dates)
     ):
-        flash("Dữ liệu các dòng nhập không hợp lệ.", "danger")
+        flash(
+            "Dữ liệu các dòng nhập không hợp lệ.",
+            "danger"
+        )
         return redirect(url_for("inventory.index"))
 
     if len(set(ingredient_ids)) != len(ingredient_ids):
@@ -703,7 +852,6 @@ def create_import_slip():
     validated_items = []
     total_amount = Decimal("0.00")
 
-    # Kiểm tra toàn bộ dữ liệu trước khi cập nhật database.
     for raw_id, raw_quantity, raw_price, raw_expiry in zip(
         ingredient_ids,
         quantities,
@@ -720,7 +868,10 @@ def create_import_slip():
         ingredient = db.session.get(Ingredient, ingredient_id)
 
         if ingredient is None:
-            flash("Có nguyên liệu không còn tồn tại.", "danger")
+            flash(
+                "Có nguyên liệu không còn tồn tại.",
+                "danger"
+            )
             return redirect(url_for("inventory.index"))
 
         quantity = get_positive_number(raw_quantity)
@@ -776,11 +927,7 @@ def create_import_slip():
     )
 
     try:
-        # Tạo mã phiếu nhập tự động.
-        slip_code = (
-            f"PN-{datetime.now().strftime('%Y%m%d-%H%M%S')}-"
-            f"{uuid4().hex[:6].upper()}"
-        )
+        slip_code = generate_slip_code("PN")
 
         slip = ImportSlip(
             slip_code=slip_code,
@@ -798,10 +945,8 @@ def create_import_slip():
             unit_price = item["unit_price"]
             line_total = item["line_total"]
 
-            # Cập nhật số lượng tồn kho.
             ingredient.quantity += quantity
 
-            # Tạo chi tiết phiếu nhập.
             detail = ImportSlipDetail(
                 import_slip_id=slip.id,
                 ingredient_id=ingredient.id,
@@ -813,7 +958,6 @@ def create_import_slip():
             db.session.add(detail)
             db.session.flush()
 
-            # Tạo lô nguyên liệu.
             batch = IngredientBatch(
                 batch_code=(
                     f"LO-{datetime.now().strftime('%Y%m%d')}-"
@@ -826,14 +970,12 @@ def create_import_slip():
                 expiry_date=item["expiry_date"]
             )
 
-            # Lưu lịch sử giá nhập.
             price_history = IngredientPriceHistory(
                 ingredient_id=ingredient.id,
                 import_slip_id=slip.id,
                 unit_price=unit_price
             )
 
-            # Ghi nhận giao dịch nhập kho.
             stock_movement = StockMovement(
                 ingredient_id=ingredient.id,
                 movement_type="IN",
@@ -859,6 +1001,185 @@ def create_import_slip():
         db.session.rollback()
         flash(
             "Tạo phiếu nhập thất bại. Dữ liệu kho chưa được thay đổi.",
+            "danger"
+        )
+
+    return redirect(url_for("inventory.index"))
+
+
+# =========================================================
+# TẠO PHIẾU XUẤT KHO PX NHIỀU NGUYÊN LIỆU
+# =========================================================
+
+@inventory_bp.route("/export-slip", methods=["POST"])
+@admin_required
+def create_export_slip():
+    """Tạo phiếu xuất kho nhiều nguyên liệu trong một giao dịch."""
+
+    reason = request.form.get("reason", "").strip()
+    note = request.form.get("note", "").strip()
+
+    ingredient_ids = request.form.getlist("ingredient_id")
+    quantities = request.form.getlist("quantity")
+
+    if not reason:
+        flash("Vui lòng nhập lý do xuất kho.", "danger")
+        return redirect(url_for("inventory.index"))
+
+    if len(reason) > 255:
+        flash(
+            "Lý do xuất kho không được vượt quá 255 ký tự.",
+            "danger"
+        )
+        return redirect(url_for("inventory.index"))
+
+    if len(note) > 255:
+        flash(
+            "Ghi chú không được vượt quá 255 ký tự.",
+            "danger"
+        )
+        return redirect(url_for("inventory.index"))
+
+    if not ingredient_ids:
+        flash(
+            "Phiếu xuất phải có ít nhất một nguyên liệu.",
+            "danger"
+        )
+        return redirect(url_for("inventory.index"))
+
+    if len(ingredient_ids) != len(quantities):
+        flash(
+            "Dữ liệu các dòng xuất không hợp lệ.",
+            "danger"
+        )
+        return redirect(url_for("inventory.index"))
+
+    if len(set(ingredient_ids)) != len(ingredient_ids):
+        flash(
+            "Mỗi nguyên liệu chỉ được xuất hiện một lần trong một phiếu.",
+            "danger"
+        )
+        return redirect(url_for("inventory.index"))
+
+    validated_items = []
+
+    try:
+        # Khóa và kiểm tra toàn bộ nguyên liệu trước khi trừ kho.
+        for raw_id, raw_quantity in zip(
+            ingredient_ids,
+            quantities,
+            strict=True
+        ):
+            try:
+                ingredient_id = int(raw_id)
+            except (ValueError, TypeError):
+                flash(
+                    "Nguyên liệu được chọn không hợp lệ.",
+                    "danger"
+                )
+                return redirect(url_for("inventory.index"))
+
+            ingredient = (
+                Ingredient.query
+                .filter_by(id=ingredient_id)
+                .with_for_update()
+                .first()
+            )
+
+            if ingredient is None:
+                flash(
+                    "Có nguyên liệu không còn tồn tại.",
+                    "danger"
+                )
+                return redirect(url_for("inventory.index"))
+
+            quantity = get_positive_number(raw_quantity)
+
+            if quantity is None:
+                flash(
+                    f"Số lượng xuất của {ingredient.name} "
+                    f"phải lớn hơn 0.",
+                    "danger"
+                )
+                return redirect(url_for("inventory.index"))
+
+            stock_info = get_export_stock(ingredient)
+
+            if stock_info["available_quantity"] + 1e-9 < quantity:
+                flash(
+                    f"Nguyên liệu {ingredient.name} không đủ tồn kho "
+                    f"còn hạn. Có thể xuất: "
+                    f"{stock_info['available_quantity']:g} "
+                    f"{ingredient.unit}; yêu cầu: {quantity:g}.",
+                    "danger"
+                )
+                return redirect(url_for("inventory.index"))
+
+            validated_items.append({
+                "ingredient": ingredient,
+                "quantity": quantity,
+                "stock_info": stock_info
+            })
+
+        # Chỉ tạo phiếu sau khi tất cả nguyên liệu hợp lệ.
+        slip_code = generate_slip_code("PX")
+
+        slip = ExportSlip(
+            slip_code=slip_code,
+            reason=reason,
+            note=note or None
+        )
+
+        db.session.add(slip)
+        db.session.flush()
+
+        for item in validated_items:
+            ingredient = item["ingredient"]
+            quantity = item["quantity"]
+
+            used_batches = deduct_export_stock(
+                ingredient,
+                quantity,
+                item["stock_info"]
+            )
+
+            detail = ExportSlipDetail(
+                export_slip_id=slip.id,
+                ingredient_id=ingredient.id,
+                quantity=quantity
+            )
+
+            movement_note = f"Xuất theo phiếu {slip_code}"
+
+            if used_batches:
+                movement_note += (
+                    " | Lô xuất: " + ", ".join(used_batches)
+                )
+
+            stock_movement = StockMovement(
+                ingredient_id=ingredient.id,
+                movement_type="OUT",
+                quantity=quantity,
+                note=movement_note
+            )
+
+            db.session.add_all([
+                detail,
+                stock_movement
+            ])
+
+        db.session.commit()
+
+        flash(
+            f"Tạo phiếu xuất {slip_code} thành công.",
+            "success"
+        )
+
+    except Exception:
+        db.session.rollback()
+        flash(
+            "Tạo phiếu xuất thất bại. Toàn bộ dữ liệu kho đã được "
+            "hoàn tác, không có nguyên liệu nào bị trừ một phần.",
             "danger"
         )
 

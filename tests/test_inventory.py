@@ -12,7 +12,7 @@ from models import (
     ProductIngredient,
     StockMovement,
 )
-
+from models import ExportSlip, ExportSlipDetail
 
 def login(client):
     return client.post(
@@ -356,3 +356,102 @@ def test_create_import_slip_rejects_invalid_price(client, app):
         assert ImportSlipDetail.query.count() == 0
         assert IngredientPriceHistory.query.count() == 0
         assert IngredientBatch.query.count() == 0
+
+def test_create_export_slip_with_multiple_ingredients(client, app):
+    login(client)
+
+    first_id = create_ingredient(
+        app, name="Tra den phieu xuat", quantity=10
+    )
+    second_id = create_ingredient(
+        app, name="Sua tuoi phieu xuat", quantity=20
+    )
+
+    response = client.post(
+        "/inventory/export-slip",
+        data={
+            "reason": "Xuat nguyen lieu pha che",
+            "ingredient_id": [str(first_id), str(second_id)],
+            "quantity": ["3", "5"],
+            "note": "Xuat ca sang"
+        }
+    )
+
+    assert response.status_code == 302
+
+    with app.app_context():
+        assert db.session.get(Ingredient, first_id).quantity == 7
+        assert db.session.get(Ingredient, second_id).quantity == 15
+
+        slip = ExportSlip.query.one()
+
+        assert slip.slip_code.startswith("PX-")
+        assert slip.reason == "Xuat nguyen lieu pha che"
+
+        details = ExportSlipDetail.query.filter_by(
+            export_slip_id=slip.id
+        ).all()
+
+        assert len(details) == 2
+
+        movements = StockMovement.query.filter_by(
+            movement_type="OUT"
+        ).all()
+
+        assert len(movements) == 2
+
+
+def test_export_slip_rejects_insufficient_stock_without_partial_deduction(
+    client, app
+):
+    login(client)
+
+    first_id = create_ingredient(
+        app, name="Tra du ton", quantity=10
+    )
+    second_id = create_ingredient(
+        app, name="Sua thieu ton", quantity=2
+    )
+
+    response = client.post(
+        "/inventory/export-slip",
+        data={
+            "reason": "Kiem tra ton kho",
+            "ingredient_id": [str(first_id), str(second_id)],
+            "quantity": ["5", "10"]
+        }
+    )
+
+    assert response.status_code == 302
+
+    with app.app_context():
+        assert db.session.get(Ingredient, first_id).quantity == 10
+        assert db.session.get(Ingredient, second_id).quantity == 2
+
+        assert ExportSlip.query.count() == 0
+        assert ExportSlipDetail.query.count() == 0
+        assert StockMovement.query.filter_by(
+            movement_type="OUT"
+        ).count() == 0
+
+
+def test_export_slip_requires_reason(client, app):
+    login(client)
+
+    ingredient_id = create_ingredient(
+        app, name="Tra thieu ly do", quantity=10
+    )
+
+    response = client.post(
+        "/inventory/export-slip",
+        data={
+            "ingredient_id": [str(ingredient_id)],
+            "quantity": ["3"]
+        }
+    )
+
+    assert response.status_code == 302
+
+    with app.app_context():
+        assert db.session.get(Ingredient, ingredient_id).quantity == 10
+        assert ExportSlip.query.count() == 0
