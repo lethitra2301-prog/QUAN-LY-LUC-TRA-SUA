@@ -79,7 +79,7 @@
     <div class="detail-image-panel">
       {% if item.image_filename %}
         <img class="detail-image"
-             src="{{ url_for('static', filename='uploads/products/' + item.image_filename) }}"
+             src="{{ image_url(item.image_filename, 'products') }}"
              alt="{{ item.name }}">
       {% else %}
         <div class="detail-image-empty">🧋</div>
@@ -151,7 +151,7 @@
           {% if link.topping and link.topping.active %}
             <div class="option-card">
               {% if link.topping.image_filename %}
-                <img src="{{ url_for('static', filename='uploads/toppings/' + link.topping.image_filename) }}"
+                <img src="{{ image_url(link.topping.image_filename, 'toppings') }}"
                      alt="{{ link.topping.name }}">
               {% else %}
                 <div class="option-placeholder">✨</div>

@@ -41,11 +41,11 @@
         <p><span>Mã đơn hàng</span><strong>#{{ invoice.order.id }}</strong></p>
         <p>
             <span>Khách hàng</span>
-            <strong>{{ invoice.order.customer.name if invoice.order.customer else "Khách lẻ" }}</strong>
+            <strong>{{ invoice.order.customer_display_name }}</strong>
         </p>
         <p>
             <span>Số điện thoại</span>
-            <strong>{{ invoice.order.customer.phone if invoice.order.customer and invoice.order.customer.phone else "—" }}</strong>
+            <strong>{{ invoice.order.customer_display_phone or "—" }}</strong>
         </p>
         <p>
             <span>Địa chỉ nhận hàng</span>
@@ -74,12 +74,17 @@
                         <div class="invoice-product-cell">
                             {% if item.product and item.product.image_filename %}
                             <img class="product-thumbnail"
-                                 src="{{ url_for('static', filename='uploads/products/' + item.product.image_filename) }}"
+                                 src="{{ image_url(item.product.image_filename, 'products') }}"
                                  alt="{{ item.product.name }}" loading="lazy">
                             {% else %}
                             <span class="product-thumbnail-placeholder" aria-hidden="true">🧋</span>
                             {% endif %}
-                            <span>{{ item.product.name if item.product else "Sản phẩm đã xóa" }}</span>
+                            <span>
+                                {{ item.product.name if item.product else "Sản phẩm đã xóa" }}
+                                {% if item.customization %}
+                                <small>Tùy chỉnh: {{ item.customization }}</small>
+                                {% endif %}
+                            </span>
                         </div>
                     </td>
                     <td>{{ "{:,.0f}".format(item.unit_price) }} đ</td>

@@ -107,8 +107,8 @@
         </div>
 
         <div class="invoice-meta">
-            <p><span>Khách hàng</span><strong>{{ order.customer.name if order.customer else "Khách lẻ" }}</strong></p>
-            <p><span>Số điện thoại</span><strong>{{ order.customer.phone if order.customer and order.customer.phone else "—" }}</strong></p>
+            <p><span>Khách hàng</span><strong>{{ order.customer_display_name }}</strong></p>
+            <p><span>Số điện thoại</span><strong>{{ order.customer_display_phone or "—" }}</strong></p>
             <p><span>Nhân viên</span><strong>{{ order.employee.name if order.employee else "Chưa xác định" }}</strong></p>
             <p><span>Địa chỉ giao hàng</span><strong>{{ order.delivery_address or "Không yêu cầu giao hàng" }}</strong></p>
             <p>
@@ -156,12 +156,17 @@
                             <div class="invoice-product-cell">
                                 {% if item.product and item.product.image_filename %}
                                 <img class="product-thumbnail"
-                                     src="{{ url_for('static', filename='uploads/products/' + item.product.image_filename) }}"
+                                     src="{{ image_url(item.product.image_filename, 'products') }}"
                                      alt="{{ item.product.name }}" loading="lazy">
                                 {% else %}
                                 <span class="product-thumbnail-placeholder" aria-hidden="true">🧋</span>
                                 {% endif %}
-                                <span>{{ item.product.name if item.product else "Sản phẩm đã xóa" }}</span>
+                                <span>
+                                    {{ item.product.name if item.product else "Sản phẩm đã xóa" }}
+                                    {% if item.customization %}
+                                    <small>Tùy chỉnh: {{ item.customization }}</small>
+                                    {% endif %}
+                                </span>
                             </div>
                         </td>
 
@@ -285,6 +290,7 @@
         </div>
     </section>
 
+    {% if can_update_status %}
     <div class="panel no-print" style="margin-top:20px;">
         <h3>Cập nhật trạng thái đơn hàng</h3>
 
@@ -311,6 +317,11 @@
             </button>
         </form>
     </div>
+    {% elif order.status == "Đã hủy" %}
+    <div class="panel no-print" style="margin-top:20px;">
+        <p>Chỉ quản trị viên mới được mở lại đơn hàng đã hủy.</p>
+    </div>
+    {% endif %}
 
 </div>
 <script>

@@ -199,7 +199,7 @@
       <article class="product-card">
         {% if p.image_filename %}
           <img class="product-card-image"
-               src="{{ url_for('static', filename='uploads/products/' + p.image_filename) }}"
+               src="{{ image_url(p.image_filename, 'products') }}"
                alt="{{ p.name }}" loading="lazy">
         {% else %}
           <div class="product-image-placeholder" aria-label="Chưa có ảnh">🧋</div>

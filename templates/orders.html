@@ -132,7 +132,7 @@
                             {% for item in order.items[:3] %}
                                 {% if item.product and item.product.image_filename %}
                                 <img class="order-product-thumb"
-                                     src="{{ url_for('static', filename='uploads/products/' + item.product.image_filename) }}"
+                                     src="{{ image_url(item.product.image_filename, 'products') }}"
                                      alt="{{ item.product.name }}" loading="lazy">
                                 {% else %}
                                 <span class="order-product-thumb is-placeholder" aria-hidden="true">🧋</span>
@@ -144,7 +144,7 @@
                         <span class="muted">Chưa có món</span>
                         {% endif %}
                     </td>
-                    <td>{{ order.customer.name if order.customer else "Khách lẻ" }}</td>
+                    <td>{{ order.customer_display_name }}</td>
                     <td>{{ order.employee.name if order.employee else "Chưa xác định" }}</td>
                     <td>{{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "—" }}</td>
                     <td><strong>{{ "{:,.0f}".format(order.total) }} đ</strong></td>
@@ -170,7 +170,9 @@
                         {% endif %}
                     </td>
                     <td>
-                        {% if order.status in ["Chờ xác nhận", "Chờ xử lý"] and not order.invoice %}
+                        {% if session.get('role') == 'admin'
+                              and order.status in ["Chờ xác nhận", "Chờ xử lý"]
+                              and not order.invoice %}
                         <a href="{{ url_for('orders.edit', order_id=order.id) }}">
                             Chỉnh sửa ·
                         </a>

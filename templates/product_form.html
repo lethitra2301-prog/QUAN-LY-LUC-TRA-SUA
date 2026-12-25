@@ -106,7 +106,7 @@
       <p class="image-preview-title">Ảnh hiện tại / ảnh xem trước:</p>
       {% if item.image_filename %}
         <img id="imagePreview" class="image-preview"
-             src="{{ url_for('static', filename='uploads/products/' + item.image_filename) }}"
+             src="{{ image_url(item.image_filename, 'products') }}"
              alt="Ảnh sản phẩm">
       {% else %}
         <img id="imagePreview" class="image-preview" src=""
@@ -159,7 +159,7 @@
               <input type="file" name="topping_image[]" accept=".jpg,.jpeg,.png,.webp,image/*">
               {% if link.topping.image_filename %}
                 <img class="existing-topping-image"
-                     src="{{ url_for('static', filename='uploads/toppings/' + link.topping.image_filename) }}"
+                     src="{{ image_url(link.topping.image_filename, 'toppings') }}"
                      alt="{{ link.topping.name }}">
               {% endif %}
             </label>
