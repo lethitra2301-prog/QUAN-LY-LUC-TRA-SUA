@@ -833,6 +833,59 @@
             </p>
             {% endif %}
         </section>
+
+        <!-- Lịch sử phiếu nhập kho -->
+        <section class="inv-card">
+            <h2 class="inv-card-title">📥 Lịch sử phiếu nhập kho</h2>
+
+            <div class="inv-table-wrap">
+                <table class="inv-table">
+                    <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>Mã phiếu</th>
+                            <th>Thời gian</th>
+                            <th>Tổng tiền</th>
+                            <th>Ghi chú</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for slip in import_slips %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td class="inv-batch-code">
+                                {{ slip.slip_code }}
+                            </td>
+                            <td>
+                                {{ slip.created_at.strftime('%d/%m/%Y %H:%M')
+                                if slip.created_at else '-' }}
+                            </td>
+                            <td>
+                                {{ "{:,.0f}".format(slip.total_amount or 0) }} ₫
+                            </td>
+                            <td class="inv-note">{{ slip.note or '-' }}</td>
+                            <td>
+                                <a class="inv-btn inv-btn-secondary"
+                                href="{{ url_for('inventory.print_slip', slip_type='import', slip_id=slip.id) }}"
+                                target="_blank" rel="noopener">
+                                    🖨️ In phiếu
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="inv-empty">
+                                Chưa có phiếu nhập kho nào.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         <!-- Lập phiếu xuất kho -->
         <section class="inv-card">
             <h2 class="inv-card-title">📤 Lập phiếu xuất kho</h2>
@@ -1010,6 +1063,7 @@
             <p class="inv-empty">Chưa có nguyên liệu để kiểm kho.</p>
             {% endif %}
         </section>
+        
         <!-- Lịch sử kiểm kho -->
         <section class="inv-card">
             <h2 class="inv-card-title">📋 Lịch sử kiểm kho</h2>
@@ -1025,6 +1079,7 @@
                             <th>Lý do</th>
                             <th>Chi tiết kiểm kho</th>
                             <th>Ghi chú</th>
+                            <th>Thao tác</th>
                         </tr>
                     </thead>
 
@@ -1043,7 +1098,6 @@
                             </td>
 
                             <td>{{ slip.checked_by }}</td>
-
                             <td>{{ slip.reason }}</td>
 
                             <td>
@@ -1070,10 +1124,18 @@
                             </td>
 
                             <td>{{ slip.note or '-' }}</td>
+
+                            <td>
+                                <a class="inv-btn inv-btn-secondary"
+                                href="{{ url_for('inventory.print_slip', slip_type='stocktake', slip_id=slip.id) }}"
+                                target="_blank" rel="noopener">
+                                    🖨️ In phiếu
+                                </a>
+                            </td>
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="7" class="inv-empty">
+                            <td colspan="8" class="inv-empty">
                                 Chưa có lịch sử kiểm kho.
                             </td>
                         </tr>
@@ -1082,6 +1144,7 @@
                 </table>
             </div>
         </section>
+
         <!-- Giao dịch nhập xuất -->
         <section class="inv-card">
             <h2 class="inv-card-title">🔄 Nhập / xuất kho</h2>
@@ -1240,7 +1303,7 @@
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="7" class="inv-empty">
+                        <td colspan="8" class="inv-empty">
                             Chưa có nguyên liệu nào trong kho.
                         </td>
                     </tr>
@@ -1414,6 +1477,17 @@
                         <th>Chi tiết nguyên liệu</th>
                         <th>Ghi chú</th>
                     </tr>
+                
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Mã phiếu</th>
+                        <th>Thời gian</th>
+                        <th>Lý do xuất</th>
+                        <th>Chi tiết nguyên liệu</th>
+                        <th>Ghi chú</th>
+                        <th>Thao tác</th>
+                    </tr>
                 </thead>
 
                 <tbody>
@@ -1426,7 +1500,8 @@
                         </td>
 
                         <td>
-                            {{ slip.created_at.strftime('%d/%m/%Y %H:%M') }}
+                            {{ slip.created_at.strftime('%d/%m/%Y %H:%M')
+                            if slip.created_at else '-' }}
                         </td>
 
                         <td>{{ slip.reason }}</td>
@@ -1444,15 +1519,24 @@
                         <td class="inv-note">
                             {{ slip.note or '-' }}
                         </td>
+
+                        <td>
+                            <a class="inv-btn inv-btn-secondary"
+                            href="{{ url_for('inventory.print_slip', slip_type='export', slip_id=slip.id) }}"
+                            target="_blank" rel="noopener">
+                                🖨️ In phiếu
+                            </a>
+                        </td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="6" class="inv-empty">
+                        <td colspan="8" class="inv-empty">
                             Chưa có phiếu xuất kho nào.
                         </td>
                     </tr>
                     {% endfor %}
                 </tbody>
+
             </table>
         </div>
     </section>
