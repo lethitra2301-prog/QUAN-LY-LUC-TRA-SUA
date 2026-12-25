@@ -167,6 +167,32 @@ class TestRoutes:
         with client_m1.session_transaction() as s:
             assert s.get("username") == "newuser"
 
+    def test_username_availability_reports_existing_username(self, client_m1):
+        response = client_m1.get(
+            "/register/username-availability",
+            query_string={"username": " admin "}
+        )
+
+        assert response.status_code == 200
+        assert response.get_json() == {"available": False}
+
+    def test_username_availability_reports_new_username(self, client_m1):
+        response = client_m1.get(
+            "/register/username-availability",
+            query_string={"username": "newuser"}
+        )
+
+        assert response.status_code == 200
+        assert response.get_json() == {"available": True}
+
+    def test_username_availability_requires_username(self, client_m1):
+        response = client_m1.get("/register/username-availability")
+
+        assert response.status_code == 400
+        assert response.get_json() == {
+            "error": "Vui lòng nhập tên đăng nhập."
+        }
+
     def test_login_page_loads(self, client_m1):
         r = client_m1.get("/login")
         assert r.status_code == 200
