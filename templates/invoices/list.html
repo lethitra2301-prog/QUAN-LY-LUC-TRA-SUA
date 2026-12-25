@@ -89,29 +89,29 @@
         </span>
     </div>
     <div class="table-wrap">
-        <table class="invoice-table">
+        <table class="invoice-table invoice-list-table">
             <thead>
                 <tr>
-                    <th>Mã hóa đơn</th>
-                    <th>Mã đơn</th>
+                    <th scope="col">Hóa đơn</th>
                     <th>Sản phẩm</th>
-                    <th>Khách hàng</th>
-                    <th>Ngày lập</th>
-                    <th>Tổng thanh toán</th>
-                    <th>Đã thanh toán</th>
-                    <th>Còn nợ</th>
-                    <th>Thanh toán</th>
-                    <th></th>
+                    <th scope="col">Khách hàng</th>
+                    <th scope="col">Ngày lập</th>
+                    <th scope="col">Thanh toán</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col">Thao tác</th>
                 </tr>
             </thead>
             <tbody>
                 {% for invoice in invoices %}
                 <tr>
-                    <td><strong>{{ invoice.invoice_code }}</strong></td>
-                    <td>#{{ invoice.order.id }}</td>
-                    <td class="order-products-cell">
+                    <td data-label="Hóa đơn">
+                        <strong class="invoice-code">{{ invoice.invoice_code }}</strong>
+                        <span class="invoice-list-subline">Đơn hàng #{{ invoice.order.id }}</span>
+                    </td>
+                    <td class="order-products-cell" data-label="Sản phẩm">
                         {% if invoice.order.items %}
-                        <div class="order-product-thumbnails" aria-label="Ảnh sản phẩm trong hóa đơn">
+                        <div class="order-product-thumbnails"
+                             aria-label="Ảnh sản phẩm trong hóa đơn">
                             {% for item in invoice.order.items[:3] %}
                                 {% if item.product and item.product.image_filename %}
                                 <img class="order-product-thumb"
@@ -127,15 +127,31 @@
                         <span class="muted">Chưa có món</span>
                         {% endif %}
                     </td>
-                    <td>
-                        {{ invoice.order.customer_display_name }}
+                    <td data-label="Khách hàng">
+                        <strong>{{ invoice.order.customer_display_name }}</strong>
+                        {% if invoice.order.customer_display_phone %}
+                        <span class="invoice-list-subline">
+                            {{ invoice.order.customer_display_phone }}
+                        </span>
+                        {% endif %}
                     </td>
-                    <td>{{ invoice.issued_at.strftime("%d/%m/%Y %H:%M") }}</td>
-                    <td>{{ "{:,.0f}".format(invoice.total_amount) }} đ</td>
-                    <td>{{ "{:,.0f}".format(invoice.net_paid) }} đ</td>
-                    <td>{{ "{:,.0f}".format(invoice.balance_due) }} đ</td>
-                    <td>
-                        <span class="invoice-status {{ 'is-paid' if invoice.payment_status == 'paid' else 'is-unpaid' }}">
+                    <td data-label="Ngày lập">
+                        {{ invoice.issued_at.strftime("%d/%m/%Y") }}
+                        <span class="invoice-list-subline">
+                            {{ invoice.issued_at.strftime("%H:%M") }}
+                        </span>
+                    </td>
+                    <td data-label="Thanh toán">
+                        <strong class="invoice-list-total">
+                            {{ "{:,.0f}".format(invoice.total_amount) }} đ
+                        </strong>
+                        <div class="invoice-payment-breakdown">
+                            <span>Đã trả <strong>{{ "{:,.0f}".format(invoice.net_paid) }} đ</strong></span>
+                            <span>Còn nợ <strong>{{ "{:,.0f}".format(invoice.balance_due) }} đ</strong></span>
+                        </div>
+                    </td>
+                    <td data-label="Trạng thái">
+                        <span class="invoice-status is-{{ invoice.payment_status }}">
                             {% if invoice.payment_status == "paid" %}Đã thanh toán
                             {% elif invoice.payment_status == "partial" %}Thanh toán một phần
                             {% elif invoice.payment_status == "refunded" %}Đã hoàn tiền
@@ -143,7 +159,7 @@
                             {% else %}Chưa thanh toán{% endif %}
                         </span>
                     </td>
-                    <td>
+                    <td data-label="Thao tác">
                         <a href="{{ url_for('invoices.detail', invoice_id=invoice.id) }}"
                            class="btn secondary invoice-action">
                             Chi tiết
@@ -152,7 +168,7 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="10" style="text-align:center;">
+                    <td colspan="7" class="invoice-empty-state">
                         Không tìm thấy hóa đơn phù hợp.
                     </td>
                 </tr>
