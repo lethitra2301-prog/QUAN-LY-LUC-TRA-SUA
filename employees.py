@@ -20,7 +20,7 @@ def index():
 
     query = Employee.query
 
-    # Tìm kiếm nhân viên theo tên, số điện thoại hoặc chức vụ
+    # Tìm kiếm theo tên, số điện thoại hoặc chức vụ
     if q:
         query = query.filter(
             db.or_(
@@ -30,17 +30,17 @@ def index():
             )
         )
 
-    # Lọc nhân viên theo trạng thái
+    # Lọc theo trạng thái
     if active == "1":
         query = query.filter(Employee.active == True)
     elif active == "0":
         query = query.filter(Employee.active == False)
 
-    # Lọc nhân viên theo chức vụ
+    # Lọc theo chức vụ
     if position:
         query = query.filter(Employee.position == position)
 
-    # Các lựa chọn sắp xếp được cho phép
+    # Các lựa chọn sắp xếp
     sort_options = {
         "newest": Employee.id.desc(),
         "name": Employee.name.asc(),
@@ -48,13 +48,12 @@ def index():
         "salary_desc": Employee.salary.desc()
     }
 
-    # Nếu lựa chọn không hợp lệ, mặc định sắp xếp mới nhất
     if sort not in sort_options:
         sort = "newest"
 
     employees = query.order_by(sort_options[sort]).all()
 
-    # Lấy danh sách chức vụ đang có trong cơ sở dữ liệu
+    # Danh sách chức vụ
     positions = [
         item[0]
         for item in db.session.query(Employee.position)
@@ -65,11 +64,11 @@ def index():
         .all()
     ]
 
-    # Thống kê số lượng nhân viên theo trạng thái
+    # Thống kê nhân viên
     total_active = Employee.query.filter_by(active=True).count()
     total_inactive = Employee.query.filter_by(active=False).count()
 
-    # Tính tổng quỹ lương của toàn bộ nhân viên
+    # Tổng quỹ lương
     total_salary = db.session.query(
         db.func.coalesce(db.func.sum(Employee.salary), 0)
     ).scalar()
@@ -102,13 +101,20 @@ def form(item_id=None):
 
         try:
             salary = int(request.form.get("salary", "0"))
-        except ValueError:
+        except (ValueError, TypeError):
             salary = -1
 
         active = request.form.get("active") == "on"
 
+        # Kiểm tra dữ liệu nhập
         if not name:
             flash("Vui lòng nhập tên nhân viên!", "error")
+
+        elif len(name) > 120:
+            flash("Tên nhân viên không được vượt quá 120 ký tự!", "error")
+
+        elif len(position) > 80:
+            flash("Chức vụ không được vượt quá 80 ký tự!", "error")
 
         elif phone and not re.fullmatch(r"0\d{9,10}", phone):
             flash(
@@ -120,13 +126,12 @@ def form(item_id=None):
             flash("Lương phải là số nguyên không âm!", "error")
 
         else:
-            # Kiểm tra số điện thoại đã được nhân viên khác sử dụng chưa
+            # Kiểm tra số điện thoại trùng
             if phone:
                 duplicate_query = Employee.query.filter(
                     Employee.phone == phone
                 )
 
-                # Khi sửa, loại trừ chính nhân viên đang được chỉnh sửa
                 if employee.id is not None:
                     duplicate_query = duplicate_query.filter(
                         Employee.id != employee.id
@@ -158,9 +163,9 @@ def form(item_id=None):
                 )
                 return redirect(url_for("employees.index"))
 
+    # Dữ liệu hiển thị khi thêm hoặc sửa
     employees = Employee.query.order_by(Employee.id.desc()).all()
 
-    # Lấy danh sách chức vụ trong cơ sở dữ liệu
     positions = [
         item[0]
         for item in db.session.query(Employee.position)
@@ -171,11 +176,9 @@ def form(item_id=None):
         .all()
     ]
 
-    # Thống kê số lượng nhân viên theo trạng thái
     total_active = Employee.query.filter_by(active=True).count()
     total_inactive = Employee.query.filter_by(active=False).count()
 
-    # Tính tổng quỹ lương của toàn bộ nhân viên
     total_salary = db.session.query(
         db.func.coalesce(db.func.sum(Employee.salary), 0)
     ).scalar()
