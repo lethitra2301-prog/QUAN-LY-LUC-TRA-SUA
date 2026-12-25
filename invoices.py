@@ -1,7 +1,7 @@
 import csv
 import io
 import smtplib
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
@@ -46,6 +46,24 @@ PAYMENT_STATUS_LABELS = {
     "refunded": "Đã hoàn tiền",
     "cancelled": "Đã hủy",
 }
+VIETNAM_TIMEZONE = timezone(timedelta(hours=7))
+
+
+def _to_vietnam_datetime(value):
+    if value is None:
+        return None
+
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+
+    return value.astimezone(VIETNAM_TIMEZONE)
+
+
+def _vietnam_datetime_to_utc_naive(value):
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=VIETNAM_TIMEZONE)
+
+    return value.astimezone(timezone.utc).replace(tzinfo=None)
 
 
 def filter_invoices():
@@ -101,10 +119,15 @@ def filter_invoices():
         end_date = None
 
     if start_date:
-        query = query.filter(Invoice.issued_at >= start_date)
+        query = query.filter(
+            Invoice.issued_at >= _vietnam_datetime_to_utc_naive(start_date)
+        )
     if end_date:
         query = query.filter(
-            Invoice.issued_at < end_date + timedelta(days=1)
+            Invoice.issued_at
+            < _vietnam_datetime_to_utc_naive(
+                end_date + timedelta(days=1)
+            )
         )
 
     sort_options = {
@@ -162,6 +185,7 @@ def index():
         from_date=from_date,
         to_date=to_date,
         sort=sort,
+        to_vietnam_datetime=_to_vietnam_datetime,
     )
 
 
@@ -194,13 +218,14 @@ def export():
     ])
 
     for invoice in invoices:
-        customer = invoice.order.customer
         writer.writerow([
             invoice.invoice_code,
             invoice.order.id,
-            customer.name if customer else "Khách lẻ",
-            customer.phone if customer and customer.phone else "",
-            invoice.issued_at.strftime("%d/%m/%Y %H:%M")
+            invoice.order.customer_display_name,
+            invoice.order.customer_display_phone,
+            _to_vietnam_datetime(invoice.issued_at).strftime(
+                "%d/%m/%Y %H:%M"
+            )
             if invoice.issued_at else "",
             invoice.subtotal,
             invoice.discount_amount,
@@ -307,6 +332,7 @@ def detail(invoice_id):
         "invoices/detail.html",
         invoice=invoice,
         audit_logs=audit_logs,
+        to_vietnam_datetime=_to_vietnam_datetime,
     )
 
 
@@ -575,7 +601,6 @@ def _render_invoice_pdf(invoice):
     def paragraph(value, style=normal_style):
         return Paragraph(escape(str(value or "")), style)
 
-    customer = invoice.order.customer
     details = invoice.order.details
     rows = [[
         paragraph("Sản phẩm", bold_style),
@@ -584,8 +609,15 @@ def _render_invoice_pdf(invoice):
         paragraph("Thành tiền", bold_style),
     ]]
     for item in invoice.order.items:
+        product_cell = [
+            paragraph(
+                item.product.name if item.product else "Sản phẩm đã xóa"
+            )
+        ]
+        if item.customization:
+            product_cell.append(paragraph(f"Tùy chỉnh: {item.customization}"))
         rows.append([
-            paragraph(item.product.name if item.product else "Sản phẩm đã xóa"),
+            product_cell,
             paragraph(f"{item.unit_price:,.0f} đ"),
             paragraph(item.quantity),
             paragraph(f"{item.unit_price * item.quantity:,.0f} đ"),
@@ -597,12 +629,16 @@ def _render_invoice_pdf(invoice):
         Spacer(1, 5 * mm),
         paragraph(f"Mã hóa đơn: {invoice.invoice_code}", bold_style),
         paragraph(f"Mã đơn hàng: #{invoice.order.id}"),
-        paragraph(f"Ngày lập: {invoice.issued_at:%d/%m/%Y %H:%M}"),
         paragraph(
-            f"Khách hàng: {customer.name if customer else 'Khách lẻ'}"
+            "Ngày lập: "
+            f"{_to_vietnam_datetime(invoice.issued_at):%d/%m/%Y %H:%M}"
         ),
         paragraph(
-            f"Số điện thoại: {customer.phone if customer and customer.phone else '—'}"
+            f"Khách hàng: {invoice.order.customer_display_name}"
+        ),
+        paragraph(
+            "Số điện thoại: "
+            f"{invoice.order.customer_display_phone or '—'}"
         ),
         paragraph(
             "Địa chỉ giao hàng: "

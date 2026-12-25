@@ -183,26 +183,27 @@ Ghi chú hoàn thiện trong đợt làm lại trên nhánh `fix`:
 pip install -r requirements.txt
 ```
 
-2. Tạo file `.env` tại thư mục gốc theo mẫu `.env.example`, điều chỉnh `SERVER` trỏ tới instance SQL Server của máy (ví dụ `localhost\SQLEXPRESS`) và `DATABASE` trùng với database đã tạo (`QuanLucTraSua`).
+2. Chọn cách kết nối database:
 
-3. Tạo database (nếu chưa có) và dữ liệu mẫu:
+- **Chạy cục bộ với dữ liệu mẫu (mặc định):** không cần tạo `.env` hoặc đặt `DATABASE_URL`. Khi chạy `py app.py`, ứng dụng tự tạo SQLite tại `instance/quan_luc_tra_sua.sqlite` và dữ liệu mẫu nếu database còn trống. Tài khoản mẫu: `admin` / `Admin@123` hoặc `staff` / `Staff@123`. Mỗi máy có bản dữ liệu riêng; thay đổi không tự đồng bộ giữa các máy.
+- **Dùng database SQL Server riêng trên máy:** tạo `.env` theo `.env.example`, điều chỉnh `SERVER` trỏ tới instance SQL Server (ví dụ `localhost\SQLEXPRESS`) và `DATABASE` trùng với database đã tạo (`QuanLucTraSua`). Sau đó tạo schema và dữ liệu mẫu:
 
 ```powershell
 python init_db.py
 ```
 
-4. Chạy ứng dụng:
+3. Chạy ứng dụng:
 
 ```powershell
 python app.py
 ```
 
-Mở trình duyệt tại `http://127.0.0.1:5000`. Tài khoản mẫu do `init_db.py` tạo:
+Mở trình duyệt tại `http://127.0.0.1:5000`. Với database SQL Server riêng, tài khoản mẫu do `init_db.py` tạo:
 
 - Quản trị: `admin` / `Admin@123`
 - Nhân viên: `staff` / `Staff@123`
 
-5. Chạy kiểm thử:
+4. Chạy kiểm thử:
 
 ```powershell
 python -m pytest tests -q

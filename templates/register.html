@@ -44,8 +44,16 @@
                     id="username"
                     name="username"
                     placeholder="Nhập tên đăng nhập"
+                    autocomplete="username"
+                    aria-describedby="username-status"
                     value="{{ request.form.get('username', '') }}"
                     required>
+                <p
+                    class="username-status"
+                    id="username-status"
+                    data-check-url="{{ url_for('member1_auth.username_availability') }}"
+                    aria-live="polite"
+                    role="status"></p>
             </div>
             <div class="milk-input-group">
                 <label for="password">Mật khẩu</label>
@@ -65,7 +73,7 @@
                     placeholder="Nhập lại mật khẩu"
                     required>
             </div>
-            <button type="submit" class="milk-submit">
+            <button type="submit" id="register-submit" class="milk-submit">
                 Đăng ký
             </button>
         </form>
@@ -78,4 +86,5 @@
         </div>
     </div>
 </div>
+<script src="{{ url_for('static', filename='js/register.js') }}" defer></script>
 {% endblock %}

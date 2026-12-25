@@ -228,7 +228,9 @@ app = create_app()
 
 
 if __name__ == "__main__":
+
     if app.config.get("AUTO_INIT_LOCAL_DATABASE", False):
+
         from init_db import initialize_database
 
         initialize_database(app)
