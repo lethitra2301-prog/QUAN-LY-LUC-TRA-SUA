@@ -500,6 +500,53 @@
     }
 }
 
+.export-slip-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+    padding: 14px;
+    margin-bottom: 12px;
+    border: 1px solid #f2e3e6;
+    border-radius: 12px;
+    background: #fffafa;
+}
+
+.export-slip-remove {
+    border: 1px solid #f0cbd4;
+    background: #fff0f3;
+    color: #b45e73;
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+}
+
+.export-slip-remove:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.export-slip-reason {
+    margin-bottom: 13px;
+}
+
+.export-slip-reason input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+@media (max-width: 1100px) {
+    .export-slip-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .export-slip-row {
+        grid-template-columns: 1fr;
+    }
+}
+
 @media (max-width: 600px) {
     .inv-stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -786,7 +833,183 @@
             </p>
             {% endif %}
         </section>
+        <!-- Lập phiếu xuất kho -->
+        <section class="inv-card">
+            <h2 class="inv-card-title">📤 Lập phiếu xuất kho</h2>
 
+            {% if all_ingredients %}
+            <form method="POST"
+                action="{{ url_for('inventory.create_export_slip') }}"
+                id="export-slip-form">
+
+                <div class="inv-field export-slip-reason">
+                    <label for="export-reason">Lý do xuất kho *</label>
+                    <input id="export-reason"
+                        type="text"
+                        name="reason"
+                        maxlength="255"
+                        placeholder="Ví dụ: Xuất nguyên liệu pha chế"
+                        required>
+                </div>
+
+                <div id="export-slip-rows">
+                    <div class="export-slip-row">
+
+                        <div class="inv-field">
+                            <label>Nguyên liệu</label>
+                            <select name="ingredient_id" required>
+                                <option value="">-- Chọn nguyên liệu --</option>
+                                {% for item in all_ingredients %}
+                                <option value="{{ item.id }}">
+                                    {{ item.name }} (còn {{ item.quantity }} {{ item.unit }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="inv-field">
+                            <label>Số lượng xuất</label>
+                            <input type="number"
+                                name="quantity"
+                                min="0.01"
+                                step="0.01"
+                                placeholder="Số lượng"
+                                required>
+                        </div>
+
+                        <button type="button"
+                                class="export-slip-remove"
+                                onclick="removeExportRow(this)">
+                            Xóa
+                        </button>
+
+                    </div>
+                </div>
+
+                <div class="inv-field" style="margin-top:12px;">
+                    <label for="export-note">Ghi chú</label>
+                    <input id="export-note"
+                        type="text"
+                        name="note"
+                        maxlength="255"
+                        placeholder="Ghi chú thêm (không bắt buộc)">
+                </div>
+
+                <div class="import-slip-actions">
+                    <button type="button"
+                            class="inv-btn inv-btn-secondary"
+                            onclick="addExportRow()">
+                        + Thêm nguyên liệu
+                    </button>
+
+                    <button type="submit" class="inv-btn">
+                        Lưu phiếu xuất kho
+                    </button>
+                </div>
+            </form>
+            {% else %}
+            <p class="inv-empty">
+                Chưa có nguyên liệu để lập phiếu xuất.
+            </p>
+            {% endif %}
+        </section>
+        <!-- Lập phiếu kiểm kho -->
+        <section class="inv-card">
+            <h2 class="inv-card-title">📋 Lập phiếu kiểm kho</h2>
+
+            {% if all_ingredients %}
+            <form method="POST"
+                action="{{ url_for('inventory.create_stocktake_slip') }}"
+                id="stocktake-slip-form">
+
+                <div class="inv-form-grid">
+                    <div class="inv-field">
+                        <label for="stocktake-checked-by">Người kiểm kho *</label>
+                        <input id="stocktake-checked-by"
+                            type="text"
+                            name="checked_by"
+                            maxlength="120"
+                            placeholder="Nhập tên người kiểm kho"
+                            required>
+                    </div>
+
+                    <div class="inv-field">
+                        <label for="stocktake-reason">Lý do kiểm kho *</label>
+                        <input id="stocktake-reason"
+                            type="text"
+                            name="reason"
+                            maxlength="255"
+                            placeholder="Ví dụ: Kiểm kho định kỳ"
+                            required>
+                    </div>
+                </div>
+
+                <div style="margin-top:16px;">
+                    <div class="inv-table-wrap">
+                        <table class="inv-table">
+                            <thead>
+                                <tr>
+                                    <th>Nguyên liệu</th>
+                                    <th>Số lượng hệ thống</th>
+                                    <th>Số lượng thực tế</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="stocktake-slip-rows">
+                                <tr class="stocktake-slip-row">
+                                    <td>
+                                        <select name="ingredient_id" required>
+                                            <option value="">-- Chọn nguyên liệu --</option>
+                                            {% for item in all_ingredients %}
+                                            <option value="{{ item.id }}"
+                                                    data-quantity="{{ item.quantity }}">
+                                                {{ item.name }} ({{ item.unit }})
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                    </td>
+
+                                    <td class="stocktake-system-quantity">-</td>
+
+                                    <td>
+                                        <input type="number"
+                                            name="actual_quantity"
+                                            min="0"
+                                            step="0.0001"
+                                            placeholder="Số lượng thực tế"
+                                            required>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="inv-field" style="margin-top:14px;">
+                    <label for="stocktake-note">Ghi chú</label>
+                    <input id="stocktake-note"
+                        type="text"
+                        name="note"
+                        maxlength="255"
+                        placeholder="Ghi chú thêm (không bắt buộc)">
+                </div>
+
+                <div class="import-slip-actions">
+                    <button type="button"
+                            class="inv-btn inv-btn-secondary"
+                            onclick="addStocktakeRow()">
+                        + Thêm nguyên liệu
+                    </button>
+
+                    <button type="submit" class="inv-btn">
+                        Lưu phiếu kiểm kho
+                    </button>
+                </div>
+            </form>
+            {% else %}
+            <p class="inv-empty">Chưa có nguyên liệu để kiểm kho.</p>
+            {% endif %}
+        </section>
         <!-- Giao dịch nhập xuất -->
         <section class="inv-card">
             <h2 class="inv-card-title">🔄 Nhập / xuất kho</h2>
@@ -1106,6 +1329,62 @@
     </section>
 
     <section class="inv-card">
+        <h2 class="inv-card-title">📤 Lịch sử phiếu xuất kho</h2>
+
+        <div class="inv-table-wrap">
+            <table class="inv-table">
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Mã phiếu</th>
+                        <th>Thời gian</th>
+                        <th>Lý do xuất</th>
+                        <th>Chi tiết nguyên liệu</th>
+                        <th>Ghi chú</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for slip in export_slips %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+
+                        <td class="inv-batch-code">
+                            {{ slip.slip_code }}
+                        </td>
+
+                        <td>
+                            {{ slip.created_at.strftime('%d/%m/%Y %H:%M') }}
+                        </td>
+
+                        <td>{{ slip.reason }}</td>
+
+                        <td>
+                            {% for detail in slip.details %}
+                            <div>
+                                {{ detail.ingredient.name if detail.ingredient else 'Nguyên liệu không tồn tại' }}
+                                — {{ detail.quantity }}
+                                {{ detail.ingredient.unit if detail.ingredient else '' }}
+                            </div>
+                            {% endfor %}
+                        </td>
+
+                        <td class="inv-note">
+                            {{ slip.note or '-' }}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="inv-empty">
+                            Chưa có phiếu xuất kho nào.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="inv-card">
         <h2 class="inv-card-title">📋 Lịch sử nhập xuất kho</h2>
 
         <div class="inv-table-wrap">
@@ -1273,6 +1552,76 @@
     rowsContainer.addEventListener("change", updateImportTotals);
 
     updateImportTotals();
+})();
+(function () {
+    const rowsContainer = document.getElementById("export-slip-rows");
+
+    if (!rowsContainer) return;
+
+    function updateExportButtons() {
+        const buttons = rowsContainer.querySelectorAll(
+            ".export-slip-remove"
+        );
+
+        buttons.forEach(function (button) {
+            button.disabled = buttons.length === 1;
+        });
+    }
+
+    window.addExportRow = function () {
+        const firstRow = rowsContainer.querySelector(".export-slip-row");
+        const newRow = firstRow.cloneNode(true);
+
+        newRow.querySelector("select").selectedIndex = 0;
+        newRow.querySelector('input[name="quantity"]').value = "";
+
+        rowsContainer.appendChild(newRow);
+        updateExportButtons();
+    };
+
+    window.removeExportRow = function (button) {
+        if (rowsContainer.querySelectorAll(".export-slip-row").length <= 1) {
+            return;
+        }
+
+        button.closest(".export-slip-row").remove();
+        updateExportButtons();
+    };
+
+    updateExportButtons();
+})();
+(function () {
+    const container = document.getElementById("stocktake-slip-rows");
+
+    if (!container) return;
+
+    function updateSystemQuantity(row) {
+        const select = row.querySelector('[name="ingredient_id"]');
+        const selectedOption = select.options[select.selectedIndex];
+        const quantityCell = row.querySelector(".stocktake-system-quantity");
+
+        quantityCell.textContent =
+            selectedOption && selectedOption.value
+                ? selectedOption.dataset.quantity || "0"
+                : "-";
+    }
+
+    container.addEventListener("change", function (event) {
+        if (event.target.name === "ingredient_id") {
+            updateSystemQuantity(event.target.closest("tr"));
+        }
+    });
+
+    window.addStocktakeRow = function () {
+        const firstRow = container.querySelector(".stocktake-slip-row");
+        const newRow = firstRow.cloneNode(true);
+
+        newRow.querySelector("select").selectedIndex = 0;
+        newRow.querySelector('[name="actual_quantity"]').value = "";
+        newRow.querySelector(".stocktake-system-quantity").textContent = "-";
+
+        container.appendChild(newRow);
+    };
 })();
 </script>
 

@@ -25,6 +25,12 @@ class User(db.Model):
         return check_password_hash(self.password_hash, password)
 
 
+
+# ==================================================
+# MODEL SẢN PHẨM
+# ==================================================
+
+
 class Product(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Unicode(120), nullable=False)
@@ -37,6 +43,157 @@ class Product(db.Model):
     description = db.Column(db.Unicode(255))
     active = db.Column(db.Boolean, nullable=False, default=True)
     image_filename = db.Column(db.String(255), nullable=True)
+
+    # Các lựa chọn size và topping của sản phẩm.
+    sizes = db.relationship(
+        "ProductSize",
+        back_populates="product",
+        cascade="all, delete-orphan",
+        lazy="select"
+    )
+    topping_links = db.relationship(
+        "ProductTopping",
+        back_populates="product",
+        cascade="all, delete-orphan",
+        lazy="select"
+    )
+
+
+class ProductSize(db.Model):
+    """Size thuộc về một sản phẩm; price là giá bán cuối cùng của size."""
+    __tablename__ = "product_size"
+
+    id = db.Column(db.Integer, primary_key=True)
+    product_id = db.Column(
+        db.Integer,
+        db.ForeignKey("product.id"),
+        nullable=False,
+        index=True
+    )
+    name = db.Column(db.Unicode(40), nullable=False)
+    price = db.Column(db.Integer, nullable=False, default=0)
+    active = db.Column(db.Boolean, nullable=False, default=True)
+
+    product = db.relationship("Product", back_populates="sizes")
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "product_id",
+            "name",
+            name="uq_product_size_name"
+        ),
+        db.CheckConstraint("price >= 0", name="ck_product_size_price_nonnegative"),
+    )
+
+
+class Topping(db.Model):
+    """Topping có giá và ảnh dùng chung; có thể gán cho nhiều sản phẩm."""
+    __tablename__ = "topping"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.Unicode(100), nullable=False)
+    price = db.Column(db.Integer, nullable=False, default=0)
+    image_filename = db.Column(db.String(255), nullable=True)
+    active = db.Column(db.Boolean, nullable=False, default=True)
+
+    product_links = db.relationship(
+        "ProductTopping",
+        back_populates="topping",
+        cascade="all, delete-orphan"
+    )
+
+    __table_args__ = (
+        db.CheckConstraint("price >= 0", name="ck_topping_price_nonnegative"),
+    )
+
+
+class ProductTopping(db.Model):
+    """Bảng liên kết topping nào được phép chọn cho từng sản phẩm."""
+    __tablename__ = "product_topping"
+
+    id = db.Column(db.Integer, primary_key=True)
+    product_id = db.Column(
+        db.Integer,
+        db.ForeignKey("product.id"),
+        nullable=False,
+        index=True
+    )
+    topping_id = db.Column(
+        db.Integer,
+        db.ForeignKey("topping.id"),
+        nullable=False,
+        index=True
+    )
+
+    product = db.relationship("Product", back_populates="topping_links")
+    topping = db.relationship("Topping", back_populates="product_links")
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "product_id",
+            "topping_id",
+            name="uq_product_topping"
+        ),
+    )
+
+
+# =========================================================
+# COMBO SẢN PHẨM
+# =========================================================
+
+class ProductCombo(db.Model):
+    __tablename__ = "product_combo"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.Unicode(120), nullable=False)
+    description = db.Column(db.Unicode(255))
+    price = db.Column(db.Integer, nullable=False, default=0)
+    image_filename = db.Column(db.String(255), nullable=True)
+    active = db.Column(db.Boolean, nullable=False, default=True)
+    created_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=datetime.utcnow
+    )
+
+    items = db.relationship(
+        "ComboItem",
+        back_populates="combo",
+        cascade="all, delete-orphan",
+        lazy="select"
+    )
+
+    __table_args__ = (
+        db.CheckConstraint("price >= 0", name="ck_product_combo_price_nonnegative"),
+    )
+
+
+class ComboItem(db.Model):
+    """Một dòng thành phần trong combo; quantity là số lượng món."""
+    __tablename__ = "combo_item"
+
+    id = db.Column(db.Integer, primary_key=True)
+    combo_id = db.Column(
+        db.Integer,
+        db.ForeignKey("product_combo.id"),
+        nullable=False,
+        index=True
+    )
+    product_id = db.Column(
+        db.Integer,
+        db.ForeignKey("product.id"),
+        nullable=False,
+        index=True
+    )
+    quantity = db.Column(db.Integer, nullable=False, default=1)
+
+    combo = db.relationship("ProductCombo", back_populates="items")
+    product = db.relationship("Product")
+
+    __table_args__ = (
+        db.CheckConstraint("quantity >= 1", name="ck_combo_item_quantity_positive"),
+    )
+
 
 
 class Customer(db.Model):
@@ -56,6 +213,17 @@ class Employee(db.Model):
     active = db.Column(db.Boolean, nullable=False, default=True)
 
 
+class Supplier(db.Model):
+    """Nhà cung cấp nguyên liệu."""
+    __tablename__ = "supplier"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.Unicode(120), nullable=False, unique=True)
+    phone = db.Column(db.String(20))
+    address = db.Column(db.Unicode(255))
+    active = db.Column(db.Boolean, nullable=False, default=True)
+
+
 class Ingredient(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Unicode(120), nullable=False)
@@ -66,14 +234,17 @@ class Ingredient(db.Model):
 
 class StockMovement(db.Model):
     id = db.Column(db.Integer, primary_key=True)
+
     ingredient_id = db.Column(
         db.Integer,
         db.ForeignKey("ingredient.id"),
         nullable=False
     )
+
     movement_type = db.Column(db.String(10), nullable=False)
     quantity = db.Column(db.Float, nullable=False)
     note = db.Column(db.Unicode(255))
+
     created_at = db.Column(
         db.DateTime,
         default=utc_now,
@@ -85,19 +256,24 @@ class StockMovement(db.Model):
 
 class ProductIngredient(db.Model):
     id = db.Column(db.Integer, primary_key=True)
+
     product_id = db.Column(
         db.Integer,
         db.ForeignKey("product.id"),
         nullable=False
     )
+
     ingredient_id = db.Column(
         db.Integer,
         db.ForeignKey("ingredient.id"),
         nullable=False
     )
+
     quantity = db.Column(db.Float, nullable=False)
+
     product = db.relationship("Product", backref="recipe_ingredients")
     ingredient = db.relationship("Ingredient", backref="product_recipes")
+
     __table_args__ = (
         db.UniqueConstraint(
             "product_id",
@@ -109,24 +285,29 @@ class ProductIngredient(db.Model):
 
 class OrderIngredientMovement(db.Model):
     id = db.Column(db.Integer, primary_key=True)
+
     order_id = db.Column(
         db.Integer,
         db.ForeignKey("order.id"),
         nullable=False
     )
+
     ingredient_id = db.Column(
         db.Integer,
         db.ForeignKey("ingredient.id"),
         nullable=False
     )
+
     movement_type = db.Column(db.String(10), nullable=False)
     quantity = db.Column(db.Float, nullable=False)
     note = db.Column(db.Unicode(255))
+
     created_at = db.Column(
         db.DateTime,
         default=utc_now,
         nullable=False
     )
+
     order = db.relationship("Order", backref="ingredient_movements")
     ingredient = db.relationship(
         "Ingredient",
@@ -149,14 +330,25 @@ class Coupon(db.Model):
 
 class Order(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    customer_id = db.Column(db.Integer, db.ForeignKey("customer.id"))
-    employee_id = db.Column(db.Integer, db.ForeignKey("employee.id"))
+
+    customer_id = db.Column(
+        db.Integer,
+        db.ForeignKey("customer.id")
+    )
+
+    employee_id = db.Column(
+        db.Integer,
+        db.ForeignKey("employee.id")
+    )
+
     total = db.Column(db.Integer, nullable=False, default=0)
+
     status = db.Column(
         db.Unicode(30),
         nullable=False,
         default="Hoàn thành"
     )
+
     created_at = db.Column(
         db.DateTime,
         default=utc_now,
@@ -213,18 +405,26 @@ class OrderDetails(db.Model):
     )
 
     subtotal = db.Column(db.Integer, nullable=False)
+
     discount_amount = db.Column(
         db.Integer,
         nullable=False,
         default=0
     )
+
     delivery_address = db.Column(db.Unicode(255))
+
     payment_method = db.Column(
         db.String(20),
         nullable=False,
         default="cash"
     )
-    coupon_id = db.Column(db.Integer, db.ForeignKey("coupon.id"))
+
+    coupon_id = db.Column(
+        db.Integer,
+        db.ForeignKey("coupon.id")
+    )
+
     coupon_code = db.Column(db.String(30))
     cancel_reason = db.Column(db.Unicode(255))
 
@@ -255,6 +455,7 @@ class OrderItem(db.Model):
 
 class Invoice(db.Model):
     id = db.Column(db.Integer, primary_key=True)
+
     invoice_code = db.Column(
         db.String(20),
         unique=True,
@@ -366,6 +567,7 @@ class InvoiceTransaction(db.Model):
         default=utc_now,
         nullable=False
     )
+
     invoice = db.relationship("Invoice", back_populates="transactions")
 
 
@@ -379,7 +581,11 @@ class SalesAuditLog(db.Model):
     actor_role = db.Column(db.String(20))
     summary = db.Column(db.Unicode(255), nullable=False)
     details_json = db.Column(db.Text)
-    created_at = db.Column(db.DateTime, default=utc_now, nullable=False)
+    created_at = db.Column(
+        db.DateTime,
+        default=utc_now,
+        nullable=False
+    )
 
 
 class ImportSlip(db.Model):
@@ -387,11 +593,21 @@ class ImportSlip(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     slip_code = db.Column(db.String(30), unique=True, nullable=False)
+
+    supplier_id = db.Column(
+        db.Integer,
+        db.ForeignKey("supplier.id"),
+        nullable=True
+    )
+
+    supplier = db.relationship("Supplier", backref="import_slips")
+
     total_amount = db.Column(
         db.Numeric(15, 2),
         nullable=False,
         default=0
     )
+
     note = db.Column(db.Unicode(255))
 
     created_at = db.Column(
@@ -458,6 +674,7 @@ class IngredientPriceHistory(db.Model):
 
     ingredient = db.relationship("Ingredient")
 
+
 class IngredientBatch(db.Model):
     """Theo dõi từng lô nguyên liệu và hạn sử dụng."""
 
@@ -488,3 +705,112 @@ class IngredientBatch(db.Model):
 
     ingredient = db.relationship("Ingredient", backref="batches")
     import_slip_detail = db.relationship("ImportSlipDetail")
+
+
+class ExportSlip(db.Model):
+    """Phiếu xuất kho nguyên liệu."""
+
+    __tablename__ = "export_slip"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    slip_code = db.Column(
+        db.String(30),
+        unique=True,
+        nullable=False
+    )
+
+    reason = db.Column(db.Unicode(255), nullable=False)
+    note = db.Column(db.Unicode(255))
+
+    created_at = db.Column(
+        db.DateTime,
+        default=utc_now,
+        nullable=False
+    )
+
+    details = db.relationship(
+        "ExportSlipDetail",
+        backref="export_slip",
+        cascade="all, delete-orphan"
+    )
+
+
+class ExportSlipDetail(db.Model):
+    """Chi tiết nguyên liệu trong phiếu xuất."""
+
+    __tablename__ = "export_slip_detail"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    export_slip_id = db.Column(
+        db.Integer,
+        db.ForeignKey("export_slip.id"),
+        nullable=False
+    )
+
+    ingredient_id = db.Column(
+        db.Integer,
+        db.ForeignKey("ingredient.id"),
+        nullable=False
+    )
+
+    quantity = db.Column(db.Float, nullable=False)
+
+    ingredient = db.relationship("Ingredient")
+
+class StocktakeSlip(db.Model):
+    """Phiếu kiểm kho nguyên liệu."""
+
+    __tablename__ = "stocktake_slip"
+
+    id = db.Column(db.Integer, primary_key=True)
+    slip_code = db.Column(db.String(30), unique=True, nullable=False)
+    checked_by = db.Column(db.Unicode(120), nullable=False)
+    reason = db.Column(db.Unicode(255), nullable=False)
+    note = db.Column(db.Unicode(255))
+    created_at = db.Column(
+        db.DateTime,
+        default=utc_now,
+        nullable=False
+    )
+
+    details = db.relationship(
+        "StocktakeSlipDetail",
+        backref="stocktake_slip",
+        cascade="all, delete-orphan"
+    )
+
+
+class StocktakeSlipDetail(db.Model):
+    """Chi tiết kiểm kê từng nguyên liệu."""
+
+    __tablename__ = "stocktake_slip_detail"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    stocktake_slip_id = db.Column(
+        db.Integer,
+        db.ForeignKey("stocktake_slip.id"),
+        nullable=False
+    )
+
+    ingredient_id = db.Column(
+        db.Integer,
+        db.ForeignKey("ingredient.id"),
+        nullable=False
+    )
+
+    system_quantity = db.Column(db.Float, nullable=False)
+    actual_quantity = db.Column(db.Float, nullable=False)
+    difference = db.Column(db.Float, nullable=False)
+
+    ingredient = db.relationship("Ingredient")
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "stocktake_slip_id",
+            "ingredient_id",
+            name="uq_stocktake_slip_ingredient"
+        ),
+    )    
