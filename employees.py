@@ -9,14 +9,18 @@ from utils import login_required
 employees_bp = Blueprint("employees", __name__, url_prefix="/employees")
 
 
-# Hiển thị và tìm kiếm nhân viên
+# Hiển thị, tìm kiếm, lọc và sắp xếp nhân viên
 @employees_bp.route("/")
 @login_required
 def index():
     q = request.args.get("q", "").strip()
+    active = request.args.get("active", "").strip()
+    sort = request.args.get("sort", "newest").strip()
+    position = request.args.get("position", "").strip()
 
     query = Employee.query
 
+    # Tìm kiếm theo tên, số điện thoại hoặc chức vụ
     if q:
         query = query.filter(
             db.or_(
@@ -26,12 +30,60 @@ def index():
             )
         )
 
-    employees = query.order_by(Employee.id.desc()).all()
+    # Lọc theo trạng thái
+    if active == "1":
+        query = query.filter(Employee.active == True)
+    elif active == "0":
+        query = query.filter(Employee.active == False)
+
+    # Lọc theo chức vụ
+    if position:
+        query = query.filter(Employee.position == position)
+
+    # Các lựa chọn sắp xếp
+    sort_options = {
+        "newest": Employee.id.desc(),
+        "name": Employee.name.asc(),
+        "salary_asc": Employee.salary.asc(),
+        "salary_desc": Employee.salary.desc()
+    }
+
+    if sort not in sort_options:
+        sort = "newest"
+
+    employees = query.order_by(sort_options[sort]).all()
+
+    # Danh sách chức vụ
+    positions = [
+        item[0]
+        for item in db.session.query(Employee.position)
+        .filter(Employee.position.isnot(None))
+        .filter(Employee.position != "")
+        .distinct()
+        .order_by(Employee.position.asc())
+        .all()
+    ]
+
+    # Thống kê nhân viên
+    total_active = Employee.query.filter_by(active=True).count()
+    total_inactive = Employee.query.filter_by(active=False).count()
+
+    # Tổng quỹ lương
+    total_salary = db.session.query(
+        db.func.coalesce(db.func.sum(Employee.salary), 0)
+    ).scalar()
 
     return render_template(
         "employees.html",
         employees=employees,
-        employee=None
+        employee=None,
+        active_filter=active,
+        sort_by=sort,
+        position_filter=position,
+        positions=positions,
+        total_active=total_active,
+        total_inactive=total_inactive,
+        total_salary=total_salary
     )
 
 
@@ -49,13 +101,20 @@ def form(item_id=None):
 
         try:
             salary = int(request.form.get("salary", "0"))
-        except ValueError:
+        except (ValueError, TypeError):
             salary = -1
 
         active = request.form.get("active") == "on"
 
+        # Kiểm tra dữ liệu nhập
         if not name:
             flash("Vui lòng nhập tên nhân viên!", "error")
+
+        elif len(name) > 120:
+            flash("Tên nhân viên không được vượt quá 120 ký tự!", "error")
+
+        elif len(position) > 80:
+            flash("Chức vụ không được vượt quá 80 ký tự!", "error")
 
         elif phone and not re.fullmatch(r"0\d{9,10}", phone):
             flash(
@@ -67,13 +126,12 @@ def form(item_id=None):
             flash("Lương phải là số nguyên không âm!", "error")
 
         else:
-            # Kiểm tra số điện thoại đã được nhân viên khác sử dụng chưa
+            # Kiểm tra số điện thoại trùng
             if phone:
                 duplicate_query = Employee.query.filter(
                     Employee.phone == phone
                 )
 
-                # Khi sửa, loại trừ chính nhân viên đang được chỉnh sửa
                 if employee.id is not None:
                     duplicate_query = duplicate_query.filter(
                         Employee.id != employee.id
@@ -105,12 +163,37 @@ def form(item_id=None):
                 )
                 return redirect(url_for("employees.index"))
 
+    # Dữ liệu hiển thị khi thêm hoặc sửa
     employees = Employee.query.order_by(Employee.id.desc()).all()
+
+    positions = [
+        item[0]
+        for item in db.session.query(Employee.position)
+        .filter(Employee.position.isnot(None))
+        .filter(Employee.position != "")
+        .distinct()
+        .order_by(Employee.position.asc())
+        .all()
+    ]
+
+    total_active = Employee.query.filter_by(active=True).count()
+    total_inactive = Employee.query.filter_by(active=False).count()
+
+    total_salary = db.session.query(
+        db.func.coalesce(db.func.sum(Employee.salary), 0)
+    ).scalar()
 
     return render_template(
         "employees.html",
         employees=employees,
-        employee=employee
+        employee=employee,
+        active_filter="",
+        sort_by="newest",
+        position_filter="",
+        positions=positions,
+        total_active=total_active,
+        total_inactive=total_inactive,
+        total_salary=total_salary
     )
 
 
