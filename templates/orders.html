@@ -4,10 +4,11 @@
 {% block title %}Quản lý đơn hàng{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/orders.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/invoices.css') }}">
 {% endblock %}
 
 {% block content %}
-<div class="order-page">
+<div class="invoice-page order-page">
 <div class="topline">
     <div>
         <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
@@ -16,24 +17,32 @@
     </div>
 
     <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <a href="{{ url_for('orders.export') }}" class="btn">
+        <a href="{{ url_for('orders.export', keyword=keyword, status=status, from_date=from_date, to_date=to_date, sort=sort) }}" class="btn">
             Xuất danh sách CSV
         </a>
+        <a href="{{ url_for('orders.statistics') }}" class="btn secondary">
+            Thống kê
+        </a>
+        {% if session.get('role') == 'admin' %}
+        <a href="{{ url_for('orders.coupons_index') }}" class="btn secondary">
+            Mã giảm giá
+        </a>
+        {% endif %}
         <a href="{{ url_for('orders.add') }}" class="btn">
             + Tạo đơn hàng
         </a>
     </div>
 </div>
 
-<div class="panel">
+<div class="panel invoice-filter">
     <h3>Tìm kiếm và lọc đơn hàng</h3>
 
     <form method="GET" action="{{ url_for('orders.index') }}">
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:15px; align-items:end;">
             <div>
-                <label for="keyword">Mã đơn hoặc tên khách hàng</label>
+                <label for="keyword">Mã đơn, tên hoặc số điện thoại</label>
                 <input type="text" id="keyword" name="keyword"
-                       placeholder="Nhập mã đơn hoặc tên khách hàng"
+                       placeholder="Nhập mã đơn, tên hoặc số điện thoại"
                        value="{{ keyword }}">
             </div>
 
@@ -59,6 +68,24 @@
                 <input type="date" id="to_date" name="to_date" value="{{ to_date }}">
             </div>
 
+            <div>
+                <label for="sort">Sắp xếp</label>
+                <select id="sort" name="sort">
+                    <option value="date_desc" {% if sort == "date_desc" %}selected{% endif %}>
+                        Ngày mới nhất
+                    </option>
+                    <option value="date_asc" {% if sort == "date_asc" %}selected{% endif %}>
+                        Ngày cũ nhất
+                    </option>
+                    <option value="total_desc" {% if sort == "total_desc" %}selected{% endif %}>
+                        Tổng tiền cao đến thấp
+                    </option>
+                    <option value="total_asc" {% if sort == "total_asc" %}selected{% endif %}>
+                        Tổng tiền thấp đến cao
+                    </option>
+                </select>
+            </div>
+
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
                 <button type="submit" class="btn">Tìm kiếm</button>
                 <a href="{{ url_for('orders.index') }}" class="btn" style="background:#777;">
@@ -69,24 +96,28 @@
     </form>
 </div>
 
-<div class="panel">
-    <h3>Danh sách đơn hàng</h3>
+<div class="panel invoice-list-panel">
+    <div class="section-heading">
+        <h3>Danh sách đơn hàng</h3>
 
-    <p class="muted">
-        Tổng cộng <strong>{{ pagination.total }}</strong> đơn hàng.
-        Trang {{ pagination.page }} / {{ pagination.pages if pagination.pages > 0 else 1 }}.
-    </p>
+        <p class="muted">
+            Tổng cộng <strong>{{ pagination.total }}</strong> đơn hàng.
+            Trang {{ pagination.page }} / {{ pagination.pages if pagination.pages > 0 else 1 }}.
+        </p>
+    </div>
 
     <div class="table-wrap">
-        <table>
+        <table class="invoice-table">
             <thead>
                 <tr>
                     <th>Mã đơn</th>
+                    <th>Mặt hàng</th>
                     <th>Khách hàng</th>
                     <th>Nhân viên</th>
                     <th>Ngày tạo</th>
                     <th>Tổng tiền</th>
                     <th>Trạng thái</th>
+                    <th>Hóa đơn / thanh toán</th>
                     <th>Thao tác</th>
                 </tr>
             </thead>
@@ -95,6 +126,24 @@
                 {% for order in orders %}
                 <tr>
                     <td>#{{ order.id }}</td>
+                    <td class="order-products-cell">
+                        {% if order.items %}
+                        <div class="order-product-thumbnails" aria-label="Ảnh sản phẩm trong đơn">
+                            {% for item in order.items[:3] %}
+                                {% if item.product and item.product.image_filename %}
+                                <img class="order-product-thumb"
+                                     src="{{ url_for('static', filename='uploads/products/' + item.product.image_filename) }}"
+                                     alt="{{ item.product.name }}" loading="lazy">
+                                {% else %}
+                                <span class="order-product-thumb is-placeholder" aria-hidden="true">🧋</span>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <span class="muted">{{ order.items|length }} món</span>
+                        {% else %}
+                        <span class="muted">Chưa có món</span>
+                        {% endif %}
+                    </td>
                     <td>{{ order.customer.name if order.customer else "Khách lẻ" }}</td>
                     <td>{{ order.employee.name if order.employee else "Chưa xác định" }}</td>
                     <td>{{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "—" }}</td>
@@ -109,6 +158,23 @@
                         </span>
                     </td>
                     <td>
+                        {% if order.invoice %}
+                        <a href="{{ url_for('invoices.detail', invoice_id=order.invoice.id) }}">
+                            <span class="invoice-status {{ 'is-paid' if order.invoice.payment_status == 'paid' else 'is-unpaid' }}">
+                                {{ "Đã thanh toán" if order.invoice.payment_status == "paid" else "Chưa thanh toán" }}
+                            </span>
+                        </a>
+                        {% else %}
+                        <span class="invoice-status is-unpaid">Chưa lập hóa đơn</span>
+                        <a href="{{ url_for('invoices.create', order_id=order.id) }}">Lập hóa đơn</a>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if order.status in ["Chờ xác nhận", "Chờ xử lý"] and not order.invoice %}
+                        <a href="{{ url_for('orders.edit', order_id=order.id) }}">
+                            Chỉnh sửa ·
+                        </a>
+                        {% endif %}
                         <a href="{{ url_for('orders.detail', order_id=order.id) }}">
                             Chi tiết
                         </a>
@@ -116,7 +182,7 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="7" style="text-align:center; padding:30px;">
+                    <td colspan="9" style="text-align:center; padding:30px;">
                         Không tìm thấy đơn hàng phù hợp.
                     </td>
                 </tr>
@@ -130,7 +196,7 @@
 
         {% if pagination.has_prev %}
         <a class="btn"
-           href="{{ url_for('orders.index', page=pagination.prev_num, keyword=keyword, status=status, from_date=from_date, to_date=to_date) }}">
+           href="{{ url_for('orders.index', page=pagination.prev_num, keyword=keyword, status=status, from_date=from_date, to_date=to_date, sort=sort) }}">
             « Trước
         </a>
         {% endif %}
@@ -143,7 +209,7 @@
                 </span>
                 {% else %}
                 <a class="btn"
-                   href="{{ url_for('orders.index', page=page_num, keyword=keyword, status=status, from_date=from_date, to_date=to_date) }}">
+                   href="{{ url_for('orders.index', page=page_num, keyword=keyword, status=status, from_date=from_date, to_date=to_date, sort=sort) }}">
                     {{ page_num }}
                 </a>
                 {% endif %}
@@ -154,7 +220,7 @@
 
         {% if pagination.has_next %}
         <a class="btn"
-           href="{{ url_for('orders.index', page=pagination.next_num, keyword=keyword, status=status, from_date=from_date, to_date=to_date) }}">
+           href="{{ url_for('orders.index', page=pagination.next_num, keyword=keyword, status=status, from_date=from_date, to_date=to_date, sort=sort) }}">
             Sau »
         </a>
         {% endif %}

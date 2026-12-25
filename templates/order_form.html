@@ -3,17 +3,19 @@
 {% block title %}Tạo đơn hàng{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/orders.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/invoices.css') }}">
 {% endblock %}
 
 {% block content %}
-<div class="order-page">
+<div class="invoice-page order-page">
 <div class="topline">
     <div>
         <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
-        <h1>Tạo đơn hàng mới</h1>
-        <p class="muted">Chọn khách hàng, nhân viên và sản phẩm cần mua.</p>
+        <h1>{{ "Chỉnh sửa đơn hàng #" ~ order.id if order else "Tạo đơn hàng mới" }}</h1>
+        <p class="muted">Chọn khách hàng, địa chỉ giao hàng, thanh toán và sản phẩm.</p>
     </div>
-    <a href="{{ url_for('orders.index') }}" class="btn secondary">Quay lại</a>
+    <a href="{{ url_for('orders.detail', order_id=order.id) if order else url_for('orders.index') }}"
+       class="btn secondary">Quay lại</a>
 </div>
 
 <form method="POST">
@@ -25,7 +27,8 @@
                 <select name="customer_id">
                     <option value="">Khách lẻ</option>
                     {% for customer in customers %}
-                    <option value="{{ customer.id }}">
+                    <option value="{{ customer.id }}"
+                        {% if order and order.customer_id == customer.id %}selected{% endif %}>
                         {{ customer.name }} - {{ customer.phone or "Không có SĐT" }}
                     </option>
                     {% endfor %}
@@ -37,9 +40,44 @@
                 <select name="employee_id">
                     <option value="">Chưa chọn</option>
                     {% for employee in employees %}
-                    <option value="{{ employee.id }}">{{ employee.name }}</option>
+                    <option value="{{ employee.id }}"
+                        {% if order and order.employee_id == employee.id %}selected{% endif %}>
+                        {{ employee.name }}
+                    </option>
                     {% endfor %}
                 </select>
+            </label>
+
+            <label>
+                Địa chỉ giao hàng
+                <input type="text" name="delivery_address" maxlength="255"
+                       value="{{ order.delivery_address if order else '' }}"
+                       placeholder="Nhập địa chỉ nếu khách cần giao hàng">
+            </label>
+
+            <label>
+                Phương thức thanh toán
+                <select name="payment_method" required>
+                    <option value="cash"
+                        {% if not order or order.payment_method == "cash" %}selected{% endif %}>
+                        Tiền mặt
+                    </option>
+                    <option value="card"
+                        {% if order and order.payment_method == "card" %}selected{% endif %}>
+                        Thẻ
+                    </option>
+                    <option value="transfer"
+                        {% if order and order.payment_method == "transfer" %}selected{% endif %}>
+                        Chuyển khoản
+                    </option>
+                </select>
+            </label>
+
+            <label>
+                Mã giảm giá
+                <input type="text" name="coupon_code" maxlength="30"
+                       value="{{ order.details.coupon_code if order and order.details else '' }}"
+                       placeholder="Nhập mã giảm giá (nếu có)">
             </label>
         </div>
     </div>
@@ -49,28 +87,59 @@
         <p class="muted">Tích vào sản phẩm muốn mua và nhập số lượng tương ứng.</p>
 
         {% for product in products %}
-        <div class="product-line">
+        <div class="product-line" data-price="{{ product.price }}">
             <label>
-                <input type="checkbox" name="product_id" value="{{ product.id }}">
+                <input class="order-product" type="checkbox" name="product_id"
+                       value="{{ product.id }}"
+                       {% if product.id in selected_quantities %}checked{% endif %}>
                 <span>
                     {{ product.name }}
                     <small>Đơn giá: {{ "{:,.0f}".format(product.price) }} đ</small>
                 </span>
             </label>
 
-            <input type="number" name="quantity_{{ product.id }}"
-                   min="1" value="1"
+            <input class="order-quantity" type="number"
+                   name="quantity_{{ product.id }}" min="1"
+                   value="{{ selected_quantities.get(product.id, 1) }}"
                    aria-label="Số lượng {{ product.name }}">
         </div>
         {% else %}
         <p class="muted">Hiện chưa có sản phẩm đang kinh doanh.</p>
         {% endfor %}
+        <p class="muted">
+            Tạm tính: <strong id="order-subtotal">0 đ</strong>.
+            Mức giảm từ mã hợp lệ sẽ được áp dụng khi lưu.
+        </p>
     </div>
 
     <button type="submit" class="btn full"
             {% if not products %}disabled{% endif %}>
-        Lưu đơn hàng
+        {{ "Cập nhật đơn hàng" if order else "Lưu đơn hàng" }}
     </button>
 </form>
 </div>
+
+<script>
+    const orderLines = document.querySelectorAll(".product-line");
+    const subtotalOutput = document.getElementById("order-subtotal");
+    const currencyFormat = new Intl.NumberFormat("vi-VN");
+
+    function updateOrderSubtotal() {
+        let subtotal = 0;
+        orderLines.forEach((line) => {
+            const checkbox = line.querySelector(".order-product");
+            const quantity = line.querySelector(".order-quantity");
+            if (checkbox.checked) {
+                subtotal += Number(line.dataset.price) * Number(quantity.value || 0);
+            }
+        });
+        subtotalOutput.textContent = `${currencyFormat.format(subtotal)} đ`;
+    }
+
+    document.querySelectorAll(".order-product, .order-quantity").forEach((input) => {
+        input.addEventListener("input", updateOrderSubtotal);
+        input.addEventListener("change", updateOrderSubtotal);
+    });
+    updateOrderSubtotal();
+</script>
 {% endblock %}

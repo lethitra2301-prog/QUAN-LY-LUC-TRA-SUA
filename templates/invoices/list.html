@@ -13,7 +13,11 @@
         <h1>Danh sách hóa đơn</h1>
         <p class="muted">Tra cứu hóa đơn và theo dõi tình trạng thanh toán.</p>
     </div>
-    <a href="{{ url_for('orders.index') }}" class="btn secondary">← Đơn hàng</a>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="{{ url_for('invoices.export', keyword=keyword, status=selected_status, from_date=from_date, to_date=to_date, sort=sort) }}"
+           class="btn">Xuất CSV</a>
+        <a href="{{ url_for('orders.index') }}" class="btn secondary">← Đơn hàng</a>
+    </div>
 </div>
 
 <section class="panel invoice-filter">
@@ -33,6 +37,40 @@
                 <option value="paid" {% if selected_status == "paid" %}selected{% endif %}>
                     Đã thanh toán
                 </option>
+                <option value="partial" {% if selected_status == "partial" %}selected{% endif %}>
+                    Thanh toán một phần
+                </option>
+                <option value="refunded" {% if selected_status == "refunded" %}selected{% endif %}>
+                    Đã hoàn tiền
+                </option>
+                <option value="cancelled" {% if selected_status == "cancelled" %}selected{% endif %}>
+                    Đã hủy
+                </option>
+            </select>
+        </label>
+        <label>
+            Từ ngày lập
+            <input type="date" name="from_date" value="{{ from_date }}">
+        </label>
+        <label>
+            Đến ngày lập
+            <input type="date" name="to_date" value="{{ to_date }}">
+        </label>
+        <label>
+            Sắp xếp
+            <select name="sort">
+                <option value="date_desc" {% if sort == "date_desc" %}selected{% endif %}>
+                    Ngày mới nhất
+                </option>
+                <option value="date_asc" {% if sort == "date_asc" %}selected{% endif %}>
+                    Ngày cũ nhất
+                </option>
+                <option value="total_desc" {% if sort == "total_desc" %}selected{% endif %}>
+                    Tổng tiền cao đến thấp
+                </option>
+                <option value="total_asc" {% if sort == "total_asc" %}selected{% endif %}>
+                    Tổng tiền thấp đến cao
+                </option>
             </select>
         </label>
         <div class="invoice-filter-actions">
@@ -45,7 +83,10 @@
 <section class="panel invoice-list-panel">
     <div class="section-heading">
         <h3>Hóa đơn</h3>
-        <span class="muted">{{ invoices|length }} kết quả</span>
+        <span class="muted">
+            {{ pagination.total }} kết quả · trang {{ pagination.page }}
+            / {{ pagination.pages if pagination.pages else 1 }}
+        </span>
     </div>
     <div class="table-wrap">
         <table class="invoice-table">
@@ -53,9 +94,12 @@
                 <tr>
                     <th>Mã hóa đơn</th>
                     <th>Mã đơn</th>
+                    <th>Sản phẩm</th>
                     <th>Khách hàng</th>
                     <th>Ngày lập</th>
                     <th>Tổng thanh toán</th>
+                    <th>Đã thanh toán</th>
+                    <th>Còn nợ</th>
                     <th>Thanh toán</th>
                     <th></th>
                 </tr>
@@ -65,14 +109,38 @@
                 <tr>
                     <td><strong>{{ invoice.invoice_code }}</strong></td>
                     <td>#{{ invoice.order.id }}</td>
+                    <td class="order-products-cell">
+                        {% if invoice.order.items %}
+                        <div class="order-product-thumbnails" aria-label="Ảnh sản phẩm trong hóa đơn">
+                            {% for item in invoice.order.items[:3] %}
+                                {% if item.product and item.product.image_filename %}
+                                <img class="order-product-thumb"
+                                     src="{{ url_for('static', filename='uploads/products/' + item.product.image_filename) }}"
+                                     alt="{{ item.product.name }}" loading="lazy">
+                                {% else %}
+                                <span class="order-product-thumb is-placeholder" aria-hidden="true">🧋</span>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <span class="muted">{{ invoice.order.items|length }} món</span>
+                        {% else %}
+                        <span class="muted">Chưa có món</span>
+                        {% endif %}
+                    </td>
                     <td>
                         {{ invoice.order.customer.name if invoice.order.customer else "Khách lẻ" }}
                     </td>
                     <td>{{ invoice.issued_at.strftime("%d/%m/%Y %H:%M") }}</td>
                     <td>{{ "{:,.0f}".format(invoice.total_amount) }} đ</td>
+                    <td>{{ "{:,.0f}".format(invoice.net_paid) }} đ</td>
+                    <td>{{ "{:,.0f}".format(invoice.balance_due) }} đ</td>
                     <td>
                         <span class="invoice-status {{ 'is-paid' if invoice.payment_status == 'paid' else 'is-unpaid' }}">
-                            {{ "Đã thanh toán" if invoice.payment_status == "paid" else "Chưa thanh toán" }}
+                            {% if invoice.payment_status == "paid" %}Đã thanh toán
+                            {% elif invoice.payment_status == "partial" %}Thanh toán một phần
+                            {% elif invoice.payment_status == "refunded" %}Đã hoàn tiền
+                            {% elif invoice.payment_status == "cancelled" %}Đã hủy
+                            {% else %}Chưa thanh toán{% endif %}
                         </span>
                     </td>
                     <td>
@@ -84,14 +152,31 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="7" style="text-align:center;">
-                        Chưa có hóa đơn.
+                    <td colspan="10" style="text-align:center;">
+                        Không tìm thấy hóa đơn phù hợp.
                     </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+    {% if pagination.pages > 1 %}
+    <nav class="invoice-pagination" aria-label="Phân trang hóa đơn">
+        {% if pagination.has_prev %}
+        <a class="btn secondary"
+           href="{{ url_for('invoices.index', page=pagination.prev_num, keyword=keyword, status=selected_status, from_date=from_date, to_date=to_date, sort=sort) }}">
+            « Trước
+        </a>
+        {% endif %}
+        <span>Trang {{ pagination.page }} / {{ pagination.pages }}</span>
+        {% if pagination.has_next %}
+        <a class="btn secondary"
+           href="{{ url_for('invoices.index', page=pagination.next_num, keyword=keyword, status=selected_status, from_date=from_date, to_date=to_date, sort=sort) }}">
+            Sau »
+        </a>
+        {% endif %}
+    </nav>
+    {% endif %}
 </div>
 </div>
 {% endblock %}

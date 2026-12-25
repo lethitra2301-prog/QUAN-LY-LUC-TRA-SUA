@@ -157,7 +157,8 @@ BEGIN
 END
 GO
 
--- 10. Bổ sung size, topping và combo cho product (member2)
+
+-- Bổ sung size, topping và combo cho product (member2)
 IF OBJECT_ID(N'dbo.product_size', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.product_size (
@@ -225,3 +226,82 @@ BEGIN
     );
     CREATE INDEX IX_combo_item_combo_id ON dbo.combo_item(combo_id);
 END;
+
+-- 10. Bảng import_slip
+IF OBJECT_ID('dbo.import_slip', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.import_slip (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        slip_code VARCHAR(30) NOT NULL UNIQUE,
+        total_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
+        note NVARCHAR(255) NULL,
+        created_at DATETIME NOT NULL DEFAULT GETDATE()
+    );
+END
+GO
+
+-- 11. Bảng import_slip_detail
+IF OBJECT_ID('dbo.import_slip_detail', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.import_slip_detail (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        import_slip_id INT NOT NULL,
+        ingredient_id INT NOT NULL,
+        quantity FLOAT NOT NULL,
+        unit_price DECIMAL(15,2) NOT NULL,
+        line_total DECIMAL(15,2) NOT NULL,
+
+        CONSTRAINT FK_import_slip_detail_slip
+            FOREIGN KEY (import_slip_id)
+            REFERENCES dbo.import_slip(id),
+
+        CONSTRAINT FK_import_slip_detail_ingredient
+            FOREIGN KEY (ingredient_id)
+            REFERENCES dbo.ingredient(id)
+    );
+END
+GO
+
+-- 12. Bảng ingredient_price_history
+IF OBJECT_ID('dbo.ingredient_price_history', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ingredient_price_history (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        ingredient_id INT NOT NULL,
+        import_slip_id INT NOT NULL,
+        unit_price DECIMAL(15,2) NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT GETDATE(),
+
+        CONSTRAINT FK_ingredient_price_history_ingredient
+            FOREIGN KEY (ingredient_id)
+            REFERENCES dbo.ingredient(id),
+
+        CONSTRAINT FK_ingredient_price_history_import_slip
+            FOREIGN KEY (import_slip_id)
+            REFERENCES dbo.import_slip(id)
+    );
+
+-- 13. Bảng lô nguyên liệu và hạn sử dụng
+IF OBJECT_ID('dbo.ingredient_batch', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ingredient_batch (
+        id INT IDENTITY(1,1) PRIMARY KEY,
+        batch_code VARCHAR(50) NOT NULL UNIQUE,
+        ingredient_id INT NOT NULL,
+        import_slip_detail_id INT NULL,
+        received_quantity FLOAT NOT NULL,
+        remaining_quantity FLOAT NOT NULL,
+        expiry_date DATE NOT NULL,
+        received_at DATETIME NOT NULL DEFAULT GETDATE(),
+
+        CONSTRAINT FK_ingredient_batch_ingredient
+            FOREIGN KEY (ingredient_id)
+            REFERENCES dbo.ingredient(id),
+
+        CONSTRAINT FK_ingredient_batch_import_detail
+            FOREIGN KEY (import_slip_detail_id)
+            REFERENCES dbo.import_slip_detail(id)
+    );
+END
+GO
+

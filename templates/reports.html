@@ -449,15 +449,7 @@
             <div class="rep-section-title">
                 <h5>🏆 Top 10 sản phẩm bán chạy</h5>
             </div>
-        <div class="rep-chart-container" style="height: 320px; margin: 20px 0;">
-            {% if product_sales_chart.labels %}
-             <canvas id="productSalesChart"></canvas>
-            {% else %}
-             <div class="rep-empty">
-                 Chưa có dữ liệu sản phẩm để hiển thị biểu đồ.
-             </div>
-            {% endif %}
-        </div>
+
             <div class="rep-table-wrap">
                 <table class="rep-table">
                     <thead>
@@ -589,71 +581,4 @@
 
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    const chartData = {{ product_sales_chart | tojson }};
-    const canvas = document.getElementById("productSalesChart");
-
-    if (!canvas || !chartData.labels.length) return;
-
-    new Chart(canvas, {
-        type: "pie",
-        data: {
-            labels: chartData.labels,
-            datasets: [{
-                data: chartData.quantities,
-                backgroundColor: [
-                    "#f4a6c1", "#f7c6d9", "#e879a5", "#c65383",
-                    "#f8d7a8", "#a8d8c8", "#b8c7f2", "#d6b4fc",
-                    "#f5a97f", "#b7d7e8"
-                ],
-                borderColor: "#ffffff",
-                borderWidth: 3
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    position: "right",
-                    labels: {
-                       generateLabels: function(chart) {
-                            const data = chart.data;
-                            const dataset = data.datasets[0];
-
-                            return data.labels.map((label, index) => {
-                                const quantity = dataset.data[index];
-                                const percentage = chartData.percentages[index];
-
-                                return {
-                                   text: `${label}: ${quantity} sản phẩm (${percentage}%)`,
-                                   fillStyle: dataset.backgroundColor[index],
-                                   strokeStyle: "#ffffff",
-                                   lineWidth: 2,
-                                   hidden: false,
-                                   index: index
-                                };
-                            });
-                        }
-                    }
-                },
-                tooltip: {
-                    callbacks: {
-                        label: function(context) {
-                            const quantity = context.parsed;
-                            const percentage =
-                                chartData.percentages[context.dataIndex];
-
-                            return `${context.label}: ${quantity} sản phẩm (${percentage}%)`;
-                        }
-                    }
-                }
-            }
-        }
-    });
-});
-</script>
 {% endblock %}
