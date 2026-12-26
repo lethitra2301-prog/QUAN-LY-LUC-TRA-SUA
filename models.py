@@ -928,3 +928,32 @@ class ShiftAssignment(db.Model):
 
     employee = db.relationship("Employee")
     shift = db.relationship("WorkShift")
+    attendance = db.relationship(
+        "ShiftAttendance",
+        back_populates="assignment",
+        uselist=False
+    )
+
+
+class ShiftAttendance(db.Model):
+    __tablename__ = "shift_attendance"
+
+    id = db.Column(db.Integer, primary_key=True)
+    assignment_id = db.Column(
+        db.Integer,
+        db.ForeignKey("shift_assignment.id"),
+        nullable=False,
+        unique=True
+    )
+    check_in_at = db.Column(db.DateTime, nullable=False)
+    check_out_at = db.Column(db.DateTime)
+    created_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=utc_now
+    )
+
+    assignment = db.relationship(
+        "ShiftAssignment",
+        back_populates="attendance"
+    )

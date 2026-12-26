@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Chấm công{% endblock %}
+
+{% block content %}
+<div class="topline">
+    <div>
+        <p class="eyebrow">CHẤM CÔNG NHÂN VIÊN</p>
+        <h1>Ca làm hôm nay</h1>
+        <p class="muted">
+            {{ employee.name }} · Đi trễ khi vào ca sau giờ bắt đầu hơn
+            {{ late_grace_minutes }} phút.
+        </p>
+    </div>
+</div>
+
+<section class="panel">
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Ca làm</th>
+                    <th>Thời gian</th>
+                    <th>Trạng thái</th>
+                    <th>Giờ vào</th>
+                    <th>Giờ ra</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for assignment in assignments %}
+                {% set attendance = attendance_map.get(assignment.id) %}
+                <tr>
+                    <td>{{ assignment.shift.name }}</td>
+                    <td>
+                        {{ assignment.shift.start_time.strftime('%H:%M') }}
+                        – {{ assignment.shift.end_time.strftime('%H:%M') }}
+                    </td>
+                    <td>
+                        {% if attendance %}
+                            {{ attendance_statuses.get(assignment.id) }}
+                        {% elif assignment.id in check_in_allowed %}
+                            Chưa chấm công
+                        {% else %}
+                            Chưa đến giờ chấm công
+                        {% endif %}
+                    </td>
+                    <td>
+                        {{ to_vietnam_datetime(attendance.check_in_at).strftime('%H:%M') if attendance else "—" }}
+                    </td>
+                    <td>
+                        {{ to_vietnam_datetime(attendance.check_out_at).strftime('%H:%M') if attendance and attendance.check_out_at else "—" }}
+                    </td>
+                    <td>
+                        {% if attendance and not attendance.check_out_at %}
+                        <form method="POST">
+                            <input type="hidden" name="action" value="check_out">
+                            <input type="hidden" name="attendance_id" value="{{ attendance.id }}">
+                            <button type="submit" class="btn">Chấm công ra</button>
+                        </form>
+                        {% elif not attendance and assignment.id in check_in_allowed %}
+                        <form method="POST">
+                            <input type="hidden" name="action" value="check_in">
+                            <button type="submit" class="btn">Chấm công vào</button>
+                        </form>
+                        {% else %}
+                        <span class="muted">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6">Hôm nay bạn không có ca được phân công.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

@@ -12,6 +12,9 @@
             Quản lý ca làm và đăng ký lịch làm việc theo tuần cho nhân viên.
         </p>
     </div>
+    <a class="btn secondary" href="{{ url_for('shifts.my_attendance') }}">
+        Chấm công của tôi
+    </a>
 </div>
 
 <!-- DANH SÁCH CA LÀM -->
@@ -264,6 +267,7 @@
                     <th>Ca làm</th>
                     <th>Thời gian</th>
                     <th>Trạng thái</th>
+                    <th>Điểm danh</th>
                     <th>Thao tác</th>
                 </tr>
             </thead>
@@ -295,6 +299,25 @@
                     </td>
 
                     <td>
+                        {% set attendance = attendance_map.get(assignment.id) %}
+                        {% if attendance %}
+                            <strong>{{ attendance_statuses.get(assignment.id) }}</strong>
+                            <small>
+                                Vào:
+                                {{ to_vietnam_datetime(attendance.check_in_at).strftime('%H:%M') }}
+                                · Ra:
+                                {% if attendance.check_out_at %}
+                                    {{ to_vietnam_datetime(attendance.check_out_at).strftime('%H:%M') }}
+                                {% else %}
+                                    Chưa chấm
+                                {% endif %}
+                            </small>
+                        {% else %}
+                            <span class="muted">Chưa chấm công</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
                         <form method="POST" class="inline"
                               onsubmit="return confirm('Bạn có chắc muốn xóa lịch phân công này?');">
                             <input type="hidden" name="action" value="delete_assignment">
@@ -307,7 +330,7 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="6">Tuần này chưa có lịch phân ca.</td>
+                    <td colspan="7">Tuần này chưa có lịch phân ca.</td>
                 </tr>
                 {% endfor %}
             </tbody>

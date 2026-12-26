@@ -1,18 +1,22 @@
 
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 
 from flask import (
     Blueprint,
+    abort,
     render_template,
     request,
     redirect,
+    session,
     url_for,
     flash,
 )
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import joinedload
 
 from extensions import db
-from models import Employee, WorkShift, ShiftAssignment
-from utils import admin_required
+from models import Employee, ShiftAttendance, ShiftAssignment, User, WorkShift, utc_now
+from utils import admin_required, login_required
 
 
 shifts_bp = Blueprint(
@@ -20,6 +24,71 @@ shifts_bp = Blueprint(
     __name__,
     url_prefix="/shifts"
 )
+
+VIETNAM_TIMEZONE = timezone(timedelta(hours=7))
+SHIFT_LATE_GRACE_MINUTES = 10
+SHIFT_EARLY_CHECK_IN_MINUTES = 30
+
+
+def _current_vietnam_time():
+    return utc_now().replace(tzinfo=timezone.utc).astimezone(VIETNAM_TIMEZONE)
+
+
+def _assignment_bounds_utc(assignment):
+    start_local = datetime.combine(
+        assignment.work_date,
+        assignment.shift.start_time
+    ).replace(tzinfo=VIETNAM_TIMEZONE)
+    end_local = datetime.combine(
+        assignment.work_date,
+        assignment.shift.end_time
+    ).replace(tzinfo=VIETNAM_TIMEZONE)
+    return (
+        start_local.astimezone(timezone.utc).replace(tzinfo=None),
+        end_local.astimezone(timezone.utc).replace(tzinfo=None),
+    )
+
+
+def get_attendance_late_minutes(attendance):
+    start_at, _ = _assignment_bounds_utc(attendance.assignment)
+    delay_seconds = (attendance.check_in_at - start_at).total_seconds()
+    return max(0, int(delay_seconds // 60))
+
+
+def get_attendance_status(attendance):
+    late_minutes = get_attendance_late_minutes(attendance)
+    if attendance.check_out_at:
+        return (
+            f"Đã kết thúc ca · đi trễ {late_minutes} phút"
+            if late_minutes > SHIFT_LATE_GRACE_MINUTES
+            else "Đã kết thúc ca"
+        )
+    if late_minutes > SHIFT_LATE_GRACE_MINUTES:
+        return f"Đi trễ {late_minutes} phút"
+    return "Đúng giờ"
+
+
+def to_vietnam_datetime(value):
+    if value is None:
+        return None
+    return value.replace(tzinfo=timezone.utc).astimezone(VIETNAM_TIMEZONE)
+
+
+def _current_employee():
+    user_id = session.get("user_id")
+    user = db.session.get(User, user_id) if user_id else None
+    if user is None or not user.active:
+        flash("Tài khoản không còn hoạt động. Vui lòng đăng nhập lại.", "error")
+        return None
+
+    employee = db.session.get(Employee, user.employee_id)
+    if employee is None or not employee.active:
+        flash(
+            "Tài khoản chưa được liên kết với nhân viên đang làm việc.",
+            "warning",
+        )
+        return None
+    return employee
 
 
 def get_week_start(value=None):
@@ -381,10 +450,16 @@ def index():
                     assignment.work_date.isoformat()
                 )
 
-                db.session.delete(assignment)
-                db.session.commit()
+                if assignment.attendance:
+                    flash(
+                        "Không thể xóa lịch đã có dữ liệu chấm công.",
+                        "error",
+                    )
+                else:
+                    db.session.delete(assignment)
+                    db.session.commit()
 
-                flash("Đã xóa lịch phân công!", "success")
+                    flash("Đã xóa lịch phân công!", "success")
 
                 return redirect(url_for(
                     "shifts.index",
@@ -450,6 +525,18 @@ def index():
         )
         for assignment in assignments
     }
+    attendance_map = {
+        attendance.assignment_id: attendance
+        for attendance in ShiftAttendance.query.filter(
+            ShiftAttendance.assignment_id.in_(
+                [assignment.id for assignment in assignments]
+            )
+        ).all()
+    } if assignments else {}
+    attendance_statuses = {
+        assignment_id: get_attendance_status(attendance)
+        for assignment_id, attendance in attendance_map.items()
+    }
 
     return render_template(
         "shifts.html",
@@ -458,8 +545,130 @@ def index():
         assignments=assignments,
         assignment_map=assignment_map,
         assignment_statuses=assignment_statuses,
+        attendance_map=attendance_map,
+        attendance_statuses=attendance_statuses,
         week_start=week_start,
         week_days=week_days,
         selected_employee=selected_employee,
         selected_employee_id=selected_employee_id,
+        to_vietnam_datetime=to_vietnam_datetime,
+    )
+
+
+@shifts_bp.route("/my-attendance", methods=["GET", "POST"])
+@login_required
+def my_attendance():
+    employee = _current_employee()
+    if employee is None:
+        return redirect(url_for("index"))
+
+    now_utc = utc_now()
+    today = _current_vietnam_time().date()
+    assignments = (
+        ShiftAssignment.query.options(joinedload(ShiftAssignment.shift))
+        .filter_by(employee_id=employee.id, work_date=today)
+        .order_by(ShiftAssignment.shift_id.asc())
+        .all()
+    )
+    attendance_map = {
+        attendance.assignment_id: attendance
+        for attendance in ShiftAttendance.query.filter(
+            ShiftAttendance.assignment_id.in_(
+                [assignment.id for assignment in assignments]
+            )
+        ).all()
+    } if assignments else {}
+
+    if request.method == "POST":
+        action = request.form.get("action", "").strip()
+        if action == "check_in":
+            eligible_assignments = []
+            for assignment in assignments:
+                start_at, end_at = _assignment_bounds_utc(assignment)
+                earliest_check_in = start_at - timedelta(
+                    minutes=SHIFT_EARLY_CHECK_IN_MINUTES
+                )
+                if earliest_check_in <= now_utc < end_at:
+                    eligible_assignments.append((start_at, assignment))
+
+            if not eligible_assignments:
+                flash(
+                    "Chỉ có thể chấm công từ 30 phút trước đến khi ca kết thúc.",
+                    "warning",
+                )
+                return redirect(url_for("shifts.my_attendance"))
+
+            assignment = min(
+                eligible_assignments,
+                key=lambda item: abs((item[0] - now_utc).total_seconds())
+            )[1]
+            if assignment.id in attendance_map:
+                flash("Ca này đã được chấm công vào.", "warning")
+                return redirect(url_for("shifts.my_attendance"))
+
+            attendance = ShiftAttendance(
+                assignment=assignment,
+                check_in_at=now_utc,
+            )
+            db.session.add(attendance)
+            try:
+                db.session.commit()
+                flash("Đã ghi nhận giờ vào ca.", "success")
+            except IntegrityError:
+                db.session.rollback()
+                flash("Ca này đã được chấm công vào.", "warning")
+            return redirect(url_for("shifts.my_attendance"))
+
+        if action == "check_out":
+            attendance_id = request.form.get("attendance_id", type=int)
+            attendance = (
+                ShiftAttendance.query.join(ShiftAssignment)
+                .filter(
+                    ShiftAttendance.id == attendance_id,
+                    ShiftAssignment.employee_id == employee.id,
+                    ShiftAssignment.work_date == today,
+                )
+                .first()
+            )
+            if attendance is None:
+                abort(404)
+            if attendance.check_out_at:
+                flash("Ca này đã được chấm công ra.", "warning")
+                return redirect(url_for("shifts.my_attendance"))
+            if now_utc < attendance.check_in_at:
+                flash("Giờ ra ca không hợp lệ.", "danger")
+                return redirect(url_for("shifts.my_attendance"))
+
+            attendance.check_out_at = now_utc
+            db.session.commit()
+            flash("Đã ghi nhận giờ ra ca.", "success")
+            return redirect(url_for("shifts.my_attendance"))
+
+        flash("Thao tác chấm công không hợp lệ.", "danger")
+        return redirect(url_for("shifts.my_attendance"))
+
+    now_local = _current_vietnam_time()
+    check_in_allowed = set()
+    for assignment in assignments:
+        start_at, end_at = _assignment_bounds_utc(assignment)
+        if (
+            assignment.id not in attendance_map
+            and start_at - timedelta(minutes=SHIFT_EARLY_CHECK_IN_MINUTES)
+            <= now_utc < end_at
+        ):
+            check_in_allowed.add(assignment.id)
+
+    return render_template(
+        "my_attendance.html",
+        employee=employee,
+        assignments=assignments,
+        attendance_map=attendance_map,
+        attendance_statuses={
+            assignment_id: get_attendance_status(attendance)
+            for assignment_id, attendance in attendance_map.items()
+        },
+        check_in_allowed=check_in_allowed,
+        now_local=now_local,
+        to_vietnam_datetime=to_vietnam_datetime,
+        late_grace_minutes=SHIFT_LATE_GRACE_MINUTES,
     )

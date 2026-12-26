@@ -30,6 +30,9 @@
     <a href="{{ url_for('customers.index') }}">
       <span class="nav-icon" aria-hidden="true">👥</span><span>Khách hàng</span>
     </a>
+    <a href="{{ url_for('shifts.my_attendance') }}">
+      <span class="nav-icon" aria-hidden="true">⏱️</span><span>Chấm công</span>
+    </a>
     {% if session.get('role') == 'admin' %}
     <a href="{{ url_for('employees.index') }}">
       <span class="nav-icon" aria-hidden="true">👩‍🍳</span><span>Nhân viên</span>
