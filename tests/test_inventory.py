@@ -47,11 +47,19 @@ def test_inventory_page_after_login(client):
     login(client)
 
     response = client.get("/inventory/")
+    page = response.get_data(as_text=True)
 
     assert response.status_code == 200
-    assert "Định mức nguyên liệu theo sản phẩm" in response.get_data(
-        as_text=True
-    )
+    assert "Định mức nguyên liệu theo sản phẩm" in page
+    assert '<span class="nav-icon" aria-hidden="true">🏠</span>' in page
+    assert '<span class="nav-icon" aria-hidden="true">🧋</span>' in page
+    assert '<span class="nav-icon" aria-hidden="true">👥</span>' in page
+    assert '<span class="nav-icon" aria-hidden="true">👩‍🍳</span>' in page
+    assert '<span class="nav-icon" aria-hidden="true">🛒</span>' in page
+    assert '<span class="nav-icon" aria-hidden="true">🧾</span>' in page
+    assert '<span class="nav-icon" aria-hidden="true">📦</span>' in page
+    assert '<span class="nav-icon" aria-hidden="true">📊</span>' in page
+    assert '<span class="nav-icon" aria-hidden="true">🚪</span>' in page
 
 
 def test_inventory_page_shows_import_supplier_and_hides_movement_form(
