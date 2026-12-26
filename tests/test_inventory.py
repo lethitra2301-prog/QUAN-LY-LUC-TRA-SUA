@@ -1,5 +1,8 @@
 
+import io
 from decimal import Decimal
+
+import inventory as inventory_routes
 from models import Supplier
 from extensions import db
 from models import (
@@ -144,6 +147,70 @@ def test_add_ingredient(client, app):
         assert ingredient is not None
         assert ingredient.quantity == 10
         assert ingredient.min_quantity == 2
+
+
+def test_add_ingredient_uploads_and_displays_image(
+    client, app, monkeypatch
+):
+    login(client)
+    image_url = "https://images.example/tra-xanh.png"
+
+    def save_image(image, folder):
+        assert image.filename == "tra-xanh.png"
+        assert folder == "ingredients"
+        return image_url, "ingredients/tra-xanh"
+
+    monkeypatch.setattr(
+        inventory_routes,
+        "save_image_to_cloudinary",
+        save_image
+    )
+
+    response = client.post(
+        "/inventory/ingredient",
+        data={
+            "name": "Tra xanh co anh",
+            "unit": "kg",
+            "quantity": "10",
+            "min_quantity": "2",
+            "image": (io.BytesIO(b"test image"), "tra-xanh.png")
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 302
+
+    with app.app_context():
+        ingredient = Ingredient.query.filter_by(
+            name="Tra xanh co anh"
+        ).one()
+        assert ingredient.image_filename == image_url
+
+    page = client.get("/inventory/").get_data(as_text=True)
+    assert image_url in page
+
+
+def test_add_ingredient_rejects_unsupported_image_type(client, app):
+    login(client)
+
+    response = client.post(
+        "/inventory/ingredient",
+        data={
+            "name": "Tra xanh anh sai",
+            "unit": "kg",
+            "quantity": "0",
+            "min_quantity": "0",
+            "image": (io.BytesIO(b"not an image"), "tra-xanh.gif")
+        },
+        content_type="multipart/form-data",
+        follow_redirects=True
+    )
+
+    assert "Chỉ chấp nhận ảnh JPG, JPEG, PNG hoặc WEBP." in response.get_data(
+        as_text=True
+    )
+    with app.app_context():
+        assert Ingredient.query.filter_by(name="Tra xanh anh sai").first() is None
 
 
 def test_add_ingredient_invalid_quantity(client, app):

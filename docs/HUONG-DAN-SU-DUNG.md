@@ -118,6 +118,7 @@ Các thao tác:
 Các thao tác:
 - Theo dõi nguyên liệu và số lượng tồn kho.
 - Quản lý thông tin nguyên liệu.
+- Thêm nguyên liệu mới kèm ảnh minh họa JPG, JPEG, PNG hoặc WEBP.
 - Ghi nhận hoạt động nhập, xuất kho.
 
 ### 4.7. Báo cáo

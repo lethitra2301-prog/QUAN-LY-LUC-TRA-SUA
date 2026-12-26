@@ -230,6 +230,7 @@ class Ingredient(db.Model):
     unit = db.Column(db.Unicode(30), nullable=False, default="kg")
     quantity = db.Column(db.Float, nullable=False, default=0)
     min_quantity = db.Column(db.Float, nullable=False, default=0)
+    image_filename = db.Column(db.String(255), nullable=True)
 
 
 class StockMovement(db.Model):

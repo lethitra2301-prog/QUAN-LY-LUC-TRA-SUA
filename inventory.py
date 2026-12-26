@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from flask import (
     Blueprint, render_template, request,
-    redirect, url_for, flash, abort
+    redirect, url_for, flash, abort, current_app
 )
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -28,6 +28,7 @@ from models import (
     Supplier,
 )
 from utils import admin_required
+from image_utils import delete_cloudinary_assets, save_image_to_cloudinary
 
 
 inventory_bp = Blueprint(
@@ -349,14 +350,26 @@ def add_ingredient():
         )
         return redirect(url_for("inventory.index"))
 
-    ingredient = Ingredient(
-        name=name,
-        unit=unit,
-        quantity=quantity,
-        min_quantity=minimum
-    )
+    uploaded_public_ids = []
 
     try:
+        image_filename = None
+        image = request.files.get("image")
+        if image and image.filename:
+            image_result = save_image_to_cloudinary(image, "ingredients")
+            if image_result is None:
+                raise ValueError("Không nhận được ảnh nguyên liệu hợp lệ.")
+            image_filename, public_id = image_result
+            uploaded_public_ids.append(public_id)
+
+        ingredient = Ingredient(
+            name=name,
+            unit=unit,
+            quantity=quantity,
+            min_quantity=minimum,
+            image_filename=image_filename
+        )
+
         db.session.add(ingredient)
         db.session.flush()
 
@@ -373,8 +386,19 @@ def add_ingredient():
         db.session.commit()
         flash("Thêm nguyên liệu thành công.", "success")
 
+    except ValueError as error:
+        db.session.rollback()
+        delete_cloudinary_assets(uploaded_public_ids)
+        flash(str(error), "danger")
+    except SQLAlchemyError:
+        db.session.rollback()
+        delete_cloudinary_assets(uploaded_public_ids)
+        current_app.logger.exception("Không thể lưu nguyên liệu")
+        flash("Không thể thêm nguyên liệu. Vui lòng thử lại.", "danger")
     except Exception:
         db.session.rollback()
+        delete_cloudinary_assets(uploaded_public_ids)
+        current_app.logger.exception("Lỗi khi thêm nguyên liệu")
         flash(
             "Không thể thêm nguyên liệu. Vui lòng thử lại.",
             "danger"

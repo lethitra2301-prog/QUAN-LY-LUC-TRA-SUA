@@ -1,43 +1,60 @@
 from sqlalchemy import inspect
 from sqlalchemy.schema import CreateColumn
 
-from models import ImportSlip, OrderDetails, OrderItem
+from models import Ingredient, ImportSlip, OrderDetails, OrderItem
 
 
 def migrate_inventory_schema(engine):
-    column = ImportSlip.__table__.c.supplier_id
+    columns = [
+        ImportSlip.__table__.c.supplier_id,
+        Ingredient.__table__.c.image_filename,
+    ]
 
     with engine.begin() as connection:
-        existing_columns = {
-            item["name"]
-            for item in inspect(connection).get_columns(
-                column.table.name,
-                schema=column.table.schema,
+        for column in columns:
+            table = column.table
+            existing_columns = {
+                item["name"]
+                for item in inspect(connection).get_columns(
+                    table.name,
+                    schema=table.schema,
+                )
+            }
+
+            if column.name in existing_columns:
+                continue
+
+            preparer = connection.dialect.identifier_preparer
+            table_name = preparer.quote(table.name)
+            if table.schema:
+                schema_name = preparer.quote_schema(table.schema)
+                table_name = f"{schema_name}.{table_name}"
+
+            definition = str(
+                CreateColumn(column).compile(dialect=connection.dialect)
             )
-        }
+            foreign_key = next(iter(column.foreign_keys), None)
+            if foreign_key:
+                referenced_table = foreign_key.column.table
+                referenced_table_name = preparer.quote(referenced_table.name)
+                if referenced_table.schema:
+                    schema_name = preparer.quote_schema(
+                        referenced_table.schema
+                    )
+                    referenced_table_name = (
+                        f"{schema_name}.{referenced_table_name}"
+                    )
+                referenced_column_name = preparer.quote(
+                    foreign_key.column.name
+                )
+                definition += (
+                    f" REFERENCES {referenced_table_name}"
+                    f" ({referenced_column_name})"
+                )
 
-        if column.name in existing_columns:
-            return
-
-        preparer = connection.dialect.identifier_preparer
-        table_name = preparer.quote(column.table.name)
-        definition = str(
-            CreateColumn(column).compile(dialect=connection.dialect)
-        )
-        foreign_key = next(iter(column.foreign_keys))
-        referenced_table = foreign_key.column.table
-        referenced_table_name = preparer.quote(referenced_table.name)
-        if referenced_table.schema:
-            schema_name = preparer.quote_schema(referenced_table.schema)
-            referenced_table_name = f"{schema_name}.{referenced_table_name}"
-        referenced_column_name = preparer.quote(foreign_key.column.name)
-        definition += (
-            f" REFERENCES {referenced_table_name}"
-            f" ({referenced_column_name})"
-        )
-        connection.exec_driver_sql(
-            f"ALTER TABLE {table_name} ADD {definition}"
-        )
+            connection.exec_driver_sql(
+                f"ALTER TABLE {table_name} ADD {definition}"
+            )
 
 
 def migrate_order_schema(engine):
