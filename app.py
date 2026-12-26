@@ -16,6 +16,7 @@ from orders import orders_bp
 from inventory import inventory_bp
 from reports import reports_bp
 from invoices import invoice_bp
+from shifts import shifts_bp
 
 
 def register_auth_aliases(app):
@@ -80,6 +81,7 @@ def create_app(test_config=None):
     app.register_blueprint(invoice_bp)
     app.register_blueprint(inventory_bp)
     app.register_blueprint(reports_bp)
+    app.register_blueprint(shifts_bp)
 
     # Tạo bí danh auth.* cho member1_auth.*
     register_auth_aliases(app)

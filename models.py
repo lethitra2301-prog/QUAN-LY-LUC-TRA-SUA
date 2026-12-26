@@ -830,4 +830,64 @@ class StocktakeSlipDetail(db.Model):
             "ingredient_id",
             name="uq_stocktake_slip_ingredient"
         ),
-    )    
+    )
+# ==================================================
+# MODEL CA LÀM VIỆC
+# ==================================================
+
+class WorkShift(db.Model):
+    __tablename__ = "work_shift"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.Unicode(80), nullable=False, unique=True)
+    start_time = db.Column(db.Time, nullable=False)
+    end_time = db.Column(db.Time, nullable=False)
+    active = db.Column(db.Boolean, nullable=False, default=True)
+
+    created_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=utc_now
+    )
+
+
+# ==================================================
+# MODEL PHÂN CA NHÂN VIÊN
+# ==================================================
+
+class ShiftAssignment(db.Model):
+    __tablename__ = "shift_assignment"
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "employee_id",
+            "shift_id",
+            "work_date",
+            name="uq_employee_shift_date"
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    employee_id = db.Column(
+        db.Integer,
+        db.ForeignKey("employee.id"),
+        nullable=False
+    )
+
+    shift_id = db.Column(
+        db.Integer,
+        db.ForeignKey("work_shift.id"),
+        nullable=False
+    )
+
+    work_date = db.Column(db.Date, nullable=False)
+
+    created_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=utc_now
+    )
+
+    employee = db.relationship("Employee")
+    shift = db.relationship("WorkShift")
