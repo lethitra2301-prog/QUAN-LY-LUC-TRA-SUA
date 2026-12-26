@@ -120,6 +120,8 @@ Các thao tác:
 - Quản lý thông tin nguyên liệu.
 - Thêm nguyên liệu mới kèm ảnh minh họa JPG, JPEG, PNG hoặc WEBP.
 - Ghi nhận hoạt động nhập, xuất kho.
+- Mở tab Định mức để thêm, chỉnh sửa hoặc xóa lượng nguyên liệu cần dùng
+  cho từng sản phẩm.
 - Xem cảnh báo theo từng lô đã hết hạn hoặc sẽ hết hạn trong 7 ngày ở Tổng
   quan và đầu trang kho nguyên liệu.
 - Lập phiếu hủy nguyên liệu bằng cách nhập nguyên liệu, số lượng, ngày hủy,
