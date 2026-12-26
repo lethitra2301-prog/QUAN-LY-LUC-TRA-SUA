@@ -1,16 +1,20 @@
 
 import io
+import re
+from datetime import date, timedelta
 from decimal import Decimal
 
 import inventory as inventory_routes
 from models import Supplier
 from extensions import db
 from models import (
+    Employee,
     Ingredient,
     IngredientPriceHistory,
     ImportSlip,
     ImportSlipDetail,
     IngredientBatch,
+    DiscardSlip,
     Product,
     ProductIngredient,
     StockMovement,
@@ -88,6 +92,7 @@ def test_inventory_page_shows_import_supplier_and_hides_movement_form(
     assert "Lịch sử phiếu nhập kho" in page
     assert "Lịch sử phiếu xuất kho" in page
     assert "Lịch sử kiểm kho" in page
+    assert "Lịch sử hủy nguyên liệu" in page
 
 
 def test_inventory_slip_tabs_group_each_create_form_with_its_history(client):
@@ -97,12 +102,175 @@ def test_inventory_slip_tabs_group_each_create_form_with_its_history(client):
     page = response.get_data(as_text=True)
 
     assert response.status_code == 200
-    assert 'data-inventory-tab="import" tabindex="0"' in page
-    assert 'data-inventory-tab="export" tabindex="-1"' in page
-    assert 'data-inventory-tab="stocktake" tabindex="-1"' in page
-    assert 'data-inventory-panel="import" tabindex="0"' in page
-    assert 'data-inventory-panel="export" tabindex="0" hidden' in page
-    assert 'data-inventory-panel="stocktake" tabindex="0" hidden' in page
+    assert 'data-inventory-tab="import"' in page
+    assert 'data-inventory-tab="export"' in page
+    assert 'data-inventory-tab="stocktake"' in page
+    assert 'data-inventory-tab="discard"' in page
+    assert re.search(
+        r'<button id="inventory-import-tab"[^>]*aria-selected="true"',
+        page
+    )
+    for panel_name in ("export", "stocktake", "discard"):
+        assert re.search(
+            rf'<div id="inventory-{panel_name}-panel"[^>]*\shidden>',
+            page
+        )
+
+
+def test_create_discard_slip_uses_fefo_and_records_custom_employee(
+    client, app
+):
+    login(client)
+    ingredient_id = create_ingredient(app)
+    today = date.today()
+
+    with app.app_context():
+        ingredient = db.session.get(Ingredient, ingredient_id)
+        soon_batch = IngredientBatch(
+            batch_code="H-SOON",
+            ingredient_id=ingredient.id,
+            received_quantity=4,
+            remaining_quantity=4,
+            expiry_date=today - timedelta(days=1)
+        )
+        later_batch = IngredientBatch(
+            batch_code="H-LATER",
+            ingredient_id=ingredient.id,
+            received_quantity=6,
+            remaining_quantity=6,
+            expiry_date=today + timedelta(days=5)
+        )
+        db.session.add_all([soon_batch, later_batch])
+        db.session.commit()
+        soon_batch_id = soon_batch.id
+        later_batch_id = later_batch.id
+
+    response = client.post(
+        "/inventory/discard-slip",
+        data={
+            "ingredient_id": str(ingredient_id),
+            "quantity": "5",
+            "discarded_on": today.isoformat(),
+            "employee_id": "custom",
+            "custom_employee_name": "Nhân viên thời vụ",
+            "reason": "Nguyên liệu bị hỏng"
+        }
+    )
+
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/inventory/?tab=discard")
+
+    with app.app_context():
+        ingredient = db.session.get(Ingredient, ingredient_id)
+        soon_batch = db.session.get(IngredientBatch, soon_batch_id)
+        later_batch = db.session.get(IngredientBatch, later_batch_id)
+        slip = DiscardSlip.query.one()
+        movement = StockMovement.query.filter_by(
+            ingredient_id=ingredient_id,
+            movement_type="OUT"
+        ).one()
+
+        assert ingredient.quantity == 5
+        assert soon_batch.remaining_quantity == 0
+        assert later_batch.remaining_quantity == 5
+        assert slip.quantity == 5
+        assert slip.discarded_on == today
+        assert slip.employee_name == "Nhân viên thời vụ"
+        assert slip.reason == "Nguyên liệu bị hỏng"
+        assert movement.quantity == 5
+        assert movement.note == f"Hủy theo phiếu {slip.slip_code}"
+
+    response = client.get("/inventory/?tab=discard")
+    page = response.get_data(as_text=True)
+    assert "Nhân viên thời vụ" in page
+    assert "Nguyên liệu bị hỏng" in page
+    assert re.search(
+        r'<button id="inventory-discard-tab"[^>]*aria-selected="true"',
+        page
+    )
+    assert re.search(r'name="quantity"[^>]*required', page)
+    assert re.search(r'name="discarded_on"[^>]*required', page)
+    assert re.search(r'name="employee_id"[^>]*required', page)
+    assert re.search(r'name="reason"[^>]*required', page)
+
+
+def test_create_discard_slip_can_select_existing_employee(client, app):
+    login(client)
+    ingredient_id = create_ingredient(app)
+
+    with app.app_context():
+        employee = Employee(name="Nhân viên kho")
+        db.session.add(employee)
+        db.session.commit()
+        employee_id = employee.id
+
+    response = client.post(
+        "/inventory/discard-slip",
+        data={
+            "ingredient_id": str(ingredient_id),
+            "quantity": "2",
+            "discarded_on": date.today().isoformat(),
+            "employee_id": str(employee_id),
+            "reason": "Kiểm tra"
+        }
+    )
+
+    assert response.status_code == 302
+    with app.app_context():
+        slip = DiscardSlip.query.one()
+        assert slip.employee_name == "Nhân viên kho"
+
+
+def test_create_discard_slip_requires_reason_quantity_date_and_employee(
+    client, app
+):
+    login(client)
+    ingredient_id = create_ingredient(app)
+    required_data = {
+        "ingredient_id": str(ingredient_id),
+        "quantity": "1",
+        "discarded_on": date.today().isoformat(),
+        "employee_id": "custom",
+        "custom_employee_name": "Nhân viên thử",
+        "reason": "Thử nghiệm"
+    }
+
+    for missing_field in ("reason", "quantity", "discarded_on", "employee_id"):
+        data = dict(required_data)
+        data.pop(missing_field)
+        response = client.post(
+            "/inventory/discard-slip",
+            data=data,
+            follow_redirects=True
+        )
+        assert response.status_code == 200
+
+    with app.app_context():
+        assert DiscardSlip.query.count() == 0
+        assert db.session.get(Ingredient, ingredient_id).quantity == 10
+
+
+def test_create_discard_slip_rejects_quantity_above_stock(client, app):
+    login(client)
+    ingredient_id = create_ingredient(app)
+
+    response = client.post(
+        "/inventory/discard-slip",
+        data={
+            "ingredient_id": str(ingredient_id),
+            "quantity": "11",
+            "discarded_on": date.today().isoformat(),
+            "employee_id": "custom",
+            "custom_employee_name": "Nhân viên thử",
+            "reason": "Nguyên liệu bị hỏng"
+        },
+        follow_redirects=True
+    )
+
+    assert "không đủ tồn kho để hủy" in response.get_data(as_text=True)
+    with app.app_context():
+        assert DiscardSlip.query.count() == 0
+        assert db.session.get(Ingredient, ingredient_id).quantity == 10
 
 
 def test_adding_supplier_unlocks_import_slip_form(client, app):

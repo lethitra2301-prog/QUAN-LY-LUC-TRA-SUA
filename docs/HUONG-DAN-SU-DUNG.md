@@ -120,6 +120,10 @@ Các thao tác:
 - Quản lý thông tin nguyên liệu.
 - Thêm nguyên liệu mới kèm ảnh minh họa JPG, JPEG, PNG hoặc WEBP.
 - Ghi nhận hoạt động nhập, xuất kho.
+- Lập phiếu hủy nguyên liệu bằng cách nhập nguyên liệu, số lượng, ngày hủy,
+  lý do và chọn nhân viên (hoặc chọn “Khác” để nhập tên).
+- Khi lưu phiếu hủy, hệ thống tự giảm tồn kho theo lô có hạn sử dụng sớm nhất
+  trước và lưu lại lịch sử hủy.
 
 ### 4.7. Báo cáo
 

@@ -392,6 +392,14 @@
     display: none;
 }
 
+.inv-field[hidden] {
+    display: none;
+}
+
+.inv-discard-form > .inv-btn {
+    margin-top: 14px;
+}
+
 .inv-section-grid .inv-card {
     margin-bottom: 0;
 }
@@ -773,28 +781,48 @@
     </section>
 
     <div class="inv-slip-tabs" role="tablist" aria-label="Phiếu kho">
-        <button id="inventory-import-tab" class="inv-btn" type="button"
-                role="tab" aria-selected="true" aria-controls="inventory-import-panel"
-                data-inventory-tab="import" tabindex="0">
+        <button id="inventory-import-tab"
+                class="inv-btn{% if active_inventory_tab != 'import' %} inv-btn-secondary{% endif %}"
+                type="button" role="tab"
+                aria-selected="{{ 'true' if active_inventory_tab == 'import' else 'false' }}"
+                aria-controls="inventory-import-panel"
+                data-inventory-tab="import"
+                tabindex="{{ '0' if active_inventory_tab == 'import' else '-1' }}">
             📥 Nhập kho
         </button>
-        <button id="inventory-export-tab" class="inv-btn inv-btn-secondary"
-                type="button" role="tab" aria-selected="false"
+        <button id="inventory-export-tab"
+                class="inv-btn{% if active_inventory_tab != 'export' %} inv-btn-secondary{% endif %}"
+                type="button" role="tab"
+                aria-selected="{{ 'true' if active_inventory_tab == 'export' else 'false' }}"
                 aria-controls="inventory-export-panel"
-                data-inventory-tab="export" tabindex="-1">
+                data-inventory-tab="export"
+                tabindex="{{ '0' if active_inventory_tab == 'export' else '-1' }}">
             📤 Xuất kho
         </button>
-        <button id="inventory-stocktake-tab" class="inv-btn inv-btn-secondary"
-                type="button" role="tab" aria-selected="false"
+        <button id="inventory-stocktake-tab"
+                class="inv-btn{% if active_inventory_tab != 'stocktake' %} inv-btn-secondary{% endif %}"
+                type="button" role="tab"
+                aria-selected="{{ 'true' if active_inventory_tab == 'stocktake' else 'false' }}"
                 aria-controls="inventory-stocktake-panel"
-                data-inventory-tab="stocktake" tabindex="-1">
+                data-inventory-tab="stocktake"
+                tabindex="{{ '0' if active_inventory_tab == 'stocktake' else '-1' }}">
             📋 Kiểm kho
+        </button>
+        <button id="inventory-discard-tab"
+                class="inv-btn{% if active_inventory_tab != 'discard' %} inv-btn-secondary{% endif %}"
+                type="button" role="tab"
+                aria-selected="{{ 'true' if active_inventory_tab == 'discard' else 'false' }}"
+                aria-controls="inventory-discard-panel"
+                data-inventory-tab="discard"
+                tabindex="{{ '0' if active_inventory_tab == 'discard' else '-1' }}">
+            🗑️ Hủy nguyên liệu
         </button>
     </div>
 
     <div id="inventory-import-panel" class="inv-section-grid"
          role="tabpanel" aria-labelledby="inventory-import-tab"
-         data-inventory-panel="import" tabindex="0">
+         data-inventory-panel="import" tabindex="0"
+         {% if active_inventory_tab != 'import' %}hidden{% endif %}>
         <!-- Lập phiếu nhập kho -->
         <section class="inv-card">
             <h2 class="inv-card-title">📥 Lập phiếu nhập kho</h2>
@@ -982,7 +1010,8 @@
 
     <div id="inventory-export-panel" class="inv-section-grid"
          role="tabpanel" aria-labelledby="inventory-export-tab"
-         data-inventory-panel="export" tabindex="0" hidden>
+         data-inventory-panel="export" tabindex="0"
+         {% if active_inventory_tab != 'export' %}hidden{% endif %}>
         <!-- Lập phiếu xuất kho -->
         <section class="inv-card">
             <h2 class="inv-card-title">📤 Lập phiếu xuất kho</h2>
@@ -1125,7 +1154,8 @@
 
     <div id="inventory-stocktake-panel" class="inv-section-grid"
          role="tabpanel" aria-labelledby="inventory-stocktake-tab"
-         data-inventory-panel="stocktake" tabindex="0" hidden>
+         data-inventory-panel="stocktake" tabindex="0"
+         {% if active_inventory_tab != 'stocktake' %}hidden{% endif %}>
         <!-- Lập phiếu kiểm kho -->
         <section class="inv-card">
             <h2 class="inv-card-title">📋 Lập phiếu kiểm kho</h2>
@@ -1297,6 +1327,136 @@
                         <tr>
                             <td colspan="8" class="inv-empty">
                                 Chưa có lịch sử kiểm kho.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <div id="inventory-discard-panel" class="inv-section-grid"
+         role="tabpanel" aria-labelledby="inventory-discard-tab"
+         data-inventory-panel="discard" tabindex="0"
+         {% if active_inventory_tab != 'discard' %}hidden{% endif %}>
+        <section class="inv-card">
+            <h2 class="inv-card-title">🗑️ Lập phiếu hủy nguyên liệu</h2>
+
+            {% if all_ingredients %}
+            <form class="inv-discard-form" method="POST"
+                  action="{{ url_for('inventory.create_discard_slip') }}">
+                <div class="inv-form-grid">
+                    <div class="inv-field">
+                        <label for="discard-ingredient">Nguyên liệu *</label>
+                        <select id="discard-ingredient" name="ingredient_id" required>
+                            <option value="">-- Chọn nguyên liệu --</option>
+                            {% for item in all_ingredients %}
+                            <option value="{{ item.id }}">
+                                {{ item.name }} (còn {{ item.quantity }} {{ item.unit }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="inv-field">
+                        <label for="discard-quantity">Số lượng hủy *</label>
+                        <input id="discard-quantity" type="number" name="quantity"
+                               min="0.0001" step="0.0001"
+                               placeholder="Số lượng" required>
+                    </div>
+
+                    <div class="inv-field">
+                        <label for="discard-date">Ngày hủy *</label>
+                        <input id="discard-date" type="date" name="discarded_on"
+                               required>
+                    </div>
+
+                    <div class="inv-field">
+                        <label for="discard-employee">Nhân viên hủy *</label>
+                        <select id="discard-employee" name="employee_id" required>
+                            <option value="">-- Chọn nhân viên --</option>
+                            {% for employee in employees %}
+                            <option value="{{ employee.id }}">{{ employee.name }}</option>
+                            {% endfor %}
+                            <option value="custom">Khác — nhập tên nhân viên</option>
+                        </select>
+                    </div>
+
+                    <div id="discard-custom-employee-field"
+                         class="inv-field" hidden>
+                        <label for="discard-custom-employee-name">
+                            Tên nhân viên *
+                        </label>
+                        <input id="discard-custom-employee-name"
+                               type="text" name="custom_employee_name"
+                               maxlength="120"
+                               placeholder="Nhập tên nhân viên">
+                    </div>
+
+                    <div class="inv-field">
+                        <label for="discard-reason">Lý do hủy *</label>
+                        <input id="discard-reason" type="text" name="reason"
+                               maxlength="255"
+                               placeholder="Ví dụ: Nguyên liệu hết hạn"
+                               required>
+                    </div>
+                </div>
+
+                <p class="inv-note">
+                    Số lượng sẽ được trừ từ lô có hạn sử dụng sớm nhất trước.
+                </p>
+                <button class="inv-btn" type="submit">
+                    Lưu phiếu hủy nguyên liệu
+                </button>
+            </form>
+            {% else %}
+            <p class="inv-empty">Chưa có nguyên liệu để hủy.</p>
+            {% endif %}
+        </section>
+
+        <section class="inv-card">
+            <h2 class="inv-card-title">🗑️ Lịch sử hủy nguyên liệu</h2>
+
+            <div class="inv-table-wrap">
+                <table class="inv-table">
+                    <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>Mã phiếu</th>
+                            <th>Ngày hủy</th>
+                            <th>Nguyên liệu</th>
+                            <th>Số lượng</th>
+                            <th>Nhân viên hủy</th>
+                            <th>Lý do</th>
+                            <th>Ngày ghi nhận</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for slip in discard_slips %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td class="inv-batch-code">{{ slip.slip_code }}</td>
+                            <td>{{ slip.discarded_on.strftime('%d/%m/%Y') }}</td>
+                            <td>
+                                {{ slip.ingredient.name
+                                if slip.ingredient else 'Nguyên liệu không tồn tại' }}
+                            </td>
+                            <td>
+                                {{ slip.quantity }}
+                                {{ slip.ingredient.unit if slip.ingredient else '' }}
+                            </td>
+                            <td>{{ slip.employee_name }}</td>
+                            <td>{{ slip.reason }}</td>
+                            <td>
+                                {{ slip.created_at.strftime('%d/%m/%Y %H:%M')
+                                if slip.created_at else '-' }}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="8" class="inv-empty">
+                                Chưa có phiếu hủy nguyên liệu nào.
                             </td>
                         </tr>
                         {% endfor %}
@@ -1738,7 +1898,30 @@
 
     activateTab(selectedTab, false);
 })();
+(function () {
+    const employeeSelect = document.getElementById("discard-employee");
+    const customEmployeeField = document.getElementById(
+        "discard-custom-employee-field"
+    );
+    const customEmployeeName = document.getElementById(
+        "discard-custom-employee-name"
+    );
 
+    if (!employeeSelect || !customEmployeeField || !customEmployeeName) {
+        return;
+    }
+
+    function updateCustomEmployeeField() {
+        const isCustom = employeeSelect.value === "custom";
+        customEmployeeField.hidden = !isCustom;
+        customEmployeeName.required = isCustom;
+
+        if (!isCustom) customEmployeeName.value = "";
+    }
+
+    employeeSelect.addEventListener("change", updateCustomEmployeeField);
+    updateCustomEmployeeField();
+})();
 (function () {
     const rowsContainer = document.getElementById("import-slip-rows");
 
