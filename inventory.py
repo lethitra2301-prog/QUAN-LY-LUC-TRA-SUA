@@ -112,6 +112,12 @@ def get_export_stock(ingredient):
             IngredientBatch.ingredient_id == ingredient.id,
             IngredientBatch.remaining_quantity > 0
         )
+        .order_by(
+            IngredientBatch.expiry_date.asc(),
+            IngredientBatch.received_at.asc(),
+            IngredientBatch.id.asc()
+        )
+        .with_for_update()
         .all()
     )
 
@@ -126,20 +132,9 @@ def get_export_stock(ingredient):
 
     today = date.today()
 
-    available_batches = (
-        IngredientBatch.query
-        .filter(
-            IngredientBatch.ingredient_id == ingredient.id,
-            IngredientBatch.remaining_quantity > 0,
-            IngredientBatch.expiry_date >= today
-        )
-        .order_by(
-            IngredientBatch.expiry_date.asc(),
-            IngredientBatch.received_at.asc(),
-            IngredientBatch.id.asc()
-        )
-        .all()
-    )
+    available_batches = [
+        batch for batch in all_batches if batch.expiry_date >= today
+    ]
 
     batch_quantity = sum(
         batch.remaining_quantity for batch in available_batches
@@ -232,21 +227,34 @@ def deduct_stock_by_fefo(ingredient, quantity, stock_info):
         remaining -= used
 
         if used > 0:
-            used_batches.append(
-                f"{batch.batch_code}: {used:g}"
-            )
+            used_batches.append((batch, used))
 
     if remaining > stock_info["legacy_quantity"] + 1e-9:
         raise ValueError(
             f"Tồn kho khả dụng của {ingredient.name} đã thay đổi."
         )
 
+    legacy_used = remaining
     ingredient.quantity -= quantity
 
     if ingredient.quantity < 0 and ingredient.quantity > -1e-9:
         ingredient.quantity = 0
 
-    return used_batches
+    return {
+        "batches": used_batches,
+        "legacy_quantity": legacy_used,
+    }
+
+
+def format_fefo_usage(stock_usage):
+    labels = [
+        f"{batch.batch_code}: {quantity:g}"
+        for batch, quantity in stock_usage["batches"]
+    ]
+    legacy_quantity = stock_usage["legacy_quantity"]
+    if legacy_quantity > 0:
+        labels.append(f"Tồn cũ: {legacy_quantity:g}")
+    return ", ".join(labels)
 
 
 def generate_slip_code(prefix):
@@ -802,14 +810,15 @@ def movement():
                 )
                 return redirect(url_for("inventory.index"))
 
-            used_batches = deduct_stock_by_fefo(
+            stock_usage = deduct_stock_by_fefo(
                 ingredient,
                 quantity,
                 stock_info
             )
 
-            if used_batches:
-                batch_note = "Lô xuất: " + ", ".join(used_batches)
+            usage_note = format_fefo_usage(stock_usage)
+            if usage_note:
+                batch_note = "Lô xuất: " + usage_note
                 note = f"{note} | {batch_note}" if note else batch_note
 
             message = "Xuất kho thành công."
@@ -1244,7 +1253,7 @@ def create_export_slip():
             ingredient = item["ingredient"]
             quantity = item["quantity"]
 
-            used_batches = deduct_stock_by_fefo(
+            stock_usage = deduct_stock_by_fefo(
                 ingredient,
                 quantity,
                 item["stock_info"]
@@ -1258,9 +1267,10 @@ def create_export_slip():
 
             movement_note = f"Xuất theo phiếu {slip_code}"
 
-            if used_batches:
+            usage_note = format_fefo_usage(stock_usage)
+            if usage_note:
                 movement_note += (
-                    " | Lô xuất: " + ", ".join(used_batches)
+                    " | Lô xuất: " + usage_note
                 )
 
             stock_movement = StockMovement(

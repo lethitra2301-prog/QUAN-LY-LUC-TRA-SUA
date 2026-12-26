@@ -4,6 +4,7 @@ import io
 import math
 import re
 from datetime import datetime, timedelta, date
+from decimal import Decimal, ROUND_HALF_UP
 
 from flask import (
     Blueprint, render_template, request,
@@ -22,8 +23,9 @@ from loyalty import (
 )
 from models import (
     Coupon, Customer, Employee, Ingredient, InvoiceTransaction,
+    ImportSlip, ImportSlipDetail, IngredientBatch,
     Order, OrderDetails, OrderIngredientMovement, OrderItem,
-    Product, ProductIngredient, SalesAuditLog
+    Product, ProductIngredient, SalesAuditLog, utc_now,
 )
 from sales_audit import record_sales_event
 from utils import admin_required, login_required
@@ -347,23 +349,65 @@ def _order_audit_snapshot(order):
 def _get_order_ingredient_balances(order):
     movements = OrderIngredientMovement.query.filter_by(
         order_id=order.id
-    ).order_by(OrderIngredientMovement.ingredient_id).with_for_update().all()
+    ).order_by(
+        OrderIngredientMovement.ingredient_id,
+        OrderIngredientMovement.ingredient_batch_id,
+    ).with_for_update().all()
     balances = {}
     for movement in movements:
         direction = 1 if movement.movement_type == "OUT" else -1
-        balances[movement.ingredient_id] = (
-            balances.get(movement.ingredient_id, 0)
-            + direction * movement.quantity
-        )
+        key = (movement.ingredient_id, movement.ingredient_batch_id)
+        balance = balances.setdefault(key, {
+            "quantity": 0,
+            "cost_amount": Decimal("0"),
+            "has_unknown_cost": False,
+        })
+        balance["quantity"] += direction * movement.quantity
+        if movement.cost_amount is None:
+            if movement.movement_type == "OUT":
+                balance["has_unknown_cost"] = True
+        else:
+            balance["cost_amount"] += (
+                Decimal(movement.cost_amount) * direction
+            )
     return balances
+
+
+def _latest_ingredient_unit_cost(ingredient_id):
+    price = (
+        db.session.query(ImportSlipDetail.unit_price)
+        .join(ImportSlip, ImportSlip.id == ImportSlipDetail.import_slip_id)
+        .filter(
+            ImportSlipDetail.ingredient_id == ingredient_id,
+            ImportSlip.created_at <= utc_now(),
+        )
+        .order_by(
+            ImportSlip.created_at.desc(),
+            ImportSlipDetail.id.desc(),
+        )
+        .first()
+    )
+    return Decimal(price[0]) if price and price[0] is not None else None
+
+
+def _ingredient_cost_amount(unit_cost, quantity):
+    if unit_cost is None:
+        return None
+    return (
+        Decimal(str(unit_cost)) * Decimal(str(quantity))
+    ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def _deduct_order_ingredients(order):
     if not order.items:
         raise ValueError("Đơn hàng chưa có sản phẩm để xuất nguyên liệu.")
     if any(
-        not math.isclose(quantity, 0, abs_tol=1e-9)
-        for quantity in _get_order_ingredient_balances(order).values()
+        not math.isclose(
+            balance["quantity"],
+            0,
+            abs_tol=1e-9,
+        )
+        for balance in _get_order_ingredient_balances(order).values()
     ):
         raise ValueError(
             "Kho đã ghi nhận biến động cho đơn này; cần kiểm tra lịch sử trước khi xử lý lại."
@@ -401,38 +445,98 @@ def _deduct_order_ingredients(order):
             Ingredient.id.in_(requirements)
         ).order_by(Ingredient.id).with_for_update().all()
     }
+    from inventory import deduct_stock_by_fefo, get_export_stock
+
+    stock_info_by_ingredient = {}
     for ingredient_id, quantity in requirements.items():
         ingredient = ingredients.get(ingredient_id)
         if ingredient is None:
             raise ValueError("Không tìm thấy nguyên liệu trong kho.")
-        if ingredient.quantity < quantity:
+        stock_info = get_export_stock(ingredient)
+        if stock_info["available_quantity"] + 1e-9 < quantity:
             raise ValueError(
                 f"Không đủ {ingredient.name}: cần {quantity:g} {ingredient.unit}, "
-                f"hiện còn {ingredient.quantity:g} {ingredient.unit}."
+                f"hiện còn {stock_info['available_quantity']:g} "
+                f"{ingredient.unit} khả dụng."
             )
+        stock_info_by_ingredient[ingredient_id] = stock_info
 
     for ingredient_id, quantity in requirements.items():
         ingredient = ingredients[ingredient_id]
-        ingredient.quantity -= quantity
-        db.session.add(OrderIngredientMovement(
-            order_id=order.id,
-            ingredient_id=ingredient_id,
-            movement_type="OUT",
-            quantity=quantity,
-            note=f"Xuất kho cho đơn hàng #{order.id}",
-        ))
+        consumed_stock = deduct_stock_by_fefo(
+            ingredient,
+            quantity,
+            stock_info_by_ingredient[ingredient_id],
+        )
+        legacy_unit_cost = _latest_ingredient_unit_cost(ingredient_id)
+
+        for batch, batch_quantity in consumed_stock["batches"]:
+            unit_cost = (
+                batch.import_slip_detail.unit_price
+                if batch.import_slip_detail else None
+            )
+            if unit_cost is None:
+                unit_cost = legacy_unit_cost
+            db.session.add(OrderIngredientMovement(
+                order_id=order.id,
+                ingredient_id=ingredient_id,
+                ingredient_batch_id=batch.id,
+                movement_type="OUT",
+                quantity=batch_quantity,
+                cost_amount=_ingredient_cost_amount(
+                    unit_cost,
+                    batch_quantity,
+                ),
+                note=(
+                    f"Xuất kho cho đơn hàng #{order.id} "
+                    f"(lô {batch.batch_code})"
+                ),
+            ))
+
+        legacy_quantity = consumed_stock["legacy_quantity"]
+        if legacy_quantity > 0:
+            db.session.add(OrderIngredientMovement(
+                order_id=order.id,
+                ingredient_id=ingredient_id,
+                movement_type="OUT",
+                quantity=legacy_quantity,
+                cost_amount=_ingredient_cost_amount(
+                    legacy_unit_cost,
+                    legacy_quantity,
+                ),
+                note=f"Xuất tồn cũ cho đơn hàng #{order.id}",
+            ))
 
 
 def _restore_order_ingredients(order):
     outstanding = _get_order_ingredient_balances(order)
+    if not outstanding:
+        return
 
     ingredients = {
         ingredient.id: ingredient
         for ingredient in Ingredient.query.filter(
-            Ingredient.id.in_(outstanding)
+            Ingredient.id.in_({
+                ingredient_id
+                for (ingredient_id, _), balance in outstanding.items()
+                if balance["quantity"] > 0
+            })
         ).order_by(Ingredient.id).with_for_update().all()
     }
-    for ingredient_id, quantity in outstanding.items():
+    batch_ids = {
+        batch_id
+        for (_, batch_id), balance in outstanding.items()
+        if batch_id is not None and balance["quantity"] > 0
+    }
+    batches = {
+        batch.id: batch
+        for batch in IngredientBatch.query.filter(
+            IngredientBatch.id.in_(batch_ids)
+        ).order_by(IngredientBatch.id).with_for_update().all()
+    } if batch_ids else {}
+
+    for (ingredient_id, batch_id), balance in outstanding.items():
+        quantity = balance["quantity"]
         if quantity <= 0:
             continue
         ingredient = ingredients.get(ingredient_id)
@@ -440,12 +544,29 @@ def _restore_order_ingredients(order):
             raise ValueError(
                 "Không tìm thấy nguyên liệu đã xuất; không thể hoàn kho."
             )
+        batch = batches.get(batch_id) if batch_id is not None else None
+        if batch_id is not None and batch is None:
+            raise ValueError(
+                "Không tìm thấy lô nguyên liệu đã xuất; không thể hoàn kho."
+            )
         ingredient.quantity += quantity
+        if batch:
+            batch.remaining_quantity += quantity
+        cost_amount = (
+            None
+            if balance["has_unknown_cost"]
+            else balance["cost_amount"].quantize(
+                Decimal("0.01"),
+                rounding=ROUND_HALF_UP,
+            )
+        )
         db.session.add(OrderIngredientMovement(
             order_id=order.id,
             ingredient_id=ingredient_id,
+            ingredient_batch_id=batch_id,
             movement_type="IN",
             quantity=quantity,
+            cost_amount=cost_amount,
             note=f"Hoàn kho do hủy đơn hàng #{order.id}",
         ))
 

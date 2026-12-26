@@ -386,6 +386,47 @@
             </div>
         </div>
 
+        <div class="rep-stat">
+            <div class="stat-label">📦 Chi phí nguyên liệu</div>
+            <div class="stat-value">
+                {{ "{:,.0f}".format(ingredient_cost or 0) }} đ
+            </div>
+            <div class="stat-note">
+                Tổng giá vốn đã ghi nhận theo các lô FEFO
+            </div>
+        </div>
+
+        <div class="rep-stat">
+            <div class="stat-label">💹 Lãi gộp</div>
+            <div class="stat-value">
+                {% if gross_profit is not none %}
+                    {{ "{:,.0f}".format(gross_profit) }} đ
+                {% else %}
+                    Chưa đủ dữ liệu
+                {% endif %}
+            </div>
+            <div class="stat-note">
+                Doanh thu trừ chi phí nguyên liệu đã xuất
+            </div>
+        </div>
+
+        <div class="rep-stat">
+            <div class="stat-label">⚠️ Đơn thiếu giá vốn</div>
+            <div class="stat-value">{{ cost_missing_orders }}</div>
+            <div class="stat-note">
+                Lãi gộp chỉ chính xác khi số này bằng 0
+            </div>
+        </div>
+
+    </div>
+
+    <div class="rep-panel">
+        <h5>📐 Cách tính giá vốn</h5>
+        <p>
+            Nguyên liệu được tính theo đơn giá lô thực tế đã xuất FEFO.
+            Tồn kho cũ dùng giá nhập gần nhất. Đơn không có dữ liệu giá nhập
+            được đánh dấu thiếu giá vốn thay vì ghi nhận lãi gộp sai.
+        </p>
     </div>
 
     <!-- BIỂU ĐỒ VÀ TRẠNG THÁI -->

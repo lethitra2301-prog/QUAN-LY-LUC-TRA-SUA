@@ -754,6 +754,15 @@ def test_create_export_slip_with_multiple_ingredients(client, app):
     second_id = create_ingredient(
         app, name="Sua tuoi phieu xuat", quantity=20
     )
+    with app.app_context():
+        db.session.add(IngredientBatch(
+            batch_code="EXPORT-BATCH",
+            ingredient_id=first_id,
+            received_quantity=4,
+            remaining_quantity=4,
+            expiry_date=date.today() + timedelta(days=5),
+        ))
+        db.session.commit()
 
     response = client.post(
         "/inventory/export-slip",
@@ -787,6 +796,12 @@ def test_create_export_slip_with_multiple_ingredients(client, app):
         ).all()
 
         assert len(movements) == 2
+        movement_notes = {
+            movement.ingredient_id: movement.note
+            for movement in movements
+        }
+        assert "EXPORT-BATCH: 3" in movement_notes[first_id]
+        assert "Tồn cũ: 5" in movement_notes[second_id]
 
 
 def test_export_slip_rejects_insufficient_stock_without_partial_deduction(

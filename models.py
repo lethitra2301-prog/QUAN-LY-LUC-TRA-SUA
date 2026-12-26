@@ -318,6 +318,12 @@ class OrderIngredientMovement(db.Model):
         nullable=False
     )
 
+    ingredient_batch_id = db.Column(
+        db.Integer,
+        db.ForeignKey("ingredient_batch.id"),
+        nullable=True,
+    )
+    cost_amount = db.Column(db.Numeric(15, 2))
     movement_type = db.Column(db.String(10), nullable=False)
     quantity = db.Column(db.Float, nullable=False)
     note = db.Column(db.Unicode(255))
@@ -333,6 +339,7 @@ class OrderIngredientMovement(db.Model):
         "Ingredient",
         backref="order_movements"
     )
+    ingredient_batch = db.relationship("IngredientBatch")
 
 
 class Coupon(db.Model):

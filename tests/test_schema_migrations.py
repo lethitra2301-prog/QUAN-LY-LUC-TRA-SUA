@@ -150,6 +150,22 @@ def test_migrate_order_schema_adds_guest_contact_columns_idempotently():
             )
             """
         )
+        connection.exec_driver_sql(
+            "CREATE TABLE ingredient_batch (id INTEGER PRIMARY KEY)"
+        )
+        connection.exec_driver_sql(
+            """
+            CREATE TABLE order_ingredient_movement (
+                id INTEGER PRIMARY KEY,
+                order_id INTEGER NOT NULL,
+                ingredient_id INTEGER NOT NULL,
+                movement_type VARCHAR(10) NOT NULL,
+                quantity FLOAT NOT NULL,
+                note VARCHAR(255),
+                created_at DATETIME NOT NULL
+            )
+            """
+        )
 
     migrate_order_schema(engine)
     migrate_order_schema(engine)
@@ -167,4 +183,21 @@ def test_migrate_order_schema_adds_guest_contact_columns_idempotently():
         for column in inspect(engine).get_columns("order_item")
     }
     assert "customization" in item_columns
+    assert "loyalty_points_redeemed" in columns
+    assert "loyalty_discount_amount" in columns
+    movement_columns = {
+        column["name"]
+        for column in inspect(engine).get_columns(
+            "order_ingredient_movement"
+        )
+    }
+    assert "ingredient_batch_id" in movement_columns
+    assert "cost_amount" in movement_columns
+    assert any(
+        foreign_key["constrained_columns"] == ["ingredient_batch_id"]
+        and foreign_key["referred_table"] == "ingredient_batch"
+        for foreign_key in inspect(engine).get_foreign_keys(
+            "order_ingredient_movement"
+        )
+    )
     engine.dispose()
