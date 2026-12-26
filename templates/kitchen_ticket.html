@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Phiếu pha chế đơn #{{ order.id }}</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/kitchen-ticket.css') }}">
+</head>
+<body>
+    <main class="ticket">
+        <div class="ticket-actions">
+            <a href="{{ url_for('orders.detail', order_id=order.id) }}">Quay lại đơn hàng</a>
+            <button type="button" onclick="window.print()">In phiếu</button>
+        </div>
+
+        <header class="ticket-header">
+            <p class="store-name">QUÁN LỤC TRÀ SỮA</p>
+            <h1>PHIẾU PHA CHẾ</h1>
+            <p class="ticket-number">ĐƠN #{{ order.id }}</p>
+            <p>{{ order.created_at.strftime('%d/%m/%Y %H:%M') if order.created_at else "—" }}</p>
+        </header>
+
+        <section class="ticket-meta">
+            <p><strong>Khách:</strong> {{ order.customer_display_name }}</p>
+            <p><strong>Trạng thái:</strong> {{ order.status }}</p>
+            {% if order.delivery_address %}
+            <p><strong>Giao đến:</strong> {{ order.delivery_address }}</p>
+            {% endif %}
+        </section>
+
+        <section aria-label="Danh sách món cần pha chế">
+            <h2>MÓN ĐÃ GỌI</h2>
+            <ol class="ticket-items">
+                {% for item in order.items %}
+                <li>
+                    <div class="item-line">
+                        <span>{{ item.product.name if item.product else "Sản phẩm đã xóa" }}</span>
+                        <strong>× {{ item.quantity }}</strong>
+                    </div>
+                    {% if item.customization %}
+                    <p class="customization">Tùy chỉnh: {{ item.customization }}</p>
+                    {% endif %}
+                </li>
+                {% else %}
+                <li>Đơn hàng chưa có món.</li>
+                {% endfor %}
+            </ol>
+        </section>
+
+        <footer>
+            <p>Vui lòng kiểm tra tùy chỉnh trước khi hoàn tất.</p>
+        </footer>
+    </main>
+</body>
+</html>

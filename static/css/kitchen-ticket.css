@@ -1,0 +1,130 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #f3f3f3;
+    color: #171717;
+    font: 14px/1.4 Arial, sans-serif;
+}
+
+.ticket {
+    width: min(100%, 420px);
+    margin: 24px auto;
+    padding: 22px;
+    background: #fff;
+}
+
+.ticket-actions {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.ticket-actions a,
+.ticket-actions button {
+    border: 0;
+    border-radius: 6px;
+    padding: 9px 12px;
+    background: #5d4037;
+    color: #fff;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.ticket-header {
+    padding-bottom: 14px;
+    border-bottom: 2px dashed #777;
+    text-align: center;
+}
+
+.ticket-header h1 {
+    margin: 8px 0;
+    font-size: 20px;
+}
+
+.ticket-header p {
+    margin: 4px 0;
+}
+
+.store-name,
+.ticket-number {
+    font-weight: 700;
+}
+
+.ticket-meta {
+    padding: 10px 0;
+    border-bottom: 1px dashed #777;
+}
+
+.ticket-meta p {
+    margin: 4px 0;
+    overflow-wrap: anywhere;
+}
+
+h2 {
+    margin: 16px 0 8px;
+    font-size: 14px;
+}
+
+.ticket-items {
+    margin: 0;
+    padding-left: 22px;
+}
+
+.ticket-items li {
+    padding: 9px 0;
+    border-bottom: 1px dotted #aaa;
+    break-inside: avoid;
+}
+
+.item-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.customization {
+    margin: 5px 0 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+footer {
+    margin-top: 14px;
+    border-top: 2px dashed #777;
+    text-align: center;
+}
+
+@media print {
+    @page {
+        margin: 5mm;
+    }
+
+    body {
+        background: #fff;
+        font-size: 12px;
+    }
+
+    .ticket {
+        width: 100%;
+        max-width: 72mm;
+        margin: 0;
+        padding: 0;
+    }
+
+    .ticket-actions {
+        display: none;
+    }
+}
+
+@media (max-width: 480px) {
+    .ticket {
+        margin: 0 auto;
+        min-height: 100vh;
+    }
+}

@@ -862,6 +862,22 @@ def detail(order_id):
     )
 
 
+@orders_bp.route("/<int:order_id>/ticket")
+@login_required
+def kitchen_ticket(order_id):
+    order = Order.query.options(
+        joinedload(Order.customer),
+        joinedload(Order.details),
+        selectinload(Order.items).joinedload(OrderItem.product),
+    ).filter(Order.id == order_id).first_or_404()
+
+    if order.status == "Đã hủy":
+        flash("Không thể in phiếu pha chế cho đơn hàng đã hủy.", "warning")
+        return redirect(url_for("orders.detail", order_id=order.id))
+
+    return render_template("kitchen_ticket.html", order=order)
+
+
 # CẬP NHẬT TRẠNG THÁI ĐƠN HÀNG
 @orders_bp.route("/<int:order_id>/status", methods=["POST"])
 @login_required

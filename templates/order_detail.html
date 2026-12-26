@@ -67,6 +67,10 @@
         </div>
 
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a href="{{ url_for('orders.kitchen_ticket', order_id=order.id) }}"
+               class="btn secondary">
+                Phiếu pha chế
+            </a>
             <button type="button" class="btn" onclick="window.print()">
                 In phiếu đơn hàng
             </button>
