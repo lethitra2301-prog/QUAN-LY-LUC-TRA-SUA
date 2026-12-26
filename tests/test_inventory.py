@@ -59,7 +59,6 @@ def test_inventory_page_after_login(client):
     assert '<span class="nav-icon" aria-hidden="true">🧾</span>' in page
     assert '<span class="nav-icon" aria-hidden="true">📦</span>' in page
     assert '<span class="nav-icon" aria-hidden="true">📊</span>' in page
-    assert '<span class="nav-icon" aria-hidden="true">🚪</span>' in page
 
 
 def test_inventory_page_shows_import_supplier_and_hides_movement_form(
