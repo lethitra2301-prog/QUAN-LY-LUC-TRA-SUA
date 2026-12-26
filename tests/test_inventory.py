@@ -54,6 +54,32 @@ def test_inventory_page_after_login(client):
     )
 
 
+def test_inventory_page_shows_import_supplier_and_hides_movement_form(
+    client, app
+):
+    login(client)
+    create_ingredient(app)
+
+    with app.app_context():
+        supplier = Supplier(
+            name="Nha cung cap trang kho",
+            phone="0901234567",
+            address="Hue"
+        )
+        db.session.add(supplier)
+        db.session.commit()
+
+    response = client.get("/inventory/")
+    page = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert 'name="supplier_id"' in page
+    assert 'action="/inventory/movement"' not in page
+    assert "Lịch sử phiếu nhập kho" in page
+    assert "Lịch sử phiếu xuất kho" in page
+    assert "Lịch sử kiểm kho" in page
+
+
 def test_add_ingredient(client, app):
     login(client)
 

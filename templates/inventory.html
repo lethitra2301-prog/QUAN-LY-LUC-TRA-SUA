@@ -709,50 +709,59 @@
     </section>
     {% endif %}
 
-    <div class="inv-section-grid">
+    <!-- Thêm nguyên liệu -->
+    <section class="inv-card">
+        <h2 class="inv-card-title">➕ Thêm nguyên liệu</h2>
 
-        <!-- Thêm nguyên liệu -->
-        <section class="inv-card">
-            <h2 class="inv-card-title">➕ Thêm nguyên liệu</h2>
-
-            <form method="POST" action="{{ url_for('inventory.add_ingredient') }}">
-                <div class="inv-form-grid">
-                    <div class="inv-field">
-                        <label for="inv-name">Tên nguyên liệu</label>
-                        <input id="inv-name" type="text" name="name"
-                               placeholder="Ví dụ: Trà xanh" required>
-                    </div>
-
-                    <div class="inv-field">
-                        <label for="inv-unit">Đơn vị tính</label>
-                        <input id="inv-unit" type="text" name="unit"
-                               placeholder="kg, lít, gói..." required>
-                    </div>
-
-                    <div class="inv-field">
-                        <label for="inv-quantity">Số lượng ban đầu</label>
-                        <input id="inv-quantity" type="number" name="quantity"
-                               min="0" step="0.01" value="0" required>
-                    </div>
-
-                    <div class="inv-field">
-                        <label for="inv-minimum">Mức tồn kho tối thiểu</label>
-                        <input id="inv-minimum" type="number" name="min_quantity"
-                               min="0" step="0.01" value="0" required>
-                    </div>
-
-                    <button class="inv-btn" type="submit">Thêm nguyên liệu</button>
+        <form method="POST" action="{{ url_for('inventory.add_ingredient') }}">
+            <div class="inv-form-grid">
+                <div class="inv-field">
+                    <label for="inv-name">Tên nguyên liệu</label>
+                    <input id="inv-name" type="text" name="name"
+                           placeholder="Ví dụ: Trà xanh" required>
                 </div>
-            </form>
-        </section>
 
+                <div class="inv-field">
+                    <label for="inv-unit">Đơn vị tính</label>
+                    <input id="inv-unit" type="text" name="unit"
+                           placeholder="kg, lít, gói..." required>
+                </div>
+
+                <div class="inv-field">
+                    <label for="inv-quantity">Số lượng ban đầu</label>
+                    <input id="inv-quantity" type="number" name="quantity"
+                           min="0" step="0.01" value="0" required>
+                </div>
+
+                <div class="inv-field">
+                    <label for="inv-minimum">Mức tồn kho tối thiểu</label>
+                    <input id="inv-minimum" type="number" name="min_quantity"
+                           min="0" step="0.01" value="0" required>
+                </div>
+
+                <button class="inv-btn" type="submit">Thêm nguyên liệu</button>
+            </div>
+        </form>
+    </section>
+
+    <div class="inv-section-grid">
         <!-- Lập phiếu nhập kho -->
         <section class="inv-card">
             <h2 class="inv-card-title">📥 Lập phiếu nhập kho</h2>
 
-            {% if ingredients %}
+            {% if all_ingredients and suppliers %}
             <form id="import-slip-form" method="POST"
                   action="{{ url_for('inventory.create_import_slip') }}">
+
+                <div class="inv-field" style="margin-bottom:12px;">
+                    <label for="import-supplier">Nhà cung cấp</label>
+                    <select id="import-supplier" name="supplier_id" required>
+                        <option value="">-- Chọn nhà cung cấp --</option>
+                        {% for supplier in suppliers %}
+                        <option value="{{ supplier.id }}">{{ supplier.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
 
                 <div id="import-slip-rows">
                     <div class="import-slip-row">
@@ -829,7 +838,11 @@
             </form>
             {% else %}
             <p class="inv-empty">
+                {% if not all_ingredients %}
                 Chưa có nguyên liệu. Hãy thêm nguyên liệu trước khi lập phiếu nhập.
+                {% else %}
+                Chưa có nhà cung cấp đang hoạt động. Hãy thêm nhà cung cấp trước khi lập phiếu nhập.
+                {% endif %}
             </p>
             {% endif %}
         </section>
@@ -886,6 +899,9 @@
             </div>
         </section>
 
+    </div>
+
+    <div class="inv-section-grid">
         <!-- Lập phiếu xuất kho -->
         <section class="inv-card">
             <h2 class="inv-card-title">📤 Lập phiếu xuất kho</h2>
@@ -966,6 +982,67 @@
             </p>
             {% endif %}
         </section>
+
+        <!-- Lịch sử phiếu xuất kho -->
+        <section class="inv-card">
+            <h2 class="inv-card-title">📤 Lịch sử phiếu xuất kho</h2>
+
+            <div class="inv-table-wrap">
+                <table class="inv-table">
+                    <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>Mã phiếu</th>
+                            <th>Thời gian</th>
+                            <th>Lý do xuất</th>
+                            <th>Chi tiết nguyên liệu</th>
+                            <th>Ghi chú</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for slip in export_slips %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td class="inv-batch-code">{{ slip.slip_code }}</td>
+                            <td>
+                                {{ slip.created_at.strftime('%d/%m/%Y %H:%M')
+                                if slip.created_at else '-' }}
+                            </td>
+                            <td>{{ slip.reason }}</td>
+                            <td>
+                                {% for detail in slip.details %}
+                                <div>
+                                    {{ detail.ingredient.name if detail.ingredient else 'Nguyên liệu không tồn tại' }}
+                                    — {{ detail.quantity }}
+                                    {{ detail.ingredient.unit if detail.ingredient else '' }}
+                                </div>
+                                {% endfor %}
+                            </td>
+                            <td class="inv-note">{{ slip.note or '-' }}</td>
+                            <td>
+                                <a class="inv-btn inv-btn-secondary"
+                                   href="{{ url_for('inventory.print_slip', slip_type='export', slip_id=slip.id) }}"
+                                   target="_blank" rel="noopener">
+                                    🖨️ In phiếu
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="inv-empty">
+                                Chưa có phiếu xuất kho nào.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <div class="inv-section-grid">
         <!-- Lập phiếu kiểm kho -->
         <section class="inv-card">
             <h2 class="inv-card-title">📋 Lập phiếu kiểm kho</h2>
@@ -1063,7 +1140,7 @@
             <p class="inv-empty">Chưa có nguyên liệu để kiểm kho.</p>
             {% endif %}
         </section>
-        
+
         <!-- Lịch sử kiểm kho -->
         <section class="inv-card">
             <h2 class="inv-card-title">📋 Lịch sử kiểm kho</h2>
@@ -1144,61 +1221,6 @@
                 </table>
             </div>
         </section>
-
-        <!-- Giao dịch nhập xuất -->
-        <section class="inv-card">
-            <h2 class="inv-card-title">🔄 Nhập / xuất kho</h2>
-
-            {% if all_ingredients %}
-            <form method="POST" action="{{ url_for('inventory.movement') }}">
-                <div class="inv-form-grid">
-
-                    <div class="inv-field">
-                        <label for="inv-ingredient">Chọn nguyên liệu</label>
-                        <select id="inv-ingredient" name="ingredient_id" required>
-                            {% for item in all_ingredients %}
-                            <option value="{{ item.id }}">
-                                {{ item.name }} (còn {{ item.quantity }} {{ item.unit }})
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <div class="inv-field">
-                        <label for="inv-type">Loại giao dịch</label>
-                        <select id="inv-type" name="movement_type" required>
-                            <option value="IN">Nhập kho</option>
-                            <option value="OUT">Xuất kho</option>
-                        </select>
-                    </div>
-
-                    <div class="inv-field">
-                        <label for="inv-movement-quantity">Số lượng</label>
-                        <input id="inv-movement-quantity" type="number"
-                               name="quantity" min="0.01" step="0.01"
-                               placeholder="Nhập số lượng" required>
-                    </div>
-
-                    <div class="inv-field">
-                        <label for="inv-note">Ghi chú</label>
-                        <input id="inv-note" type="text" name="note"
-                               maxlength="255"
-                               placeholder="Lý do nhập hoặc xuất">
-                    </div>
-
-                    <button class="inv-btn" type="submit">
-                        Xác nhận giao dịch
-                    </button>
-
-                </div>
-            </form>
-            {% else %}
-            <p class="inv-empty">
-                Chưa có nguyên liệu. Hãy thêm nguyên liệu trước khi thực hiện nhập hoặc xuất kho.
-            </p>
-            {% endif %}
-        </section>
-
     </div>
 
     <!-- Danh sách nguyên liệu -->
@@ -1463,83 +1485,6 @@
         </div>
     </section>
 
-    <section class="inv-card">
-        <h2 class="inv-card-title">📤 Lịch sử phiếu xuất kho</h2>
-
-        <div class="inv-table-wrap">
-            <table class="inv-table">
-                <thead>
-                    <tr>
-                        <th>STT</th>
-                        <th>Mã phiếu</th>
-                        <th>Thời gian</th>
-                        <th>Lý do xuất</th>
-                        <th>Chi tiết nguyên liệu</th>
-                        <th>Ghi chú</th>
-                    </tr>
-                
-                <thead>
-                    <tr>
-                        <th>STT</th>
-                        <th>Mã phiếu</th>
-                        <th>Thời gian</th>
-                        <th>Lý do xuất</th>
-                        <th>Chi tiết nguyên liệu</th>
-                        <th>Ghi chú</th>
-                        <th>Thao tác</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    {% for slip in export_slips %}
-                    <tr>
-                        <td>{{ loop.index }}</td>
-
-                        <td class="inv-batch-code">
-                            {{ slip.slip_code }}
-                        </td>
-
-                        <td>
-                            {{ slip.created_at.strftime('%d/%m/%Y %H:%M')
-                            if slip.created_at else '-' }}
-                        </td>
-
-                        <td>{{ slip.reason }}</td>
-
-                        <td>
-                            {% for detail in slip.details %}
-                            <div>
-                                {{ detail.ingredient.name if detail.ingredient else 'Nguyên liệu không tồn tại' }}
-                                — {{ detail.quantity }}
-                                {{ detail.ingredient.unit if detail.ingredient else '' }}
-                            </div>
-                            {% endfor %}
-                        </td>
-
-                        <td class="inv-note">
-                            {{ slip.note or '-' }}
-                        </td>
-
-                        <td>
-                            <a class="inv-btn inv-btn-secondary"
-                            href="{{ url_for('inventory.print_slip', slip_type='export', slip_id=slip.id) }}"
-                            target="_blank" rel="noopener">
-                                🖨️ In phiếu
-                            </a>
-                        </td>
-                    </tr>
-                    {% else %}
-                    <tr>
-                        <td colspan="8" class="inv-empty">
-                            Chưa có phiếu xuất kho nào.
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-
-            </table>
-        </div>
-    </section>
     <section class="inv-card">
         <h2 class="inv-card-title">📋 Lịch sử nhập xuất kho</h2>
 
