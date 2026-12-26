@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from flask import (
     Blueprint, render_template, request,
-    redirect, url_for, flash, abort
+    redirect, url_for, flash, abort, current_app
 )
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -14,11 +14,13 @@ from extensions import db
 from models import (
     Ingredient,
     IngredientPriceHistory,
+    Employee,
     ImportSlip,
     ImportSlipDetail,
     IngredientBatch,
     ExportSlip,
     ExportSlipDetail,
+    DiscardSlip,
     OrderIngredientMovement,
     Product,
     ProductIngredient,
@@ -28,6 +30,7 @@ from models import (
     Supplier,
 )
 from utils import admin_required
+from image_utils import delete_cloudinary_assets, save_image_to_cloudinary
 
 
 inventory_bp = Blueprint(
@@ -149,10 +152,71 @@ def get_export_stock(ingredient):
     }
 
 
-def deduct_export_stock(ingredient, quantity, stock_info):
+def get_batch_expiry_alerts(as_of=None):
+    """Return positive-stock batches that are expired or expire within 7 days."""
+    as_of = as_of or date.today()
+    warning_date = as_of + timedelta(days=7)
+
+    batches = (
+        IngredientBatch.query
+        .filter(IngredientBatch.remaining_quantity > 0)
+        .order_by(
+            IngredientBatch.expiry_date.asc(),
+            IngredientBatch.received_at.asc(),
+            IngredientBatch.id.asc()
+        )
+        .all()
+    )
+
+    return {
+        "batches": batches,
+        "expired_batches": [
+            batch for batch in batches if batch.expiry_date < as_of
+        ],
+        "expiring_batches": [
+            batch for batch in batches
+            if as_of <= batch.expiry_date <= warning_date
+        ],
+        "today": as_of,
+        "warning_date": warning_date
+    }
+
+
+def get_discard_stock(ingredient):
+    """Lấy các lô theo FEFO, bao gồm cả lô đã hết hạn để ghi nhận hủy."""
+    batches = (
+        IngredientBatch.query
+        .filter(
+            IngredientBatch.ingredient_id == ingredient.id,
+            IngredientBatch.remaining_quantity > 0
+        )
+        .order_by(
+            IngredientBatch.expiry_date.asc(),
+            IngredientBatch.received_at.asc(),
+            IngredientBatch.id.asc()
+        )
+        .with_for_update()
+        .all()
+    )
+
+    tracked_quantity = sum(
+        batch.remaining_quantity for batch in batches
+    )
+    legacy_quantity = max(
+        ingredient.quantity - tracked_quantity,
+        0
+    )
+
+    return {
+        "batches": batches,
+        "legacy_quantity": legacy_quantity,
+        "available_quantity": max(ingredient.quantity, 0)
+    }
+
+
+def deduct_stock_by_fefo(ingredient, quantity, stock_info):
     """
-    Trừ tồn kho theo FEFO.
-    Chỉ gọi sau khi đã kiểm tra đủ số lượng có thể xuất.
+    Trừ tồn từ các lô theo FEFO, sau khi đã kiểm tra đủ số lượng.
     """
 
     remaining = quantity
@@ -249,6 +313,26 @@ def index():
         .limit(50)
         .all()
     )
+    discard_slips = (
+        DiscardSlip.query
+        .order_by(
+            DiscardSlip.discarded_on.desc(),
+            DiscardSlip.created_at.desc()
+        )
+        .limit(50)
+        .all()
+    )
+    employees = (
+        Employee.query
+        .filter_by(active=True)
+        .order_by(Employee.name.asc())
+        .all()
+    )
+    active_inventory_tab = request.args.get("tab", "import")
+    if active_inventory_tab not in {
+        "import", "export", "stocktake", "discard"
+    }:
+        active_inventory_tab = "import"
 
     total_ingredients = len(all_ingredients)
 
@@ -262,30 +346,13 @@ def index():
         if item.quantity <= 0
     )
 
-    today = date.today()
-    warning_date = today + timedelta(days=7)
-
-    batches = (
-        IngredientBatch.query
-        .filter(IngredientBatch.remaining_quantity > 0)
-        .order_by(IngredientBatch.expiry_date.asc())
-        .all()
-    )
-
-    expired_batches = [
-        batch for batch in batches
-        if batch.expiry_date < today
-    ]
-
-    expiring_batches = [
-        batch for batch in batches
-        if today <= batch.expiry_date <= warning_date
-    ]
+    expiry_alerts = get_batch_expiry_alerts()
 
     return render_template(
         "inventory.html",
         ingredients=ingredients,
         all_ingredients=all_ingredients,
+        employees=employees,
         suppliers=Supplier.query.filter_by(
             active=True
         ).order_by(Supplier.name.asc()).all(),
@@ -309,13 +376,15 @@ def index():
             total_ingredients=total_ingredients,
             low_stock_count=low_stock_count,
             out_of_stock_count=out_of_stock_count,
-            batches=batches,
-            expired_batches=expired_batches,
-            expiring_batches=expiring_batches,
-            today=today,
-            warning_date=warning_date,
+            batches=expiry_alerts["batches"],
+            expired_batches=expiry_alerts["expired_batches"],
+            expiring_batches=expiry_alerts["expiring_batches"],
+            today=expiry_alerts["today"],
+            warning_date=expiry_alerts["warning_date"],
             stocktake_slips=stocktake_slips,
             import_slips=import_slips,
+            discard_slips=discard_slips,
+            active_inventory_tab=active_inventory_tab,
         )
 
 # =========================================================
@@ -349,14 +418,26 @@ def add_ingredient():
         )
         return redirect(url_for("inventory.index"))
 
-    ingredient = Ingredient(
-        name=name,
-        unit=unit,
-        quantity=quantity,
-        min_quantity=minimum
-    )
+    uploaded_public_ids = []
 
     try:
+        image_filename = None
+        image = request.files.get("image")
+        if image and image.filename:
+            image_result = save_image_to_cloudinary(image, "ingredients")
+            if image_result is None:
+                raise ValueError("Không nhận được ảnh nguyên liệu hợp lệ.")
+            image_filename, public_id = image_result
+            uploaded_public_ids.append(public_id)
+
+        ingredient = Ingredient(
+            name=name,
+            unit=unit,
+            quantity=quantity,
+            min_quantity=minimum,
+            image_filename=image_filename
+        )
+
         db.session.add(ingredient)
         db.session.flush()
 
@@ -373,8 +454,19 @@ def add_ingredient():
         db.session.commit()
         flash("Thêm nguyên liệu thành công.", "success")
 
+    except ValueError as error:
+        db.session.rollback()
+        delete_cloudinary_assets(uploaded_public_ids)
+        flash(str(error), "danger")
+    except SQLAlchemyError:
+        db.session.rollback()
+        delete_cloudinary_assets(uploaded_public_ids)
+        current_app.logger.exception("Không thể lưu nguyên liệu")
+        flash("Không thể thêm nguyên liệu. Vui lòng thử lại.", "danger")
     except Exception:
         db.session.rollback()
+        delete_cloudinary_assets(uploaded_public_ids)
+        current_app.logger.exception("Lỗi khi thêm nguyên liệu")
         flash(
             "Không thể thêm nguyên liệu. Vui lòng thử lại.",
             "danger"
@@ -710,7 +802,7 @@ def movement():
                 )
                 return redirect(url_for("inventory.index"))
 
-            used_batches = deduct_export_stock(
+            used_batches = deduct_stock_by_fefo(
                 ingredient,
                 quantity,
                 stock_info
@@ -1152,7 +1244,7 @@ def create_export_slip():
             ingredient = item["ingredient"]
             quantity = item["quantity"]
 
-            used_batches = deduct_export_stock(
+            used_batches = deduct_stock_by_fefo(
                 ingredient,
                 quantity,
                 item["stock_info"]
@@ -1199,6 +1291,138 @@ def create_export_slip():
         )
 
     return redirect(url_for("inventory.index"))
+
+
+@inventory_bp.route("/discard-slip", methods=["POST"])
+@admin_required
+def create_discard_slip():
+    """Hủy nguyên liệu theo FEFO và lưu lịch sử người thực hiện."""
+    redirect_url = url_for("inventory.index", tab="discard")
+    reason = request.form.get("reason", "").strip()
+    employee_choice = request.form.get("employee_id", "").strip()
+    custom_employee_name = request.form.get(
+        "custom_employee_name", ""
+    ).strip()
+    raw_discarded_on = request.form.get("discarded_on", "").strip()
+    raw_ingredient_id = request.form.get("ingredient_id", "").strip()
+    raw_quantity = request.form.get("quantity", "").strip()
+
+    if not reason:
+        flash("Vui lòng nhập lý do hủy nguyên liệu.", "danger")
+        return redirect(redirect_url)
+
+    if len(reason) > 255:
+        flash(
+            "Lý do hủy không được vượt quá 255 ký tự.",
+            "danger"
+        )
+        return redirect(redirect_url)
+
+    try:
+        discarded_on = datetime.strptime(
+            raw_discarded_on,
+            "%Y-%m-%d"
+        ).date()
+    except ValueError:
+        flash("Vui lòng chọn ngày hủy hợp lệ.", "danger")
+        return redirect(redirect_url)
+
+    try:
+        ingredient_id = int(raw_ingredient_id)
+    except (ValueError, TypeError):
+        flash("Vui lòng chọn nguyên liệu cần hủy.", "danger")
+        return redirect(redirect_url)
+
+    quantity = get_positive_number(raw_quantity)
+    if quantity is None:
+        flash("Số lượng hủy phải lớn hơn 0.", "danger")
+        return redirect(redirect_url)
+
+    employee_id = None
+    if employee_choice == "custom":
+        employee_name = custom_employee_name
+        if not employee_name:
+            flash("Vui lòng nhập tên nhân viên thực hiện.", "danger")
+            return redirect(redirect_url)
+        if len(employee_name) > 120:
+            flash(
+                "Tên nhân viên không được vượt quá 120 ký tự.",
+                "danger"
+            )
+            return redirect(redirect_url)
+    else:
+        try:
+            employee_id = int(employee_choice)
+        except (ValueError, TypeError):
+            flash("Vui lòng chọn hoặc nhập nhân viên hủy.", "danger")
+            return redirect(redirect_url)
+
+        employee = Employee.query.filter_by(
+            id=employee_id,
+            active=True
+        ).first()
+        if employee is None:
+            flash("Nhân viên được chọn không hợp lệ.", "danger")
+            return redirect(redirect_url)
+        employee_name = employee.name
+
+    ingredient = (
+        Ingredient.query
+        .filter_by(id=ingredient_id)
+        .with_for_update()
+        .first()
+    )
+    if ingredient is None:
+        flash("Nguyên liệu được chọn không còn tồn tại.", "danger")
+        return redirect(redirect_url)
+
+    stock_info = get_discard_stock(ingredient)
+    if stock_info["available_quantity"] + 1e-9 < quantity:
+        flash(
+            f"Nguyên liệu {ingredient.name} không đủ tồn kho để hủy. "
+            f"Còn {stock_info['available_quantity']:g} "
+            f"{ingredient.unit}.",
+            "danger"
+        )
+        return redirect(redirect_url)
+
+    slip_code = generate_slip_code("PH")
+
+    try:
+        deduct_stock_by_fefo(ingredient, quantity, stock_info)
+        slip = DiscardSlip(
+            slip_code=slip_code,
+            ingredient_id=ingredient.id,
+            employee_name=employee_name,
+            quantity=quantity,
+            reason=reason,
+            discarded_on=discarded_on
+        )
+        stock_movement = StockMovement(
+            ingredient_id=ingredient.id,
+            movement_type="OUT",
+            quantity=quantity,
+            note=f"Hủy theo phiếu {slip_code}"
+        )
+        db.session.add_all([slip, stock_movement])
+        db.session.commit()
+    except ValueError as error:
+        db.session.rollback()
+        flash(str(error), "danger")
+        return redirect(redirect_url)
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception(
+            "Không thể tạo phiếu hủy nguyên liệu."
+        )
+        flash(
+            "Tạo phiếu hủy thất bại. Tồn kho đã được hoàn tác.",
+            "danger"
+        )
+        return redirect(redirect_url)
+
+    flash(f"Tạo phiếu hủy {slip_code} thành công.", "success")
+    return redirect(redirect_url)
 
 
 # =========================================================

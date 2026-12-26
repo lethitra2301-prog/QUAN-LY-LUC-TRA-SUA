@@ -1,80 +1,13 @@
-import os
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, current_app
-from werkzeug.utils import secure_filename
-import cloudinary.uploader
 from extensions import db
 from models import Product, Order, OrderItem
 from utils import login_required, admin_required
+from image_utils import delete_cloudinary_assets, save_image_to_cloudinary
 
 # Import các model mới đã thêm vào models.py
 from models import ProductSize, Topping, ProductTopping, ProductCombo, ComboItem
 
 products_bp = Blueprint("products", __name__, url_prefix="/products")
-ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
-
-
-def _save_image(file, kind="products"):
-    """Tải ảnh lên Cloudinary và trả về (secure_url, public_id).
-
-    Trường image_filename trong database tiếp tục được sử dụng; từ nay nó
-    có thể chứa URL Cloudinary hoặc tên file cũ trong static/uploads.
-    """
-    if not file or not file.filename:
-        return None
-
-    filename = secure_filename(file.filename)
-    if "." not in filename or filename.rsplit(".", 1)[1].lower() not in ALLOWED_IMAGE_EXTENSIONS:
-        raise ValueError("Chỉ chấp nhận ảnh JPG, JPEG, PNG hoặc WEBP.")
-
-    required_settings = (
-        current_app.config.get("CLOUDINARY_CLOUD_NAME"),
-        current_app.config.get("CLOUDINARY_API_KEY"),
-        current_app.config.get("CLOUDINARY_API_SECRET"),
-    )
-    if not all(required_settings):
-        raise ValueError(
-            "Chưa cấu hình Cloudinary. Vui lòng kiểm tra CLOUDINARY_CLOUD_NAME, "
-            "CLOUDINARY_API_KEY và CLOUDINARY_API_SECRET trong file .env."
-        )
-
-    cloudinary.config(
-        cloud_name=required_settings[0],
-        api_key=required_settings[1],
-        api_secret=required_settings[2],
-        secure=True,
-    )
-
-    try:
-        result = cloudinary.uploader.upload(
-            file,
-            folder=f"quan_ly_tra_sua/{kind}",
-            resource_type="image",
-            use_filename=False,
-            unique_filename=True,
-            overwrite=False,
-        )
-    except Exception as error:
-        current_app.logger.exception("Không thể tải ảnh lên Cloudinary")
-        raise ValueError("Tải ảnh lên Cloudinary thất bại. Vui lòng thử lại.") from error
-
-    secure_url = result.get("secure_url")
-    public_id = result.get("public_id")
-    if not secure_url or not public_id:
-        raise ValueError("Cloudinary không trả về thông tin ảnh hợp lệ.")
-
-    return secure_url, public_id
-
-
-def _delete_cloudinary_assets(public_ids):
-    """Dọn ảnh vừa upload nếu thao tác lưu database thất bại."""
-    for public_id in public_ids:
-        try:
-            cloudinary.uploader.destroy(public_id, resource_type="image")
-        except Exception:
-            current_app.logger.exception(
-                "Không thể dọn ảnh Cloudinary sau khi database rollback: %s",
-                public_id,
-            )
 
 
 def _parse_nonnegative_int(value, message):
@@ -163,7 +96,7 @@ def form(item_id=None):
 
             image = request.files.get("image")
             if image and image.filename:
-                image_url, public_id = _save_image(image, "products")
+                image_url, public_id = save_image_to_cloudinary(image, "products")
                 item.image_filename = image_url
                 uploaded_public_ids.append(public_id)
 
@@ -206,7 +139,10 @@ def form(item_id=None):
                     else None
                 )
                 if idx < len(topping_images) and topping_images[idx] and topping_images[idx].filename:
-                    topping_image_name, public_id = _save_image(topping_images[idx], "toppings")
+                    topping_image_name, public_id = save_image_to_cloudinary(
+                        topping_images[idx],
+                        "toppings"
+                    )
                     uploaded_public_ids.append(public_id)
                 topping = Topping(name=topping_name, price=topping_price, image_filename=topping_image_name)
                 db.session.add(topping)
@@ -219,11 +155,11 @@ def form(item_id=None):
 
         except ValueError as error:
             db.session.rollback()
-            _delete_cloudinary_assets(uploaded_public_ids)
+            delete_cloudinary_assets(uploaded_public_ids)
             flash(str(error), "danger")
         except Exception:
             db.session.rollback()
-            _delete_cloudinary_assets(uploaded_public_ids)
+            delete_cloudinary_assets(uploaded_public_ids)
             current_app.logger.exception("Lỗi khi lưu sản phẩm")
             flash("Không thể lưu sản phẩm. Vui lòng kiểm tra dữ liệu và thử lại.", "danger")
 
@@ -290,7 +226,10 @@ def combo_form(combo_id=None):
             combo.active = request.form.get("active") == "on"
             image = request.files.get("image")
             if image and image.filename:
-                combo.image_filename, public_id = _save_image(image, "combos")
+                combo.image_filename, public_id = save_image_to_cloudinary(
+                    image,
+                    "combos"
+                )
                 uploaded_public_ids.append(public_id)
             db.session.add(combo)
             db.session.flush()
@@ -302,11 +241,11 @@ def combo_form(combo_id=None):
             return redirect(url_for("products.combos"))
         except (ValueError, TypeError) as error:
             db.session.rollback()
-            _delete_cloudinary_assets(uploaded_public_ids)
+            delete_cloudinary_assets(uploaded_public_ids)
             flash(str(error) or "Dữ liệu combo không hợp lệ.", "danger")
         except Exception:
             db.session.rollback()
-            _delete_cloudinary_assets(uploaded_public_ids)
+            delete_cloudinary_assets(uploaded_public_ids)
             current_app.logger.exception("Lỗi lưu combo")
             flash("Không thể lưu combo.", "danger")
     return render_template("combo_form.html", combo=combo, products=products)

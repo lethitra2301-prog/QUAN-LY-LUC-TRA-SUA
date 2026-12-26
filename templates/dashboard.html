@@ -37,6 +37,81 @@
     </div>
   </header>
 
+  <section class="db-card" aria-label="Cảnh báo hạn sử dụng nguyên liệu">
+    <div class="db-card-head">
+      <div>
+        <h3>⏰ Hạn sử dụng theo lô nguyên liệu</h3>
+        <p>
+          {% if expired_batches %}
+            {{ expired_batches|length }} lô đã hết hạn
+          {% endif %}
+          {% if expired_batches and expiring_batches %} · {% endif %}
+          {% if expiring_batches %}
+            {{ expiring_batches|length }} lô sẽ hết hạn trong 7 ngày
+          {% endif %}
+          {% if not expired_batches and not expiring_batches %}
+            Theo dõi các lô còn hàng sắp hoặc đã hết hạn
+          {% endif %}
+        </p>
+      </div>
+      <a href="{{ url_for('inventory.index') }}" class="db-card-link">
+        Mở kho nguyên liệu →
+      </a>
+    </div>
+
+    {% if expired_batches or expiring_batches %}
+      <div class="db-table-wrap">
+        <table class="db-table">
+          <thead>
+            <tr>
+              <th>Mã lô</th>
+              <th>Nguyên liệu</th>
+              <th>Số lượng còn</th>
+              <th>Hạn sử dụng</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for batch in expired_batches %}
+              <tr>
+                <td>{{ batch.batch_code }}</td>
+                <td>{{ batch.ingredient.name if batch.ingredient else 'Không xác định' }}</td>
+                <td>
+                  {{ "{:g}".format(batch.remaining_quantity or 0) }}
+                  {{ batch.ingredient.unit if batch.ingredient else '' }}
+                </td>
+                <td class="db-expiry-date is-expired">
+                  {{ batch.expiry_date.strftime('%d/%m/%Y') }}
+                </td>
+                <td><span class="db-badge cancelled">Đã hết hạn</span></td>
+              </tr>
+            {% endfor %}
+            {% for batch in expiring_batches %}
+              <tr>
+                <td>{{ batch.batch_code }}</td>
+                <td>{{ batch.ingredient.name if batch.ingredient else 'Không xác định' }}</td>
+                <td>
+                  {{ "{:g}".format(batch.remaining_quantity or 0) }}
+                  {{ batch.ingredient.unit if batch.ingredient else '' }}
+                </td>
+                <td class="db-expiry-date is-expiring">
+                  {{ batch.expiry_date.strftime('%d/%m/%Y') }}
+                </td>
+                <td><span class="db-badge pending">Sắp hết hạn</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="db-stock-safe">
+        <div class="db-stock-safe-icon">🌿</div>
+        <strong>Chưa có lô cần cảnh báo</strong>
+        <p>Không có lô nguyên liệu còn tồn nào hết hạn hoặc sẽ hết hạn trong 7 ngày.</p>
+      </div>
+    {% endif %}
+  </section>
+
   <section class="db-hero" aria-label="Giới thiệu và thao tác nhanh">
     <div class="db-hero-content">
       <span class="db-hero-tag">🍵 LUCKY MILK TEA</span>

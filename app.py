@@ -13,7 +13,7 @@ from products import products_bp
 from customers import customers_bp
 from employees import employees_bp
 from orders import orders_bp
-from inventory import inventory_bp
+from inventory import get_batch_expiry_alerts, inventory_bp
 from reports import reports_bp
 from invoices import invoice_bp
 
@@ -140,6 +140,7 @@ def create_app(test_config=None):
             .limit(5)
             .all()
         )
+        expiry_alerts = get_batch_expiry_alerts()
 
         week_orders = completed_orders.filter(
             Order.created_at >= week_start,
@@ -190,6 +191,9 @@ def create_app(test_config=None):
             today_revenue=today_revenue,
             recent_orders=recent_orders,
             low_stock_ingredients=low_stock_ingredients,
+            expired_batches=expiry_alerts["expired_batches"],
+            expiring_batches=expiry_alerts["expiring_batches"],
+            expiry_alert_today=expiry_alerts["today"],
             daily_sales=daily_sales
         )
 

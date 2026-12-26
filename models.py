@@ -230,6 +230,7 @@ class Ingredient(db.Model):
     unit = db.Column(db.Unicode(30), nullable=False, default="kg")
     quantity = db.Column(db.Float, nullable=False, default=0)
     min_quantity = db.Column(db.Float, nullable=False, default=0)
+    image_filename = db.Column(db.String(255), nullable=True)
 
 
 class StockMovement(db.Model):
@@ -775,6 +776,32 @@ class ExportSlipDetail(db.Model):
     quantity = db.Column(db.Float, nullable=False)
 
     ingredient = db.relationship("Ingredient")
+
+
+class DiscardSlip(db.Model):
+    """Phiếu hủy nguyên liệu."""
+
+    __tablename__ = "discard_slip"
+
+    id = db.Column(db.Integer, primary_key=True)
+    slip_code = db.Column(db.String(30), unique=True, nullable=False)
+    ingredient_id = db.Column(
+        db.Integer,
+        db.ForeignKey("ingredient.id"),
+        nullable=False
+    )
+    employee_name = db.Column(db.Unicode(120), nullable=False)
+    quantity = db.Column(db.Float, nullable=False)
+    reason = db.Column(db.Unicode(255), nullable=False)
+    discarded_on = db.Column(db.Date, nullable=False)
+    created_at = db.Column(
+        db.DateTime,
+        default=utc_now,
+        nullable=False
+    )
+
+    ingredient = db.relationship("Ingredient", backref="discard_slips")
+
 
 class StocktakeSlip(db.Model):
     """Phiếu kiểm kho nguyên liệu."""

@@ -762,6 +762,19 @@ body.dashboard-page .main {
     color: var(--db-rose-dark);
 }
 
+.db-expiry-date {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+.db-expiry-date.is-expired {
+    color: var(--db-danger);
+}
+
+.db-expiry-date.is-expiring {
+    color: var(--db-amber);
+}
+
 /* Low-Stock Alert List */
 .db-stock-list {
     display: flex;

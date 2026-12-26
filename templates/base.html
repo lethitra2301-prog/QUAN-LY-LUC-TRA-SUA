@@ -45,7 +45,7 @@
     {% endif %}
   </nav>
 
-  <form method="POST" action="{{ url_for('auth.logout') }}">
+  <form class="logout-form" method="POST" action="{{ url_for('auth.logout') }}">
     <button class="logout" type="submit">Đăng xuất ↗</button>
   </form>
 </aside>

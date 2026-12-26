@@ -11,6 +11,17 @@ def test_migrate_inventory_schema_adds_supplier_id_idempotently():
         )
         connection.exec_driver_sql(
             """
+            CREATE TABLE ingredient (
+                id INTEGER PRIMARY KEY,
+                name VARCHAR(120) NOT NULL,
+                unit VARCHAR(30) NOT NULL DEFAULT 'kg',
+                quantity FLOAT NOT NULL DEFAULT 0,
+                min_quantity FLOAT NOT NULL DEFAULT 0
+            )
+            """
+        )
+        connection.exec_driver_sql(
+            """
             CREATE TABLE import_slip (
                 id INTEGER PRIMARY KEY,
                 slip_code VARCHAR(30) NOT NULL,
@@ -36,6 +47,11 @@ def test_migrate_inventory_schema_adds_supplier_id_idempotently():
         for column in inspect(engine).get_columns("import_slip")
     }
     assert "supplier_id" in columns
+    ingredient_columns = {
+        column["name"]
+        for column in inspect(engine).get_columns("ingredient")
+    }
+    assert "image_filename" in ingredient_columns
     foreign_keys = inspect(engine).get_foreign_keys("import_slip")
     assert any(
         foreign_key["constrained_columns"] == ["supplier_id"]
