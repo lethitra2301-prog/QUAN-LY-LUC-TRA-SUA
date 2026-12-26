@@ -381,6 +381,17 @@
     margin-bottom: 20px;
 }
 
+.inv-slip-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.inv-section-grid[hidden] {
+    display: none;
+}
+
 .inv-section-grid .inv-card {
     margin-bottom: 0;
 }
@@ -761,7 +772,29 @@
         </form>
     </section>
 
-    <div class="inv-section-grid">
+    <div class="inv-slip-tabs" role="tablist" aria-label="Phiếu kho">
+        <button id="inventory-import-tab" class="inv-btn" type="button"
+                role="tab" aria-selected="true" aria-controls="inventory-import-panel"
+                data-inventory-tab="import" tabindex="0">
+            📥 Nhập kho
+        </button>
+        <button id="inventory-export-tab" class="inv-btn inv-btn-secondary"
+                type="button" role="tab" aria-selected="false"
+                aria-controls="inventory-export-panel"
+                data-inventory-tab="export" tabindex="-1">
+            📤 Xuất kho
+        </button>
+        <button id="inventory-stocktake-tab" class="inv-btn inv-btn-secondary"
+                type="button" role="tab" aria-selected="false"
+                aria-controls="inventory-stocktake-panel"
+                data-inventory-tab="stocktake" tabindex="-1">
+            📋 Kiểm kho
+        </button>
+    </div>
+
+    <div id="inventory-import-panel" class="inv-section-grid"
+         role="tabpanel" aria-labelledby="inventory-import-tab"
+         data-inventory-panel="import" tabindex="0">
         <!-- Lập phiếu nhập kho -->
         <section class="inv-card">
             <h2 class="inv-card-title">📥 Lập phiếu nhập kho</h2>
@@ -947,7 +980,9 @@
 
     </div>
 
-    <div class="inv-section-grid">
+    <div id="inventory-export-panel" class="inv-section-grid"
+         role="tabpanel" aria-labelledby="inventory-export-tab"
+         data-inventory-panel="export" tabindex="0" hidden>
         <!-- Lập phiếu xuất kho -->
         <section class="inv-card">
             <h2 class="inv-card-title">📤 Lập phiếu xuất kho</h2>
@@ -1088,7 +1123,9 @@
         </section>
     </div>
 
-    <div class="inv-section-grid">
+    <div id="inventory-stocktake-panel" class="inv-section-grid"
+         role="tabpanel" aria-labelledby="inventory-stocktake-tab"
+         data-inventory-panel="stocktake" tabindex="0" hidden>
         <!-- Lập phiếu kiểm kho -->
         <section class="inv-card">
             <h2 class="inv-card-title">📋 Lập phiếu kiểm kho</h2>
@@ -1643,6 +1680,65 @@
 </div>
 
 <script>
+(function () {
+    const tabs = Array.from(
+        document.querySelectorAll("[data-inventory-tab]")
+    );
+    const panels = Array.from(
+        document.querySelectorAll("[data-inventory-panel]")
+    );
+
+    if (!tabs.length || !panels.length) return;
+
+    function activateTab(selectedTab, moveFocus) {
+        const selectedPanel = selectedTab.dataset.inventoryTab;
+
+        tabs.forEach(function (tab) {
+            const isSelected = tab === selectedTab;
+            tab.setAttribute("aria-selected", String(isSelected));
+            tab.tabIndex = isSelected ? 0 : -1;
+            tab.classList.toggle("inv-btn-secondary", !isSelected);
+        });
+
+        panels.forEach(function (panel) {
+            panel.hidden = panel.dataset.inventoryPanel !== selectedPanel;
+        });
+
+        if (moveFocus) selectedTab.focus();
+    }
+
+    tabs.forEach(function (tab, index) {
+        tab.addEventListener("click", function () {
+            activateTab(tab, false);
+        });
+
+        tab.addEventListener("keydown", function (event) {
+            let nextIndex;
+
+            if (event.key === "ArrowRight") {
+                nextIndex = (index + 1) % tabs.length;
+            } else if (event.key === "ArrowLeft") {
+                nextIndex = (index - 1 + tabs.length) % tabs.length;
+            } else if (event.key === "Home") {
+                nextIndex = 0;
+            } else if (event.key === "End") {
+                nextIndex = tabs.length - 1;
+            } else {
+                return;
+            }
+
+            event.preventDefault();
+            activateTab(tabs[nextIndex], true);
+        });
+    });
+
+    const selectedTab = tabs.find(function (tab) {
+        return tab.getAttribute("aria-selected") === "true";
+    }) || tabs[0];
+
+    activateTab(selectedTab, false);
+})();
+
 (function () {
     const rowsContainer = document.getElementById("import-slip-rows");
 

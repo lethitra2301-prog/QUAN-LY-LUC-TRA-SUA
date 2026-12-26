@@ -90,6 +90,21 @@ def test_inventory_page_shows_import_supplier_and_hides_movement_form(
     assert "Lịch sử kiểm kho" in page
 
 
+def test_inventory_slip_tabs_group_each_create_form_with_its_history(client):
+    login(client)
+
+    response = client.get("/inventory/")
+    page = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert 'data-inventory-tab="import" tabindex="0"' in page
+    assert 'data-inventory-tab="export" tabindex="-1"' in page
+    assert 'data-inventory-tab="stocktake" tabindex="-1"' in page
+    assert 'data-inventory-panel="import" tabindex="0"' in page
+    assert 'data-inventory-panel="export" tabindex="0" hidden' in page
+    assert 'data-inventory-panel="stocktake" tabindex="0" hidden' in page
+
+
 def test_adding_supplier_unlocks_import_slip_form(client, app):
     login(client)
     create_ingredient(app)
