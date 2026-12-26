@@ -709,6 +709,16 @@
     </section>
     {% endif %}
 
+    {% if not expired_batches and not expiring_batches %}
+    <section class="inv-card" aria-label="Cảnh báo hạn sử dụng nguyên liệu">
+        <h2 class="inv-card-title">⏰ Cảnh báo hạn sử dụng theo lô</h2>
+        <p class="inv-empty">
+            Không có lô nguyên liệu còn tồn nào đã hết hạn hoặc sẽ hết hạn
+            trong 7 ngày.
+        </p>
+    </section>
+    {% endif %}
+
     <!-- Thống kê kho -->
     <div class="inv-stats">
         <div class="inv-stat">

@@ -58,6 +58,8 @@ def test_inventory_page_after_login(client):
 
     assert response.status_code == 200
     assert "Định mức nguyên liệu theo sản phẩm" in page
+    assert "Cảnh báo hạn sử dụng theo lô" in page
+    assert "Không có lô nguyên liệu còn tồn nào" in page
     assert '<span class="nav-icon" aria-hidden="true">🏠</span>' in page
     assert '<span class="nav-icon" aria-hidden="true">🧋</span>' in page
     assert '<span class="nav-icon" aria-hidden="true">👥</span>' in page
