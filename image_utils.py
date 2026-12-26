@@ -9,6 +9,8 @@ ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
 
 
 def save_image_to_cloudinary(file, folder="products"):
+    current_app.logger.warning("DEBUG: DA GOI HAM save_image_to_cloudinary")
+
     """Upload an allowed image and return its secure URL and public ID."""
     if not file or not file.filename:
         return None
