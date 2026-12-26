@@ -1,4 +1,4 @@
-﻿
+
 <!doctype html>
 <html lang="vi">
 <head>
@@ -16,43 +16,41 @@
   <div class="user">Xin chào, {{ current_user_name }}</div>
 
   <nav>
-    <a href="{{ url_for('index') }}">⌂ Tổng quan</a>
-    <a href="{{ url_for('products.index') }}">🧋 Sản phẩm</a>
-    <a href="{{ url_for('customers.index') }}">♡ Khách hàng</a>
-
-    {% if session.get('role') == 'admin' %}
-    <a href="{{ url_for('employees.index') }}">♙ Nhân viên</a>
-    <a href="{{ url_for('shifts.index') }}">◷ Ca làm & phân ca</a>
-    {% endif %}
-
-    <a href="{{ url_for('orders.index') }}">▤ Đơn hàng</a>
-    <a href="/invoices/">▤ Hóa đơn</a>
-
     <a href="{{ url_for('index') }}">
       <span class="nav-icon" aria-hidden="true">🏠</span><span>Tổng quan</span>
     </a>
+
     <a href="{{ url_for('products.index') }}">
       <span class="nav-icon" aria-hidden="true">🧋</span><span>Sản phẩm</span>
     </a>
+
     <a href="{{ url_for('customers.index') }}">
       <span class="nav-icon" aria-hidden="true">👥</span><span>Khách hàng</span>
     </a>
+
     {% if session.get('role') == 'admin' %}
     <a href="{{ url_for('employees.index') }}">
       <span class="nav-icon" aria-hidden="true">👩‍🍳</span><span>Nhân viên</span>
     </a>
+
+    <a href="{{ url_for('shifts.index') }}">
+      <span class="nav-icon" aria-hidden="true">◷</span><span>Ca làm & phân ca</span>
+    </a>
     {% endif %}
+
     <a href="{{ url_for('orders.index') }}">
       <span class="nav-icon" aria-hidden="true">🛒</span><span>Đơn hàng</span>
     </a>
+
     <a href="/invoices/">
       <span class="nav-icon" aria-hidden="true">🧾</span><span>Hóa đơn</span>
     </a>
- fix
+
     {% if session.get('role') == 'admin' %}
     <a href="{{ url_for('inventory.index') }}">
       <span class="nav-icon" aria-hidden="true">📦</span><span>Kho nguyên liệu</span>
     </a>
+
     <a href="{{ url_for('reports.index') }}">
       <span class="nav-icon" aria-hidden="true">📊</span><span>Báo cáo</span>
     </a>
