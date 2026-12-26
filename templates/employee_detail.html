@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Hồ sơ nhân viên{% endblock %}
+
+{% block content %}
+<div class="topline">
+    <div>
+        <p class="eyebrow">QUẢN LÝ NHÂN SỰ</p>
+        <h1>Hồ sơ nhân viên</h1>
+        <p class="muted">Thông tin chi tiết của nhân viên tại quán.</p>
+    </div>
+
+    <a href="{{ url_for('employees.index') }}" class="btn secondary">
+        Quay lại danh sách
+    </a>
+</div>
+
+<div class="panel">
+    <h2>Thông tin cá nhân</h2>
+    <div class="stats">
+        <div>
+            <p class="muted">Mã nhân viên</p>
+            <h2>#{{ employee.id }}</h2>
+        </div>
+        <div>
+            <p class="muted">Họ và tên</p>
+            <h2>{{ employee.name }}</h2>
+        </div>
+        <div>
+            <p class="muted">Số điện thoại</p>
+            <h2>{{ employee.phone or 'Chưa cập nhật' }}</h2>
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>Thông tin công việc</h2>
+    <div class="stats">
+        <div>
+            <p class="muted">Chức vụ</p>
+            <h2>{{ employee.position or 'Nhân viên' }}</h2>
+        </div>
+        <div>
+            <p class="muted">Lương cơ bản</p>
+            <h2>{{ "{:,.0f}".format(employee.salary or 0) }} VNĐ</h2>
+        </div>
+        <div>
+            <p class="muted">Trạng thái làm việc</p>
+            {% if employee.active %}
+                <h2><span class="pill">Đang làm việc</span></h2>
+            {% else %}
+                <h2><span class="low">Đã nghỉ</span></h2>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <a href="{{ url_for('employees.form', item_id=employee.id) }}" class="btn">
+        Chỉnh sửa hồ sơ
+    </a>
+    <a href="{{ url_for('employees.index') }}" class="btn secondary">
+        Quay lại danh sách
+    </a>
+</div>
+{% endblock %}
