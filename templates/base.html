@@ -6,28 +6,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Quán Lục Trà Sữa{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-nav.css') }}">
   {% block extra_css %}{% endblock %}
 </head>
 
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% if session.get('user_id') %}has-sidebar{% endif %} {% block body_class %}{% endblock %}">
 {% if session.get('user_id') %}
+<button class="sidebar-toggle" type="button" aria-expanded="false"
+        aria-controls="primary-navigation" aria-label="Mở menu điều hướng">
+  <span aria-hidden="true">☰</span>
+</button>
 <aside class="sidebar">
   <div class="brand">🍵 <span>QUÁN LỤC<br>TRÀ SỮA</span></div>
   <div class="user">Xin chào, {{ current_user_name }}</div>
 
-  <nav>
-    <a href="{{ url_for('index') }}">⌂ Tổng quan</a>
-    <a href="{{ url_for('products.index') }}">🧋 Sản phẩm</a>
-    <a href="{{ url_for('customers.index') }}">♡ Khách hàng</a>
-
-    {% if session.get('role') == 'admin' %}
-    <a href="{{ url_for('employees.index') }}">♙ Nhân viên</a>
-    <a href="{{ url_for('shifts.index') }}">◷ Ca làm & phân ca</a>
-    {% endif %}
-
-    <a href="{{ url_for('orders.index') }}">▤ Đơn hàng</a>
-    <a href="/invoices/">▤ Hóa đơn</a>
-
+  <nav id="primary-navigation" aria-label="Điều hướng chính">
     <a href="{{ url_for('index') }}">
       <span class="nav-icon" aria-hidden="true">🏠</span><span>Tổng quan</span>
     </a>
@@ -48,8 +41,10 @@
     <a href="/invoices/">
       <span class="nav-icon" aria-hidden="true">🧾</span><span>Hóa đơn</span>
     </a>
- fix
     {% if session.get('role') == 'admin' %}
+    <a href="{{ url_for('shifts.index') }}">
+      <span class="nav-icon" aria-hidden="true">◷</span><span>Ca làm & phân ca</span>
+    </a>
     <a href="{{ url_for('inventory.index') }}">
       <span class="nav-icon" aria-hidden="true">📦</span><span>Kho nguyên liệu</span>
     </a>
@@ -63,6 +58,8 @@
     <button class="logout" type="submit">Đăng xuất ↗</button>
   </form>
 </aside>
+<button class="sidebar-backdrop" type="button"
+        aria-label="Đóng menu điều hướng" hidden></button>
 {% endif %}
 
 <main class="{% if session.get('user_id') %}main{% else %}main-auth{% endif %}">
@@ -75,5 +72,8 @@
   {% block content %}{% endblock %}
 </main>
 
+{% if session.get('user_id') %}
+<script src="{{ url_for('static', filename='js/mobile-nav.js') }}" defer></script>
+{% endif %}
 </body>
 </html>
