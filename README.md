@@ -1,4 +1,4 @@
-
+# NHÓM 18
 # QUÁN LỤC TRÀ SỮA – HỆ THỐNG QUẢN LÝ QUÁN TRÀ SỮA
 
 Dự án bài tập nhóm xây dựng hệ thống quản lý quán Lục Trà Sữa bằng Python Flask, SQL Server và HTML/CSS/JavaScript.
@@ -77,41 +77,6 @@ Phân quyền hiện tại của hệ thống:
 - **Quản lý mã nguồn:** Git và GitHub.
 - **Quản lý công việc:** Jira theo mô hình Scrum-Agile.
 
-## 5. Cấu trúc thư mục dự án
-
-```text
-QUAN-LUC-TRA-SUA/
-│
-├── app.py
-├── config.py
-├── models.py
-├── init_db.py
-├── auth.py
-├── products.py
-├── customers.py
-├── employees.py
-├── orders.py
-├── inventory.py
-├── notifications.py
-├── reports.py
-│
-├── templates/
-├── static/
-├── tests/
-└── docs/
-```
-
-## 6. Phân công thành viên
-
-| Thành viên | Phân công | Công việc chính |
-|---|---|---|
-| Người 1 | Nền tảng và tài khoản | Cấu hình dự án, database, đăng nhập, đăng ký và phân quyền |
-| Người 2 | Quản lý sản phẩm | Quản lý danh mục, thêm, sửa, xóa và tìm kiếm sản phẩm |
-| Người 3 | Khách hàng và nhân viên | Quản lý thông tin khách hàng và nhân viên |
-| Người 4 | Giỏ hàng và đơn hàng | Quản lý giỏ hàng, tạo đơn hàng, chi tiết đơn hàng và hóa đơn |
-| Người 5 | Thanh toán và kho | Xử lý thanh toán, khuyến mãi và quản lý nhập kho, tồn kho |
-| Người 6 | Quản trị và báo cáo | Quản lý hệ thống, thống kê, báo cáo, kiểm thử và tài liệu |
-
 ## 7. Quy trình làm việc nhóm
 
 Nhóm thực hiện dự án theo mô hình Scrum-Agile.
@@ -129,86 +94,140 @@ Nhóm thực hiện dự án theo mô hình Scrum-Agile.
 - Sử dụng Pull Request để tích hợp code.
 - Kiểm tra và xử lý xung đột trước khi merge.
 
-## 8. Đóng góp của thành viên 5
 
-### Quản lý kho và báo cáo
+### MÔ TẢ
+·Mô tả: Dự án hướng đến việc số hóa quy trình quản lý và bán hàng tại các quán trà sữa,giúp thay thế các quản lý thủ công bằng sổ sách hoặc Excel. Dành cho Chủ quán, nhân viên của quán.Các chúc năng chính : đăng nhập, phân quyền, quản lý sản phẩm, danh mục,đơn hàng, khách hàng, nhân viên, thống kê....
 
-Các file đã thực hiện:
+·Công nghệ: 
+Ngôn ngữ lập trình: Python, HTML5, CSS3, JavaScript.
 
-| STT | File | Nội dung đóng góp |
-|---|---|---|
-| 1 | `inventory.py` | Xây dựng chức năng quản lý kho nguyên liệu |
-| 2 | `reports.py` | Xây dựng chức năng thống kê và báo cáo |
-| 3 | `templates/inventory.html` | Thiết kế giao diện quản lý kho |
-| 4 | `templates/reports.html` | Thiết kế giao diện báo cáo |
+Backend: Flask (Python).
 
-### Lịch sử commit minh chứng
+Frontend: HTML, CSS, JavaScript, Bootstrap 5.
 
-- `8f37645` – feat: Add inventory management
-- `9423753` – feat: Add sales reports
-- `73a47ff` – feat: Design inventory interface
-- `6dd8e1b` – feat: Design reports interface
-- `2df1703` – docs: Add member 5 contribution to README
+Cơ sở dữ liệu: Microsoft SQL Server.
 
-Các thay đổi chức năng đã được tích hợp vào dự án thông qua Pull Request #5. Các commit trên nhánh minh chứng được sử dụng để thể hiện quá trình thực hiện từng phần công việc.
+Quản lý mã nguồn:  GitHub.
 
-  --- 
-  
-**Kết quả mong đợi:** Hoàn thiện hệ thống quản lý quán Lục Trà Sữa với các chức năng nghiệp vụ cơ bản, hỗ trợ quản lý hoạt động kinh doanh và thực hành quy trình phát triển phần mềm theo Scrum-Agile.
+Quản lý dự án: Jira
 
-## 9. Đóng góp của thành viên 1
+Link Jira: https://dauthihoaian.atlassian.net/jira/software/projects/LUCTRASUA/boards/4/backlog?atlOrigin=eyJpIjoiOGExYzYwMzJmYTA4NGE5ZGIyM2Y5NGE5MWVlYzg4OWQiLCJwIjoiaiJ9
 
-### Nền tảng dự án, tài khoản và phân quyền
+Web công khai:https://quanluc-tra-sua.onrender.com/
 
-Các file đã thực hiện:
+# CÀI ĐẶT VÀ CHẠY 
+1. Yêu cầu hệ thống
+Để chạy dự án, máy tính cần cài đặt:
+Python: Phiên bản 3.13.x
+Hệ quản trị cơ sở dữ liệu: Microsoft SQL Server (SQL Server Express hoặc phiên bản tương đương).
+SQL Server Management Studio (SSMS): Quản lý cơ sở dữ liệu.
+ODBC Driver 18 for SQL Server: Kết nối Python với SQL Server.
+Visual Studio Code: Môi trường lập trình.
+Git: Quản lý và tải mã nguồn.
+2. Cài đặt thư viện
 
-| STT | File | Nội dung đóng góp |
-|---|---|---|
-| 1 | `config.py` | Cấu hình dự án, đọc biến môi trường từ file `.env` |
-| 2 | `models.py` | Xây dựng model User và các model nghiệp vụ dùng chung |
-| 3 | `init_db.py` | Khởi tạo database, tài khoản mặc định và dữ liệu mẫu |
-| 4 | `auth.py`, `member1_auth/` | Đăng ký, đăng nhập, đăng xuất và phân quyền theo vai trò |
-| 5 | `templates/login.html`, `templates/register.html` | Giao diện đăng nhập và đăng ký tài khoản |
-| 6 | `tests/test_auth*.py`, `tests/test_register.py`, `tests/test_permissions.py`, `tests/test_route_permissions.py` | Kiểm thử tài khoản và phân quyền |
+Bước 1: Clone dự án từ GitHub:
 
-Ghi chú hoàn thiện trong đợt làm lại trên nhánh `fix`:
+git clone -b fix https://github.com/lethitra2301-prog/QUAN-LY-LUC-TRA-SUA.git
 
-- Áp dụng phân quyền thực tế trên route: quản lý nhân viên, kho nguyên liệu, báo cáo và thêm/sửa/xóa sản phẩm yêu cầu vai trò admin; các menu quản trị được ẩn với tài khoản staff.
-- Bổ sung liên kết đăng ký tài khoản trên trang đăng nhập.
-- Thay `datetime.utcnow()` (đã deprecated trên Python 3.13) bằng `datetime.now(timezone.utc)`.
-- `init_db.py` khởi tạo thêm tài khoản staff và dữ liệu mẫu kho, khách hàng, nhân viên.
-- Bổ sung kiểm thử CRUD khách hàng, nhân viên và phân quyền cấp route.
+Bước 2: Di chuyển vào thư mục dự án:
 
-## 10. Hướng dẫn chạy dự án
+cd QUAN-LY-LUC-TRA-SUA
 
-1. Cài đặt thư viện:
+Bước 3: Tạo môi trường ảo Python:
 
-```powershell
-pip install -r requirements.txt
-```
+python -m venv .venv
 
-2. Chọn cách kết nối database:
+Kích hoạt môi trường trên Windows (PowerShell):
 
-- **Chạy cục bộ với dữ liệu mẫu (mặc định):** không cần tạo `.env` hoặc đặt `DATABASE_URL`. Khi chạy `py app.py`, ứng dụng tự tạo SQLite tại `instance/quan_luc_tra_sua.sqlite` và dữ liệu mẫu nếu database còn trống. Tài khoản mẫu: `admin` / `Admin@123` hoặc `staff` / `Staff@123`. Mỗi máy có bản dữ liệu riêng; thay đổi không tự đồng bộ giữa các máy.
-- **Dùng database SQL Server riêng trên máy:** tạo `.env` theo `.env.example`, điều chỉnh `SERVER` trỏ tới instance SQL Server (ví dụ `localhost\SQLEXPRESS`) và `DATABASE` trùng với database đã tạo (`QuanLucTraSua`). Sau đó tạo schema và dữ liệu mẫu:
+.\.venv\Scripts\Activate.ps1
 
-```powershell
+Bước 4: Cài đặt các thư viện:
+
+python -m pip install -r requirements.txt
+
+Các thư viện chính bao gồm Flask, Flask-SQLAlchemy, SQLAlchemy, pyodbc, python-dotenv và các thư viện hỗ trợ khác.
+
+3. Tạo cơ sở dữ liệu
+
+Dự án sử dụng Microsoft SQL Server để lưu trữ dữ liệu khi chạy trên máy Windows.
+
+Bước 1: Mở SQL Server Management Studio (SSMS).
+
+Bước 2: Kết nối đến SQL Server, ví dụ:
+
+localhost\SQLEXPRESS
+
+Bước 3: Tạo cơ sở dữ liệu:
+
+CREATE DATABASE QuanLucTraSua;
+GO
+
+Bước 4: Trong thư mục dự án, tạo file .env từ .env.example:
+
+Copy-Item .env.example .env
+
+Cấu hình kết nối trong .env:
+
+SECRET_KEY=change-this-secret-key
+ 
+DATABASE_URL=mssql+pyodbc:///?odbc_connect=DRIVER%3D%7BODBC+Driver+18+for+SQL+Server%7D%3BSERVER%3Dlocalhost%5CSQLEXPRESS%3BDATABASE%3DQuanLucTraSua%3BTrusted_Connection%3Dyes%3BTrustServerCertificate%3Dyes
+
+Thay đổi tên SQL Server cho phù hợp với máy tính.
+
+Bước 5: Khởi tạo các bảng dữ liệu:
+
 python init_db.py
-```
 
-3. Chạy ứng dụng:
+Dự án cũng cung cấp file database.sql để tham khảo cấu trúc cơ sở dữ liệu. Cần kiểm tra tính tương thích trước khi chạy script SQL trên database đã được khởi tạo.
 
-```powershell
+4. Chạy chương trình
+
+Sau khi hoàn tất cài đặt, mở Terminal trong Visual Studio Code và chạy:
+
 python app.py
-```
 
-Mở trình duyệt tại `http://127.0.0.1:5000`. Với database SQL Server riêng, tài khoản mẫu do `init_db.py` tạo:
+Nếu ứng dụng không tự khởi động máy chủ Flask, sử dụng:
 
-- Quản trị: `admin` / `Admin@123`
-- Nhân viên: `staff` / `Staff@123`
+python -m flask --app app run --debug
 
-4. Chạy kiểm thử:
+Sau khi chương trình khởi động thành công, truy cập:
 
-```powershell
-python -m pytest tests -q
-```
+http://127.0.0.1:5000/
+Hệ thống cung cấp các chức năng quản lý tài khoản, sản phẩm, khách hàng, nhân viên, đơn hàng, hóa đơn, kho nguyên liệu và báo cáo thống kê.
+
+5. Tài khoản dùng thử
+Chạy dự án:
+Tên tài khoản:admin/Admin@123
+web render:admin/admin123456789
+Thành viên
+
+Mã SV     | Họ Tên                |GitHub              |Email commit                       |Vai trò
+
+25S1020107|Lê Thị Trà           |  lethitra2301-prog |lethitra2301@gmail.com            |Nhóm trưởng
+
+25S1020001|Đậu Thị Hoài An      |  DauThiHoaiAn17   |dauan141@gmail.com                |Thành viên
+
+25S1020061|Nguyễn Ngọc Khánh Linh|khanhlinh14010     |khanhlinhnguyenngoc07@gmail.com    |Thành viên
+
+25S1020071|Nguyễn Hồ Hà My       |nguyenhohamy2007   |nguyenhohamy2007as@gmail.com    |Thành viên
+
+25S1020108|Phan Thị Quỳnh Trang  |  TrangPhan-lgmt    | miny06535@gmail.com            |Thành viên
+
+25S1020099|Nguyễn Thị Diệu Thảo  |miaocao07           |nguyenthidieuthao07@gmail.com    |Thành viên
+Phân công và đóng góp
+
+Mã SV     |Họ và tên             |Nhiệm vụ chính                        |PR tiêu biểu              |Đóng góp (%)
+
+25S1020107 |Lê Thị Trà           | Khỏi tạo dự án,đăng nhập, phân quyền | #26,#38,#48,#59             |  100
+                                 
+25S1020001 |Đậu Thị Hoài An  |Quản lý đơn hàng và hóa đơn,              | #4, #12, #17, #57, #58,#73|100
+                                sửa lỗi, tạo web bằng render.com
+25S1020061 |Nguyễn Ngọc Khánh Linh|Quản lý kho và thống kê                |#5, #13, #30, #55, #71      |   100
+
+25S1020071 |Nguyễn Hồ Hà My       |giao diện, kiểm thử, tài liệu                    |#2, #8, #52, #53            |   100
+
+25S1020108 |Phan Thị Quỳnh Trang  |quản lý khách hàng nhân viên           |#7, #11, #76, #83,#86       |   100
+
+25S1020099 |Nguyễn Thị Diệu Thảo  |quản lý sản phẩm                       |#19, #31, #35, #64, #75     |   100
+Ghi chú: Không có
