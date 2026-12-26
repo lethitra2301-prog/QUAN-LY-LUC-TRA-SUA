@@ -22,6 +22,7 @@ SESSION_KEYS = (
     "username",
     "full_name",
     "role",
+    "employee_id",
 )
 
 auth_bp = Blueprint("member1_auth", __name__)
@@ -33,6 +34,7 @@ def _establish_session(user):
     session["username"] = user.username
     session["full_name"] = user.full_name
     session["role"] = user.role
+    session["employee_id"] = user.employee_id
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])

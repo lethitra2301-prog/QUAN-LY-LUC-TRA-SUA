@@ -12,6 +12,7 @@ class User:
     role: str
     is_active: bool
     created_at: Optional[datetime] = None
+    employee_id: Optional[int] = None
 
     @property
     def is_admin(self) -> bool:

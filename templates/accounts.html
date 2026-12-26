@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Quản lý tài khoản{% endblock %}
+
+{% block content %}
+<div class="topline">
+    <div>
+        <p class="eyebrow">QUẢN TRỊ HỆ THỐNG</p>
+        <h1>Tài khoản người dùng</h1>
+        <p class="muted">Tạo, khóa và đặt lại mật khẩu cho tài khoản nhân viên.</p>
+    </div>
+</div>
+
+<section class="panel">
+    <h2>Tạo tài khoản</h2>
+    <form method="POST" action="{{ url_for('accounts.add') }}" class="form-grid">
+        <label>
+            Tên đăng nhập
+            <input name="username" maxlength="50" required autocomplete="username">
+        </label>
+        <label>
+            Họ và tên
+            <input name="full_name" maxlength="120" required>
+        </label>
+        <label>
+            Mật khẩu
+            <input type="password" name="password" minlength="6" required
+                   autocomplete="new-password">
+        </label>
+        <label>
+            Vai trò
+            <select name="role" required>
+                <option value="staff">Nhân viên</option>
+                <option value="admin">Quản trị viên</option>
+            </select>
+        </label>
+        <label>
+            Nhân viên liên kết
+            <select name="employee_id">
+                <option value="">Chưa liên kết</option>
+                {% for employee in employees %}
+                <option value="{{ employee.id }}">
+                    {{ employee.name }} — {{ employee.position or "Nhân viên" }}
+                </option>
+                {% endfor %}
+            </select>
+        </label>
+        <div class="full-width">
+            <button type="submit" class="btn">Tạo tài khoản</button>
+        </div>
+    </form>
+    <p class="muted">
+        Tài khoản chưa liên kết nhân viên sẽ không thể chấm công.
+    </p>
+</section>
+
+<section class="panel">
+    <h2>Danh sách tài khoản</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Tài khoản</th>
+                    <th>Vai trò</th>
+                    <th>Nhân viên</th>
+                    <th>Trạng thái</th>
+                    <th>Liên kết nhân viên</th>
+                    <th>Đặt lại mật khẩu</th>
+                    <th>Trạng thái tài khoản</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ user.full_name }}<small>{{ user.username }}</small></td>
+                    <td>{{ "Quản trị viên" if user.role == "admin" else "Nhân viên" }}</td>
+                    <td>{{ user.employee.name if user.employee else "Chưa liên kết" }}</td>
+                    <td>{{ "Đang hoạt động" if user.active else "Đã khóa" }}</td>
+                    <td>
+                        <form method="POST"
+                              action="{{ url_for('accounts.link_employee', user_id=user.id) }}">
+                            <select name="employee_id" aria-label="Nhân viên liên kết với {{ user.username }}">
+                                <option value="">Chưa liên kết</option>
+                                {% for employee in employees %}
+                                <option value="{{ employee.id }}"
+                                        {% if user.employee_id == employee.id %}selected{% endif %}>
+                                    {{ employee.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn secondary">Lưu</button>
+                        </form>
+                    </td>
+                    <td>
+                        <form method="POST"
+                              action="{{ url_for('accounts.reset_password', user_id=user.id) }}">
+                            <label for="password-{{ user.id }}">
+                                Mật khẩu mới cho {{ user.username }}
+                            </label>
+                            <input id="password-{{ user.id }}" type="password"
+                                   name="password" minlength="6" required
+                                   autocomplete="new-password">
+                            <button type="submit" class="btn secondary">Đặt lại</button>
+                        </form>
+                    </td>
+                    <td>
+                        <form method="POST"
+                              action="{{ url_for('accounts.toggle_active', user_id=user.id) }}">
+                            <button type="submit" class="btn {% if user.active %}danger{% else %}secondary{% endif %}">
+                                {{ "Khóa" if user.active else "Mở khóa" }}
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7">Chưa có tài khoản nào.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

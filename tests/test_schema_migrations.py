@@ -1,6 +1,60 @@
 from sqlalchemy import create_engine, inspect
 
-from schema_migrations import migrate_inventory_schema, migrate_order_schema
+from schema_migrations import (
+    migrate_inventory_schema,
+    migrate_order_schema,
+    migrate_user_employee_schema,
+)
+
+
+def test_migrate_user_employee_schema_adds_nullable_column_and_unique_index():
+    engine = create_engine("sqlite://")
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "CREATE TABLE employee (id INTEGER PRIMARY KEY)"
+        )
+        connection.exec_driver_sql(
+            """
+            CREATE TABLE user (
+                id INTEGER PRIMARY KEY,
+                username VARCHAR(50) NOT NULL,
+                password_hash VARCHAR(255) NOT NULL,
+                full_name VARCHAR(120) NOT NULL,
+                role VARCHAR(20) NOT NULL,
+                active BOOLEAN NOT NULL
+            )
+            """
+        )
+        connection.exec_driver_sql(
+            """
+            INSERT INTO user (
+                id, username, password_hash, full_name, role, active
+            ) VALUES (1, 'legacy', 'hash', 'Legacy User', 'staff', 1)
+            """
+        )
+
+    migrate_user_employee_schema(engine)
+    migrate_user_employee_schema(engine)
+
+    columns = {
+        column["name"]
+        for column in inspect(engine).get_columns("user")
+    }
+    assert "employee_id" in columns
+    assert any(
+        index["name"] == "uq_user_employee_id" and index["unique"]
+        for index in inspect(engine).get_indexes("user")
+    )
+    assert any(
+        foreign_key["constrained_columns"] == ["employee_id"]
+        and foreign_key["referred_table"] == "employee"
+        for foreign_key in inspect(engine).get_foreign_keys("user")
+    )
+    with engine.connect() as connection:
+        assert connection.exec_driver_sql(
+            "SELECT employee_id FROM user WHERE id = 1"
+        ).scalar_one() is None
+    engine.dispose()
 
 
 def test_migrate_inventory_schema_adds_supplier_id_idempotently():

@@ -17,6 +17,16 @@ class User(db.Model):
     full_name = db.Column(db.Unicode(120), nullable=False)
     role = db.Column(db.String(20), nullable=False, default="staff")
     active = db.Column(db.Boolean, nullable=False, default=True)
+    employee_id = db.Column(
+        db.Integer,
+        db.ForeignKey("employee.id"),
+        nullable=True
+    )
+    employee = db.relationship("Employee")
+
+    __table_args__ = (
+        db.Index("uq_user_employee_id", "employee_id", unique=True),
+    )
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)

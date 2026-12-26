@@ -21,4 +21,5 @@ def get_user_by_username(username: str):
         full_name=user.full_name,
         role=user.role,
         is_active=bool(user.active),
+        employee_id=user.employee_id,
     )

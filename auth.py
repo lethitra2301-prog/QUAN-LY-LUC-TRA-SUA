@@ -32,6 +32,7 @@ def login():
         session["username"] = user.username
         session["full_name"] = user.full_name
         session["role"] = user.role
+        session["employee_id"] = user.employee_id
 
         flash("Đăng nhập thành công!", "success")
         return redirect("/")
