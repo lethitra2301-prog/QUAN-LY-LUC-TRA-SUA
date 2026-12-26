@@ -1,38 +1,45 @@
-KẾT QUẢ KIỂM THỬ - QUẢN LÝ LỤC TRÀ SỮA
+﻿KẾT QUẢ KIỂM THỬ - QUẢN LÝ LỤC TRÀ SỮA
 ======================================
 
 Công cụ: Python 3.13.14, Pytest 9.2.0
 Người thực hiện: Thành viên 6
-Ngày kiểm thử: 25/12/2026
+Ngày kiểm thử: 26/12/2026
 
 Lệnh kiểm thử:
 python -m pytest -q
 
 TỔNG HỢP KẾT QUẢ
 ----------------
-Tổng số test case: 148
-Passed: 148
+Tổng số test case Passed: 205
+Passed: 205
 Failed: 0
 Tỷ lệ Passed: 100%
 
 Thông tin bổ sung:
-- 18 warnings.
+- 0 warnings hiển thị trong kết quả kiểm thử.
 - 3 subtests passed.
-- Thời gian chạy: 56,45 giây.
+- Thời gian chạy: 82,64 giây.
 
 CÁC CẢNH BÁO ĐƯỢC GHI NHẬN
 --------------------------
-- 16 LegacyAPIWarning liên quan đến Query.get() đã lỗi thời trong SQLAlchemy 2.0.
+Trong lần kiểm thử ngày 26/12/2026, lệnh kiểm thử
+không hiển thị cảnh báo nào.
+
+Các cảnh báo ở lần kiểm thử trước gồm:
+- 16 LegacyAPIWarning liên quan đến Query.get()
+  đã lỗi thời trong SQLAlchemy 2.0.
 - 2 DeprecationWarning liên quan đến datetime.utcnow()
   tại invoices.py:321.
 
-Các cảnh báo không làm test case thất bại và cần được
-thành viên phụ trách mã nguồn liên quan xem xét.
+Chưa có đủ căn cứ để kết luận các cảnh báo cũ đã được
+xử lý triệt để. Thành viên phụ trách mã nguồn liên quan
+cần tiếp tục theo dõi.
 
 KẾT LUẬN
 --------
-Có 148/148 test case đạt yêu cầu, tương ứng tỷ lệ Passed 100%.
+Có 205/205 test case đạt yêu cầu, tương ứng tỷ lệ Passed 100%.
 Không ghi nhận test case thất bại trong lần kiểm thử này.
+Có 3 subtests thành công. Thời gian chạy là 82,64 giây.
 
 Thành viên 6 thực hiện kiểm thử, ghi nhận và báo cáo kết quả,
 không tự ý sửa code chức năng của thành viên khác.

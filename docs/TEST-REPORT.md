@@ -1,4 +1,4 @@
-# TEST REPORT – QUẢN LÝ LỤC TRÀ SỮA
+﻿# TEST REPORT – QUẢN LÝ LỤC TRÀ SỮA
 
 ## 1. Thông tin chung
 
@@ -6,7 +6,7 @@
 - **Hạng mục:** Kiểm thử phần mềm
 - **Người thực hiện:** Thành viên 6
 - **Công cụ:** Python 3.13.14, Pytest 9.2.0
-- **Ngày kiểm thử:** 25/12/2026
+- **Ngày kiểm thử:** 26/12/2026
 
 ## 2. Mục tiêu và phạm vi kiểm thử
 
@@ -31,46 +31,42 @@ python -m pytest -q
 
 | Nội dung | Kết quả |
 |---|---:|
-| Tổng số test case | 148 |
-| Passed | 148 |
+| Tổng số test case Passed | 205 |
 | Failed | 0 |
 | Tỷ lệ Passed | 100% |
-| Warnings | 18 |
+| Warnings hiển thị | 0 |
 | Subtests thành công | 3 |
-| Thời gian chạy | 56,45 giây |
+| Thời gian chạy | 82,64 giây |
 
 ### 3.2. Các cảnh báo
 
-Quá trình kiểm thử ghi nhận 18 warnings, gồm:
+Trong lần kiểm thử ngày 26/12/2026, kết quả chạy lệnh `python -m pytest -q` không hiển thị cảnh báo nào.
 
-- 16 cảnh báo `LegacyAPIWarning` liên quan đến việc sử dụng `Query.get()` đã bị đánh dấu lỗi thời trong SQLAlchemy 2.0.
-- 2 cảnh báo `DeprecationWarning` liên quan đến `datetime.utcnow()` tại `invoices.py:321`.
-
-Các cảnh báo trên không làm test case thất bại. Cần được thành viên phụ trách các phần mã nguồn liên quan xem xét trong quá trình bảo trì.
+Các cảnh báo được ghi nhận ở lần kiểm thử trước chưa được xem là đã xử lý triệt để nếu chưa kiểm tra lại nguyên nhân trong mã nguồn.
 
 ## 4. Phân tích kết quả
 
-- Toàn bộ 148 test case đều đạt.
+- Toàn bộ 205 test case đều đạt.
 - Không ghi nhận test case thất bại trong lần chạy này.
-- Các lỗi từng được ghi nhận ở những lần kiểm thử trước hiện không tái hiện trong bộ kiểm thử ngày 25/12/2026.
+- Có 3 subtests thành công.
 - Kết quả kiểm thử tự động phản ánh trạng thái của mã nguồn và môi trường kiểm thử tại thời điểm chạy; chưa thay thế cho việc kiểm thử nghiệm thu toàn bộ hệ thống.
 
 ## 5. Đánh giá
 
 - Tỷ lệ Passed đạt 100%.
 - Không có test case Failed.
-- Còn 18 warnings cần được xem xét và xử lý phù hợp.
-- Bộ kiểm thử đã chạy thành công, tuy nhiên cần tiếp tục kiểm thử trên môi trường triển khai thực tế trước khi nghiệm thu.
+- Bộ kiểm thử đã chạy thành công trên môi trường kiểm thử hiện tại.
+- Cần tiếp tục kiểm thử trên môi trường triển khai thực tế trước khi nghiệm thu.
 
 ## 6. Kết luận và kiến nghị
 
-Lần kiểm thử ngày 25/12/2026 ghi nhận 148/148 test case thành công, tương ứng tỷ lệ Passed 100%. Quá trình chạy có 18 warnings và 3 subtests thành công.
+Lần kiểm thử ngày 26/12/2026 ghi nhận 205 test case thành công, không có test case thất bại và có 3 subtests thành công. Thời gian thực hiện là 82,64 giây.
 
-Thành viên 6 đã thực hiện kiểm thử tự động, tổng hợp kết quả và ghi nhận các cảnh báo cần theo dõi.
+Thành viên 6 đã thực hiện kiểm thử tự động, tổng hợp kết quả và cập nhật báo cáo kiểm thử theo trạng thái mới nhất của dự án.
 
 **Kiến nghị:**
 
-- Tiếp tục theo dõi và xử lý các warnings.
+- Tiếp tục theo dõi chất lượng mã nguồn.
 - Kiểm thử lại trên môi trường triển khai thực tế.
 - Duy trì cập nhật bộ test khi chức năng phần mềm thay đổi.
 - Phối hợp với các thành viên phụ trách để kiểm tra lại khi có bản cập nhật mới.
