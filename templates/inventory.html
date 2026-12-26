@@ -845,6 +845,35 @@
                 {% endif %}
             </p>
             {% endif %}
+
+            <details class="inv-edit" {% if not suppliers %}open{% endif %}>
+                <summary>➕ Thêm nhà cung cấp</summary>
+
+                <form class="inv-edit-form" method="POST"
+                      action="{{ url_for('inventory.add_supplier') }}">
+                    <div class="inv-field">
+                        <label for="supplier-name">Tên nhà cung cấp</label>
+                        <input id="supplier-name" type="text" name="name"
+                               maxlength="120" required>
+                    </div>
+
+                    <div class="inv-field">
+                        <label for="supplier-phone">Số điện thoại</label>
+                        <input id="supplier-phone" type="tel" name="phone"
+                               maxlength="20">
+                    </div>
+
+                    <div class="inv-field">
+                        <label for="supplier-address">Địa chỉ</label>
+                        <input id="supplier-address" type="text" name="address"
+                               maxlength="255">
+                    </div>
+
+                    <button class="inv-btn inv-btn-secondary" type="submit">
+                        Lưu nhà cung cấp
+                    </button>
+                </form>
+            </details>
         </section>
 
         <!-- Lịch sử phiếu nhập kho -->
