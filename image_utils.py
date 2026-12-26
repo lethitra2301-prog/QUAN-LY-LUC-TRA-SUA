@@ -25,6 +25,15 @@ def save_image_to_cloudinary(file, folder="products"):
         current_app.config.get("CLOUDINARY_API_KEY"),
         current_app.config.get("CLOUDINARY_API_SECRET"),
     )
+
+    current_app.logger.warning(
+        "CLOUDINARY CONFIG STATUS: "
+        "CLOUD_NAME=%s | API_KEY=%s | API_SECRET=%s",
+        bool(required_settings[0]),
+        bool(required_settings[1]),
+        bool(required_settings[2]),
+    )
+
     if not all(required_settings):
         raise ValueError(
             "Chưa cấu hình Cloudinary. Vui lòng kiểm tra CLOUDINARY_CLOUD_NAME, "
