@@ -11,6 +11,7 @@ from employees import employees_bp
 from orders import orders_bp
 from inventory import inventory_bp
 from reports import reports_bp
+from shifts import shifts_bp
 
 
 @pytest.fixture
@@ -38,16 +39,11 @@ def app():
     app.register_blueprint(orders_bp)
     app.register_blueprint(inventory_bp)
     app.register_blueprint(reports_bp)
+    app.register_blueprint(shifts_bp)
 
     @app.route("/", endpoint="index")
     def test_dashboard():
         return "Tổng quan cửa hàng"
-
-    app.add_url_rule(
-        "/test-shifts/",
-        endpoint="shifts.index",
-        view_func=lambda: "Ca làm"
-    )
 
     with app.app_context():
         db.create_all()
