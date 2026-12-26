@@ -7,6 +7,7 @@
   <title>{% block title %}Quán Lục Trà Sữa{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-nav.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/notifications.css') }}">
   {% block extra_css %}{% endblock %}
 </head>
 
@@ -43,6 +44,15 @@
     {% endif %}
     <a href="{{ url_for('orders.index') }}">
       <span class="nav-icon" aria-hidden="true">🛒</span><span>Đơn hàng</span>
+    </a>
+    <a href="{{ url_for('notifications.index') }}" class="notification-nav-link">
+      <span class="nav-icon" aria-hidden="true">🔔</span><span>Thông báo</span>
+      {% if notification_unread_count %}
+      <span class="notification-count"
+            aria-label="{{ notification_unread_count }} thông báo chưa đọc">
+        {{ notification_unread_count }}
+      </span>
+      {% endif %}
     </a>
     <a href="/invoices/">
       <span class="nav-icon" aria-hidden="true">🧾</span><span>Hóa đơn</span>

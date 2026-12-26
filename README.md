@@ -58,12 +58,15 @@ Phân quyền hiện tại của hệ thống:
 - Quản lý nhập kho nguyên liệu.
 - Theo dõi số lượng tồn kho.
 - Cập nhật biến động hàng hóa.
+- Nhận thông báo nguyên liệu sắp hết, lô sắp hết hạn và hóa đơn chưa thanh toán.
+- Đánh dấu đã đọc hoặc ẩn thông báo theo từng tài khoản.
 
 ### 3.6. Thống kê và báo cáo
 - Thống kê doanh thu.
 - Thống kê sản phẩm bán chạy.
 - Theo dõi tình hình kinh doanh.
 - Hỗ trợ quản lý kho và nguyên liệu.
+- Theo dõi chi phí nguyên liệu và lãi gộp theo kỳ báo cáo.
 
 ## 4. Công nghệ sử dụng
 
@@ -89,6 +92,7 @@ QUAN-LUC-TRA-SUA/
 ├── employees.py
 ├── orders.py
 ├── inventory.py
+├── notifications.py
 ├── reports.py
 │
 ├── templates/

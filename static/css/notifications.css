@@ -1,0 +1,16 @@
+.notification-nav-link{display:flex;align-items:center;gap:8px}
+.notification-count{margin-left:auto;min-width:22px;padding:3px 7px;border-radius:12px;background:#b64b55;color:#fff;text-align:center;font-size:11px;font-weight:700}
+.notification-list{display:grid;gap:14px}
+.notification-card{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.notification-card.is-read{border-left:4px solid #a9c9ae}
+.notification-copy h2{margin:10px 0 6px;font-size:17px}
+.notification-copy p{margin:0 0 10px;color:var(--muted)}
+.notification-copy a{color:#a34f68;font-weight:600;text-decoration:none}
+.notification-kind{display:inline-block;padding:5px 9px;border-radius:12px;background:#fff0f3;color:#9e4e62;font-size:11px;font-weight:700}
+.notification-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.notification-actions form{margin:0}
+.notification-actions .btn{white-space:nowrap}
+.notification-empty{text-align:center;padding:48px 20px}
+.notification-empty>span{font-size:34px}
+.notification-empty h2{margin:12px 0 6px}
+@media(max-width:650px){.notification-card{align-items:flex-start;flex-direction:column}.notification-actions{justify-content:flex-start}.notification-actions .btn{padding:9px 12px}}

@@ -14,6 +14,7 @@ from reports import reports_bp
 from shifts import shifts_bp
 from accounts import accounts_bp
 from invoices import invoice_bp
+from notifications import notifications_bp
 
 
 @pytest.fixture
@@ -44,6 +45,7 @@ def app():
     app.register_blueprint(shifts_bp)
     app.register_blueprint(accounts_bp)
     app.register_blueprint(invoice_bp)
+    app.register_blueprint(notifications_bp)
 
     @app.route("/", endpoint="index")
     def test_dashboard():

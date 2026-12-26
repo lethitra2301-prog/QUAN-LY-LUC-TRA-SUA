@@ -35,6 +35,27 @@ class User(db.Model):
         return check_password_hash(self.password_hash, password)
 
 
+class UserNotificationState(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("user.id"),
+        nullable=False,
+        index=True,
+    )
+    notification_key = db.Column(db.String(120), nullable=False)
+    read_at = db.Column(db.DateTime)
+    dismissed_at = db.Column(db.DateTime)
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "user_id",
+            "notification_key",
+            name="uq_user_notification_state",
+        ),
+    )
+
+
 
 # ==================================================
 # MODEL SẢN PHẨM

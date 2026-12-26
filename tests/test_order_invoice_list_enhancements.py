@@ -12,6 +12,7 @@ from models import (
     SalesAuditLog
 )
 from orders import orders_bp
+from notifications import notifications_bp
 
 
 @pytest.fixture
@@ -36,6 +37,7 @@ def sales_client():
     )
     app.register_blueprint(orders_bp)
     app.register_blueprint(invoice_bp)
+    app.register_blueprint(notifications_bp)
 
     def stub():
         return ""

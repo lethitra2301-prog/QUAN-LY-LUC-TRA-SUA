@@ -18,6 +18,7 @@ from reports import reports_bp
 from invoices import invoice_bp
 from shifts import shifts_bp
 from accounts import accounts_bp
+from notifications import get_user_notifications, notifications_bp
 
 
 def register_auth_aliases(app):
@@ -84,6 +85,7 @@ def create_app(test_config=None):
     app.register_blueprint(reports_bp)
     app.register_blueprint(shifts_bp)
     app.register_blueprint(accounts_bp)
+    app.register_blueprint(notifications_bp)
 
     # Tạo bí danh auth.* cho member1_auth.*
     register_auth_aliases(app)
@@ -223,10 +225,16 @@ def create_app(test_config=None):
 
     @app.context_processor
     def inject_user():
+        user_id = session.get("user_id")
+        notification_data = (
+            get_user_notifications(user_id)
+            if user_id else {"unread_count": 0}
+        )
         return {
             "current_user_name": session.get("full_name"),
             "current_role": session.get("role"),
             "image_url": image_url,
+            "notification_unread_count": notification_data["unread_count"],
         }
 
     return app
