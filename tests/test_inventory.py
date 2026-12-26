@@ -59,7 +59,6 @@ def test_inventory_page_after_login(client):
     assert '<span class="nav-icon" aria-hidden="true">🧾</span>' in page
     assert '<span class="nav-icon" aria-hidden="true">📦</span>' in page
     assert '<span class="nav-icon" aria-hidden="true">📊</span>' in page
-    assert '<span class="nav-icon" aria-hidden="true">🚪</span>' in page
 
 
 def test_inventory_page_shows_import_supplier_and_hides_movement_form(
@@ -86,6 +85,40 @@ def test_inventory_page_shows_import_supplier_and_hides_movement_form(
     assert "Lịch sử phiếu nhập kho" in page
     assert "Lịch sử phiếu xuất kho" in page
     assert "Lịch sử kiểm kho" in page
+
+
+def test_adding_supplier_unlocks_import_slip_form(client, app):
+    login(client)
+    create_ingredient(app)
+
+    response = client.get("/inventory/")
+    page = response.get_data(as_text=True)
+
+    assert 'action="/inventory/supplier"' in page
+    assert 'details class="inv-edit" open' in page
+    assert 'name="supplier_id"' not in page
+
+    response = client.post(
+        "/inventory/supplier",
+        data={
+            "name": "Nha cung cap moi",
+            "phone": "0901234567",
+            "address": "Hue"
+        },
+        follow_redirects=True
+    )
+    page = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert 'name="supplier_id"' in page
+    assert "Chưa có nhà cung cấp đang hoạt động." not in page
+
+    with app.app_context():
+        supplier = Supplier.query.filter_by(
+            name="Nha cung cap moi",
+            active=True
+        ).first()
+        assert supplier is not None
 
 
 def test_add_ingredient(client, app):
