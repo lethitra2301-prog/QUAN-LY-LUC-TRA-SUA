@@ -58,6 +58,8 @@ def test_inventory_page_after_login(client):
 
     assert response.status_code == 200
     assert "Định mức nguyên liệu theo sản phẩm" in page
+    assert "Cảnh báo hạn sử dụng theo lô" in page
+    assert "Không có lô nguyên liệu còn tồn nào" in page
     assert '<span class="nav-icon" aria-hidden="true">🏠</span>' in page
     assert '<span class="nav-icon" aria-hidden="true">🧋</span>' in page
     assert '<span class="nav-icon" aria-hidden="true">👥</span>' in page
@@ -130,15 +132,60 @@ def test_inventory_slip_tabs_group_each_create_form_with_its_history(client):
     assert 'data-inventory-tab="export"' in page
     assert 'data-inventory-tab="stocktake"' in page
     assert 'data-inventory-tab="discard"' in page
+    assert 'data-inventory-tab="recipe"' in page
     assert re.search(
         r'<button id="inventory-import-tab"[^>]*aria-selected="true"',
         page
     )
-    for panel_name in ("export", "stocktake", "discard"):
+    for panel_name in ("export", "stocktake", "discard", "recipe"):
         assert re.search(
             rf'<div id="inventory-{panel_name}-panel"[^>]*\shidden>',
             page
         )
+
+
+def test_recipe_management_opens_in_its_tab_and_stays_open(client, app):
+    login(client)
+
+    with app.app_context():
+        product = Product(name="Trà đào định mức", price=25000)
+        ingredient = Ingredient(
+            name="Trà nền định mức",
+            unit="g",
+            quantity=500
+        )
+        db.session.add_all([product, ingredient])
+        db.session.commit()
+        product_id = product.id
+        ingredient_id = ingredient.id
+
+    response = client.get("/inventory/?tab=recipe")
+    page = response.get_data(as_text=True)
+    recipe_panel = re.search(
+        r'<div id="inventory-recipe-panel"[^>]*>',
+        page
+    )
+
+    assert response.status_code == 200
+    assert "Định mức nguyên liệu theo sản phẩm" in page
+    assert 'action="/inventory/recipe"' in page
+    assert recipe_panel is not None
+    assert "hidden" not in recipe_panel.group(0)
+
+    response = client.post(
+        "/inventory/recipe",
+        data={
+            "product_id": str(product_id),
+            "ingredient_id": str(ingredient_id),
+            "quantity": "12"
+        }
+    )
+
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/inventory/?tab=recipe")
+    with app.app_context():
+        recipe = ProductIngredient.query.one()
+        assert recipe.quantity == 12
 
 
 def test_create_discard_slip_uses_fefo_and_records_custom_employee(

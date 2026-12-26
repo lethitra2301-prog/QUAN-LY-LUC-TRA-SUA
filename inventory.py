@@ -330,7 +330,7 @@ def index():
     )
     active_inventory_tab = request.args.get("tab", "import")
     if active_inventory_tab not in {
-        "import", "export", "stocktake", "discard"
+        "import", "export", "stocktake", "discard", "recipe"
     }:
         active_inventory_tab = "import"
 
@@ -611,7 +611,7 @@ def add_recipe():
             "Vui lòng chọn sản phẩm và nguyên liệu hợp lệ.",
             "danger"
         )
-        return redirect(url_for("inventory.index"))
+        return redirect(url_for("inventory.index", tab="recipe"))
 
     quantity = get_positive_number(
         request.form.get("quantity", "")
@@ -622,15 +622,15 @@ def add_recipe():
             "Định mức phải là số hợp lệ lớn hơn 0.",
             "danger"
         )
-        return redirect(url_for("inventory.index"))
+        return redirect(url_for("inventory.index", tab="recipe"))
 
     if not db.session.get(Product, product_id):
         flash("Sản phẩm không tồn tại.", "danger")
-        return redirect(url_for("inventory.index"))
+        return redirect(url_for("inventory.index", tab="recipe"))
 
     if not db.session.get(Ingredient, ingredient_id):
         flash("Nguyên liệu không tồn tại.", "danger")
-        return redirect(url_for("inventory.index"))
+        return redirect(url_for("inventory.index", tab="recipe"))
 
     existing_recipe = ProductIngredient.query.filter_by(
         product_id=product_id,
@@ -642,7 +642,7 @@ def add_recipe():
             "Nguyên liệu đã có trong định mức sản phẩm này.",
             "danger"
         )
-        return redirect(url_for("inventory.index"))
+        return redirect(url_for("inventory.index", tab="recipe"))
 
     recipe = ProductIngredient(
         product_id=product_id,
@@ -665,7 +665,7 @@ def add_recipe():
             "danger"
         )
 
-    return redirect(url_for("inventory.index"))
+    return redirect(url_for("inventory.index", tab="recipe"))
 
 
 @inventory_bp.route(
@@ -688,7 +688,7 @@ def edit_recipe(recipe_id):
             "Định mức phải là số hợp lệ lớn hơn 0.",
             "danger"
         )
-        return redirect(url_for("inventory.index"))
+        return redirect(url_for("inventory.index", tab="recipe"))
 
     recipe.quantity = quantity
 
@@ -703,7 +703,7 @@ def edit_recipe(recipe_id):
             "danger"
         )
 
-    return redirect(url_for("inventory.index"))
+    return redirect(url_for("inventory.index", tab="recipe"))
 
 
 @inventory_bp.route(
@@ -733,7 +733,7 @@ def delete_recipe(recipe_id):
             "danger"
         )
 
-    return redirect(url_for("inventory.index"))
+    return redirect(url_for("inventory.index", tab="recipe"))
 
 
 # =========================================================
