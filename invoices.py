@@ -26,7 +26,8 @@ from sqlalchemy.orm import joinedload, selectinload
 from extensions import db
 from email_service import SMTPConfigurationError, send_invoice_email
 from models import (
-    Customer, Invoice, InvoiceTransaction, Order, OrderItem, SalesAuditLog
+    Customer, Invoice, InvoiceTransaction, Order, OrderItem, SalesAuditLog,
+    utc_now
 )
 from sales_audit import record_sales_event
 from utils import admin_required, login_required
@@ -254,7 +255,7 @@ def export():
 @invoice_bp.route("/create/<int:order_id>", methods=["GET", "POST"])
 @login_required
 def create(order_id):
-    order = Order.query.get_or_404(order_id)
+    order = db.get_or_404(Order, order_id)
 
     if order.status == "Đã hủy":
         flash("Không thể lập hóa đơn cho đơn hàng đã hủy.", "warning")
@@ -283,7 +284,7 @@ def create(order_id):
             total_amount=total_amount,
             payment_method=order.payment_method,
             payment_status="paid" if total_amount == 0 else "unpaid",
-            paid_at=datetime.utcnow() if total_amount == 0 else None,
+            paid_at=utc_now() if total_amount == 0 else None,
             note=note[:255] or None,
         )
 
@@ -323,7 +324,7 @@ def detail(invoice_id):
             OrderItem.product
         ),
         selectinload(Invoice.transactions),
-    ).get_or_404(invoice_id)
+    ).filter(Invoice.id == invoice_id).first_or_404()
     audit_logs = SalesAuditLog.query.filter_by(
         entity_type="invoice",
         entity_id=invoice.id,
@@ -341,10 +342,10 @@ def _refresh_payment_status(invoice):
         return
     if invoice.total_amount == 0:
         invoice.payment_status = "paid"
-        invoice.paid_at = invoice.paid_at or datetime.utcnow()
+        invoice.paid_at = invoice.paid_at or utc_now()
     elif invoice.net_paid >= invoice.total_amount:
         invoice.payment_status = "paid"
-        invoice.paid_at = invoice.paid_at or datetime.utcnow()
+        invoice.paid_at = invoice.paid_at or utc_now()
     elif invoice.net_paid > 0:
         invoice.payment_status = "partial"
     elif invoice.amount_refunded > 0:
@@ -358,7 +359,7 @@ def _refresh_payment_status(invoice):
 def pay(invoice_id):
     invoice = Invoice.query.options(
         selectinload(Invoice.transactions)
-    ).get_or_404(invoice_id)
+    ).filter(Invoice.id == invoice_id).first_or_404()
     if invoice.payment_status in {"cancelled", "refunded"}:
         flash("Không thể thanh toán hóa đơn đã hủy hoặc hoàn tiền.", "warning")
         return redirect(url_for("invoices.detail", invoice_id=invoice.id))
@@ -419,7 +420,7 @@ def pay(invoice_id):
 @invoice_bp.route("/<int:invoice_id>/method", methods=["POST"])
 @login_required
 def update_payment_method(invoice_id):
-    invoice = Invoice.query.get_or_404(invoice_id)
+    invoice = db.get_or_404(Invoice, invoice_id)
     payment_method = request.form.get("payment_method", "").strip()
     if payment_method not in {"cash", "card", "transfer"}:
         flash("Phương thức thanh toán không hợp lệ.", "danger")
@@ -453,7 +454,7 @@ def update_payment_method(invoice_id):
 def refund(invoice_id):
     invoice = Invoice.query.options(
         selectinload(Invoice.transactions)
-    ).get_or_404(invoice_id)
+    ).filter(Invoice.id == invoice_id).first_or_404()
     if invoice.payment_status == "cancelled":
         flash("Không thể hoàn tiền cho hóa đơn đã hủy.", "warning")
         return redirect(url_for("invoices.detail", invoice_id=invoice.id))
@@ -516,7 +517,7 @@ def refund(invoice_id):
 def cancel(invoice_id):
     invoice = Invoice.query.options(
         selectinload(Invoice.transactions)
-    ).get_or_404(invoice_id)
+    ).filter(Invoice.id == invoice_id).first_or_404()
     reason = request.form.get("reason", "").strip()
 
     if invoice.payment_status == "cancelled":
@@ -698,7 +699,7 @@ def download_pdf(invoice_id):
             OrderItem.product
         ),
         selectinload(Invoice.transactions),
-    ).get_or_404(invoice_id)
+    ).filter(Invoice.id == invoice_id).first_or_404()
     pdf_content = _render_invoice_pdf(invoice)
     return send_file(
         io.BytesIO(pdf_content),
@@ -718,7 +719,7 @@ def email_invoice(invoice_id):
             OrderItem.product
         ),
         selectinload(Invoice.transactions),
-    ).get_or_404(invoice_id)
+    ).filter(Invoice.id == invoice_id).first_or_404()
 
     customer = invoice.order.customer
     if not customer or not customer.email:

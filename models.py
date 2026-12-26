@@ -153,7 +153,7 @@ class ProductCombo(db.Model):
     created_at = db.Column(
         db.DateTime,
         nullable=False,
-        default=datetime.utcnow
+        default=utc_now
     )
 
     items = db.relationship(

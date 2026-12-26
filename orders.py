@@ -544,7 +544,7 @@ def coupon_add():
 @orders_bp.route("/coupons/<int:coupon_id>/edit", methods=["GET", "POST"])
 @admin_required
 def coupon_edit(coupon_id):
-    coupon = Coupon.query.get_or_404(coupon_id)
+    coupon = db.get_or_404(Coupon, coupon_id)
     if request.method == "POST":
         try:
             values = _parse_coupon_form()
@@ -724,7 +724,7 @@ def add():
 def edit(order_id):
     order = Order.query.options(
         selectinload(Order.items)
-    ).get_or_404(order_id)
+    ).filter(Order.id == order_id).first_or_404()
     if order.status not in EDITABLE_STATUSES or order.invoice:
         flash(
             "Chỉ được sửa đơn đang chờ xác nhận và chưa lập hóa đơn.",

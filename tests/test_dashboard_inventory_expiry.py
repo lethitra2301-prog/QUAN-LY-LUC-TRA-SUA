@@ -76,6 +76,7 @@ def test_dashboard_lists_expired_and_upcoming_batches(dashboard_client):
     assert "Sữa đã hết hạn" in page
     assert "Sắp hết hạn" in page
     assert "Đã hết hạn" in page
+    assert 'class="db-logo-sticker"' in page
     assert page.index("Hạn sử dụng theo lô nguyên liệu") > page.index(
         "Nguyên liệu sắp hết"
     )
