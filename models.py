@@ -1,4 +1,4 @@
-
+﻿
 from datetime import datetime, timezone
 
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -25,9 +25,13 @@ class User(db.Model):
     employee = db.relationship("Employee")
 
     __table_args__ = (
-        db.Index("uq_user_employee_id", "employee_id", unique=True),
-    )
-
+    db.Index(
+        "uq_user_employee_id",
+        "employee_id",
+        unique=True,
+        mssql_where=db.text("employee_id IS NOT NULL")
+    ),
+)
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
 
@@ -1044,3 +1048,63 @@ class ShiftAttendance(db.Model):
         "ShiftAssignment",
         back_populates="attendance"
     )
+
+class EmployeePayroll(db.Model):
+    __tablename__ = "employee_payroll"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    employee_id = db.Column(
+        db.Integer,
+        db.ForeignKey("employee.id"),
+        nullable=False
+    )
+
+    year = db.Column(db.Integer, nullable=False)
+    month = db.Column(db.Integer, nullable=False)
+
+    # Lương cơ bản được lưu tại thời điểm lập bảng lương
+    base_salary = db.Column(
+        db.Integer,
+        nullable=False,
+        default=0
+    )
+
+    bonus = db.Column(db.Integer, nullable=False, default=0)
+    allowance = db.Column(db.Integer, nullable=False, default=0)
+    deduction = db.Column(db.Integer, nullable=False, default=0)
+    net_salary = db.Column(db.Integer, nullable=False, default=0)
+
+    is_paid = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=False
+    )
+
+    created_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=utc_now
+    )
+
+    employee = db.relationship("Employee")
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "employee_id",
+            "year",
+            "month",
+            name="uq_employee_payroll_period"
+        ),
+        db.CheckConstraint(
+            "month >= 1 AND month <= 12",
+            name="ck_employee_payroll_month"
+        ),
+        db.CheckConstraint(
+            "base_salary >= 0 AND bonus >= 0 "
+            "AND allowance >= 0 AND deduction >= 0 "
+            "AND net_salary >= 0",
+            name="ck_employee_payroll_amounts"
+        ),
+    )
+

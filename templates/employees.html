@@ -5,18 +5,276 @@
 
 <div class="topline">
     <div>
-        <p class="eyebrow">QUẢN LÝ NHÂN VIÊN</p>
-        <h1>Danh sách nhân viên</h1>
-        <p class="muted">Quản lý thông tin và hoạt động nhân viên của quán.</p>
+        <p class="eyebrow">QUẢN LÝ NHÂN SỰ</p>
+        {% if current_tab == 'payroll' %}
+            <h1>Quản lý lương nhân viên</h1>
+            <p class="muted">Theo dõi bảng lương và tình trạng thanh toán theo tháng.</p>
+        {% else %}
+            <h1>Danh sách nhân viên</h1>
+            <p class="muted">Quản lý thông tin và hoạt động nhân viên của quán.</p>
+        {% endif %}
     </div>
 
-    <a href="{{ url_for('employees.form') }}" class="btn">
-        + Thêm nhân viên
-    </a>
+    {% if current_tab != 'payroll' %}
+        <a href="{{ url_for('employees.form') }}" class="btn">
+            + Thêm nhân viên
+        </a>
+    {% endif %}
 </div>
+
+<!-- Hai tab quản lý -->
+<div class="panel">
+    <div class="search">
+        <a
+            href="{{ url_for('employees.index', tab='employees') }}"
+            class="btn {% if current_tab != 'payroll' %} {% else %}secondary{% endif %}"
+        >
+            Danh sách nhân viên
+        </a>
+
+        <a
+            href="{{ url_for('employees.index', tab='payroll') }}"
+            class="btn {% if current_tab == 'payroll' %} {% else %}secondary{% endif %}"
+        >
+            Quản lý lương
+        </a>
+    </div>
+</div>
+
+{% if current_tab == 'payroll' %}
+
+<!-- ======================================= -->
+<!-- QUẢN LÝ BẢNG LƯƠNG -->
+<!-- ======================================= -->
+
+<div class="panel">
+    <h2>Chọn kỳ lương</h2>
+
+    <form method="GET" action="{{ url_for('employees.index') }}" class="search">
+        <input type="hidden" name="tab" value="payroll">
+
+        <label>
+            Tháng
+            <select name="month">
+                {% for m in range(1, 13) %}
+                <option value="{{ m }}" {% if payroll_month == m %}selected{% endif %}>
+                    Tháng {{ m }}
+                </option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label>
+            Năm
+            <select name="year">
+                {% for y in range(payroll_year - 5, payroll_year + 2) %}
+                <option value="{{ y }}" {% if payroll_year == y %}selected{% endif %}>
+                    {{ y }}
+                </option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <button type="submit" class="btn">Xem bảng lương</button>
+    </form>
+
+    <form
+        method="POST"
+        action="{{ url_for('employees.payroll_create', month=payroll_month, year=payroll_year) }}"
+        onsubmit="return confirm('Tạo bảng lương cho các nhân viên đang làm việc trong tháng này?');"
+    >
+        <button type="submit" class="btn">
+            + Tạo bảng lương tháng {{ payroll_month }}/{{ payroll_year }}
+        </button>
+    </form>
+
+    <p class="muted">
+        Hệ thống chỉ tạo bảng lương cho nhân viên đang làm việc và chưa có
+        bảng lương trong kỳ đã chọn. Bảng lương cũ sẽ không bị tạo trùng.
+    </p>
+</div>
+
+<!-- Thống kê lương -->
+<div class="panel">
+    <h2>Thống kê bảng lương tháng {{ payroll_month }}/{{ payroll_year }}</h2>
+
+    <div class="stats">
+        <div>
+            <p class="muted">Số nhân viên</p>
+            <h2>{{ payroll_count }}</h2>
+        </div>
+
+        <div>
+            <p class="muted">Tổng lương thực nhận</p>
+            <h2>{{ "{:,.0f}".format(total_payroll or 0) }} VNĐ</h2>
+        </div>
+
+        <div>
+            <p class="muted">Đã thanh toán</p>
+            <h2>{{ "{:,.0f}".format(paid_total or 0) }} VNĐ</h2>
+        </div>
+
+        <div>
+            <p class="muted">Chưa thanh toán</p>
+            <h2>{{ "{:,.0f}".format(unpaid_total or 0) }} VNĐ</h2>
+        </div>
+    </div>
+</div>
+
+<!-- Danh sách bảng lương -->
+<div class="panel">
+    <h2>
+        Bảng lương tháng {{ payroll_month }}/{{ payroll_year }}
+    </h2>
+
+    <p class="muted">
+        Có thể cập nhật thưởng, phụ cấp và khấu trừ khi bảng lương chưa thanh toán.
+    </p>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Mã NV</th>
+                    <th>Nhân viên</th>
+                    <th>Chức vụ</th>
+                    <th>Lương cơ bản</th>
+                    <th>Thưởng</th>
+                    <th>Phụ cấp</th>
+                    <th>Khấu trừ</th>
+                    <th>Thực nhận</th>
+                    <th>Thanh toán</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in payrolls %}
+                <tr>
+                    <td>{{ item.employee_id }}</td>
+
+                    <td>
+                        <strong>{{ item.employee.name }}</strong>
+                    </td>
+
+                    <td>{{ item.employee.position or 'Nhân viên' }}</td>
+
+                    <td>
+                        {{ "{:,.0f}".format(item.base_salary or 0) }} VNĐ
+                    </td>
+
+                    <td>
+                        {% if not item.is_paid %}
+                        <form
+                            method="POST"
+                            action="{{ url_for('employees.payroll_update', payroll_id=item.id) }}"
+                        >
+                            <input
+                                type="number"
+                                name="bonus"
+                                min="0"
+                                value="{{ item.bonus }}"
+                                required
+                                style="width: 110px;"
+                            >
+                        {% else %}
+                            {{ "{:,.0f}".format(item.bonus or 0) }} VNĐ
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if not item.is_paid %}
+                            <input
+                                type="number"
+                                name="allowance"
+                                min="0"
+                                value="{{ item.allowance }}"
+                                required
+                                style="width: 110px;"
+                            >
+                        {% else %}
+                            {{ "{:,.0f}".format(item.allowance or 0) }} VNĐ
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if not item.is_paid %}
+                            <input
+                                type="number"
+                                name="deduction"
+                                min="0"
+                                value="{{ item.deduction }}"
+                                required
+                                style="width: 110px;"
+                            >
+                        {% else %}
+                            {{ "{:,.0f}".format(item.deduction or 0) }} VNĐ
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <strong>
+                            {{ "{:,.0f}".format(item.net_salary or 0) }} VNĐ
+                        </strong>
+                    </td>
+
+                    <td>
+                        {% if item.is_paid %}
+                            <span class="pill">Đã thanh toán</span>
+                        {% else %}
+                            <span class="low">Chưa thanh toán</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if not item.is_paid %}
+                            <button type="submit" class="btn">
+                                Lưu lương
+                            </button>
+                        </form>
+                        {% endif %}
+
+                        <form
+                            method="POST"
+                            action="{{ url_for('employees.payroll_toggle_paid', payroll_id=item.id) }}"
+                            onsubmit="return confirm('Bạn có chắc muốn thay đổi trạng thái thanh toán?');"
+                        >
+                            {% if item.is_paid %}
+                                <button type="submit" class="btn secondary">
+                                    Hoàn tác thanh toán
+                                </button>
+                            {% else %}
+                                <button type="submit" class="btn secondary">
+                                    Đánh dấu đã trả
+                                </button>
+                            {% endif %}
+                        </form>
+                    </td>
+                </tr>
+
+                {% else %}
+                <tr>
+                    <td colspan="10">
+                        Chưa có bảng lương trong tháng này.
+                        Hãy chọn tạo bảng lương để bắt đầu.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% else %}
+
+<!-- ======================================= -->
+<!-- DANH SÁCH NHÂN VIÊN -->
+<!-- ======================================= -->
 
 <div class="panel">
     <form method="GET" action="{{ url_for('employees.index') }}" class="search">
+        <input type="hidden" name="tab" value="employees">
+
         <input
             type="text"
             name="q"
@@ -36,7 +294,6 @@
             </option>
         </select>
 
-        <!-- Bộ lọc chức vụ -->
         <select name="position">
             <option value="">Tất cả chức vụ</option>
             {% for item_position in ['Quản lý', 'Pha chế', 'Giữ xe', 'Thu ngân', 'Phục vụ', 'Nhân viên kiểm kho'] %}
@@ -65,7 +322,10 @@
         </select>
 
         <button type="submit" class="btn">Áp dụng</button>
-        <a href="{{ url_for('employees.index') }}" class="btn secondary">Làm mới</a>
+
+        <a href="{{ url_for('employees.index') }}" class="btn secondary">
+            Làm mới
+        </a>
     </form>
 </div>
 
@@ -159,7 +419,9 @@
 
         <div class="full-width">
             <button type="submit" class="btn">Lưu thông tin</button>
-            <a href="{{ url_for('employees.index') }}" class="btn secondary">Hủy</a>
+            <a href="{{ url_for('employees.index') }}" class="btn secondary">
+                Hủy
+            </a>
         </div>
     </form>
 </div>
@@ -206,7 +468,9 @@
                     </td>
 
                     <td>
-                        <a href="{{ url_for('employees.form', item_id=item.id) }}">Sửa</a>
+                        <a href="{{ url_for('employees.form', item_id=item.id) }}">
+                            Sửa
+                        </a>
 
                         <form
                             method="POST"
@@ -214,7 +478,9 @@
                             class="inline"
                             onsubmit="return confirm('Bạn có chắc muốn xóa nhân viên này?');"
                         >
-                            <button type="submit" class="link danger-text">Xóa</button>
+                            <button type="submit" class="link danger-text">
+                                Xóa
+                            </button>
                         </form>
                     </td>
                 </tr>
@@ -228,5 +494,7 @@
         </table>
     </div>
 </div>
+
+{% endif %}
 
 {% endblock %}
