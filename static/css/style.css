@@ -41,6 +41,14 @@ nav a {
     gap: 10px;
 }
 
+.logout-form {
+    margin-top: auto;
+}
+
+.logout {
+    margin-top: 0;
+}
+
 .nav-icon {
     display: inline-grid;
     flex: 0 0 24px;
