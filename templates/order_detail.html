@@ -156,7 +156,7 @@
                             <div class="invoice-product-cell">
                                 {% if item.product and item.product.image_filename %}
                                 <img class="product-thumbnail"
-                                     src="{{ url_for('static', filename='uploads/products/' + item.product.image_filename) }}"
+                                     src="{{ image_url(item.product.image_filename, 'products') }}"
                                      alt="{{ item.product.name }}" loading="lazy">
                                 {% else %}
                                 <span class="product-thumbnail-placeholder" aria-hidden="true">🧋</span>

@@ -1,34 +1,13 @@
-import os
-import uuid
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, current_app
-from werkzeug.utils import secure_filename
 from extensions import db
 from models import Product, Order, OrderItem
 from utils import login_required, admin_required
+from image_utils import delete_cloudinary_assets, save_image_to_cloudinary
 
 # Import các model mới đã thêm vào models.py
 from models import ProductSize, Topping, ProductTopping, ProductCombo, ComboItem
 
 products_bp = Blueprint("products", __name__, url_prefix="/products")
-ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
-
-
-def _upload_folder(kind):
-    folder = os.path.join(current_app.root_path, "static", "uploads", kind)
-    os.makedirs(folder, exist_ok=True)
-    return folder
-
-
-def _save_image(file, kind="products"):
-    if not file or not file.filename:
-        return None
-    filename = secure_filename(file.filename)
-    if "." not in filename or filename.rsplit(".", 1)[1].lower() not in ALLOWED_IMAGE_EXTENSIONS:
-        raise ValueError("Chỉ chấp nhận ảnh JPG, JPEG, PNG hoặc WEBP.")
-    ext = filename.rsplit(".", 1)[1].lower()
-    new_name = f"{uuid.uuid4().hex}.{ext}"
-    file.save(os.path.join(_upload_folder(kind), new_name))
-    return new_name
 
 
 def _parse_nonnegative_int(value, message):
@@ -106,7 +85,7 @@ def form(item_id=None):
         abort(404)
 
     if request.method == "POST":
-        new_files = []
+        uploaded_public_ids = []
         try:
             name = request.form.get("name", "").strip()
             category = request.form.get("category", "Lục trà").strip() or "Lục trà"
@@ -117,14 +96,19 @@ def form(item_id=None):
 
             image = request.files.get("image")
             if image and image.filename:
-                item.image_filename = _save_image(image, "products")
-                new_files.append(("products", item.image_filename))
+                image_url, public_id = save_image_to_cloudinary(image, "products")
+                item.image_filename = image_url
+                uploaded_public_ids.append(public_id)
 
             item.name, item.category, item.price = name, category, price
             item.description = description
             item.active = request.form.get("active") == "on"
             db.session.add(item)
             db.session.flush()
+
+            # Lưu lại ảnh topping hiện tại theo thứ tự để giữ ảnh nếu người dùng
+            # không chọn ảnh mới khi chỉnh sửa sản phẩm.
+            existing_toppings = [link.topping for link in item.topping_links]
 
             # Thay cấu hình size/topping theo dữ liệu form gửi lên.
             ProductSize.query.filter_by(product_id=item.id).delete(synchronize_session=False)
@@ -149,10 +133,17 @@ def form(item_id=None):
                 if not topping_name:
                     continue
                 topping_price = _parse_nonnegative_int(topping_price, "Giá topping phải là số không âm.")
-                topping_image_name = None
+                topping_image_name = (
+                    existing_toppings[idx].image_filename
+                    if idx < len(existing_toppings)
+                    else None
+                )
                 if idx < len(topping_images) and topping_images[idx] and topping_images[idx].filename:
-                    topping_image_name = _save_image(topping_images[idx], "toppings")
-                    new_files.append(("toppings", topping_image_name))
+                    topping_image_name, public_id = save_image_to_cloudinary(
+                        topping_images[idx],
+                        "toppings"
+                    )
+                    uploaded_public_ids.append(public_id)
                 topping = Topping(name=topping_name, price=topping_price, image_filename=topping_image_name)
                 db.session.add(topping)
                 db.session.flush()
@@ -164,15 +155,11 @@ def form(item_id=None):
 
         except ValueError as error:
             db.session.rollback()
-            # Xóa ảnh mới vừa upload nếu giao dịch thất bại.
-            for folder, filename in new_files:
-                try:
-                    os.remove(os.path.join(_upload_folder(folder), filename))
-                except OSError:
-                    pass
+            delete_cloudinary_assets(uploaded_public_ids)
             flash(str(error), "danger")
         except Exception:
             db.session.rollback()
+            delete_cloudinary_assets(uploaded_public_ids)
             current_app.logger.exception("Lỗi khi lưu sản phẩm")
             flash("Không thể lưu sản phẩm. Vui lòng kiểm tra dữ liệu và thử lại.", "danger")
 
@@ -216,6 +203,7 @@ def combo_form(combo_id=None):
     products = Product.query.filter_by(active=True).order_by(Product.name).all()
 
     if request.method == "POST":
+        uploaded_public_ids = []
         try:
             name = request.form.get("name", "").strip()
             price = _parse_nonnegative_int(request.form.get("price", "0"), "Giá combo không hợp lệ.")
@@ -238,7 +226,11 @@ def combo_form(combo_id=None):
             combo.active = request.form.get("active") == "on"
             image = request.files.get("image")
             if image and image.filename:
-                combo.image_filename = _save_image(image, "combos")
+                combo.image_filename, public_id = save_image_to_cloudinary(
+                    image,
+                    "combos"
+                )
+                uploaded_public_ids.append(public_id)
             db.session.add(combo)
             db.session.flush()
             ComboItem.query.filter_by(combo_id=combo.id).delete(synchronize_session=False)
@@ -249,9 +241,11 @@ def combo_form(combo_id=None):
             return redirect(url_for("products.combos"))
         except (ValueError, TypeError) as error:
             db.session.rollback()
+            delete_cloudinary_assets(uploaded_public_ids)
             flash(str(error) or "Dữ liệu combo không hợp lệ.", "danger")
         except Exception:
             db.session.rollback()
+            delete_cloudinary_assets(uploaded_public_ids)
             current_app.logger.exception("Lỗi lưu combo")
             flash("Không thể lưu combo.", "danger")
     return render_template("combo_form.html", combo=combo, products=products)

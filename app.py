@@ -13,7 +13,7 @@ from products import products_bp
 from customers import customers_bp
 from employees import employees_bp
 from orders import orders_bp
-from inventory import inventory_bp
+from inventory import get_batch_expiry_alerts, inventory_bp
 from reports import reports_bp
 from invoices import invoice_bp
 from shifts import shifts_bp
@@ -142,6 +142,7 @@ def create_app(test_config=None):
             .limit(5)
             .all()
         )
+        expiry_alerts = get_batch_expiry_alerts()
 
         week_orders = completed_orders.filter(
             Order.created_at >= week_start,
@@ -192,14 +193,38 @@ def create_app(test_config=None):
             today_revenue=today_revenue,
             recent_orders=recent_orders,
             low_stock_ingredients=low_stock_ingredients,
+            expired_batches=expiry_alerts["expired_batches"],
+            expiring_batches=expiry_alerts["expiring_batches"],
+            expiry_alert_today=expiry_alerts["today"],
             daily_sales=daily_sales
         )
+
+    def image_url(image_value, folder="products"):
+        """Trả URL Cloudinary hoặc URL static cho ảnh cũ trong dự án."""
+        if not image_value:
+            return ""
+
+        image_value = str(image_value).strip()
+        if image_value.startswith(("https://", "http://")):
+            return image_value
+
+        # Hỗ trợ dữ liệu cũ lưu tên file hoặc đường dẫn static/uploads.
+        image_value = image_value.replace("\\", "/")
+        if image_value.startswith("static/"):
+            image_value = image_value[len("static/"):]
+        if image_value.startswith("uploads/"):
+            filename = image_value
+        else:
+            filename = f"uploads/{folder}/{image_value}"
+
+        return url_for("static", filename=filename)
 
     @app.context_processor
     def inject_user():
         return {
             "current_user_name": session.get("full_name"),
-            "current_role": session.get("role")
+            "current_role": session.get("role"),
+            "image_url": image_url,
         }
 
     return app
@@ -209,7 +234,9 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    if app.config["AUTO_INIT_LOCAL_DATABASE"]:
+
+    if app.config.get("AUTO_INIT_LOCAL_DATABASE", False):
+
         from init_db import initialize_database
 
         initialize_database(app)

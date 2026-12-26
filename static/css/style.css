@@ -35,6 +35,29 @@ nav a.active {
     font-weight: 700;
 }
 
+nav a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.logout-form {
+    margin-top: auto;
+}
+
+.logout {
+    margin-top: 0;
+}
+
+.nav-icon {
+    display: inline-grid;
+    flex: 0 0 24px;
+    width: 24px;
+    place-items: center;
+    font-size: 19px;
+    line-height: 1;
+}
+
 .alert {
     line-height: 1.6;
 }

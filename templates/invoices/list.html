@@ -115,7 +115,7 @@
                             {% for item in invoice.order.items[:3] %}
                                 {% if item.product and item.product.image_filename %}
                                 <img class="order-product-thumb"
-                                     src="{{ url_for('static', filename='uploads/products/' + item.product.image_filename) }}"
+                                     src="{{ image_url(item.product.image_filename, 'products') }}"
                                      alt="{{ item.product.name }}" loading="lazy">
                                 {% else %}
                                 <span class="order-product-thumb is-placeholder" aria-hidden="true">🧋</span>
@@ -127,6 +127,10 @@
                         <span class="muted">Chưa có món</span>
                         {% endif %}
                     </td>
+
+                    <td>
+                        {{ invoice.order.customer_display_name }}
+
                     <td data-label="Khách hàng">
                         <strong>{{ invoice.order.customer_display_name }}</strong>
                         {% if invoice.order.customer_display_phone %}
@@ -149,6 +153,7 @@
                             <span>Đã trả <strong>{{ "{:,.0f}".format(invoice.net_paid) }} đ</strong></span>
                             <span>Còn nợ <strong>{{ "{:,.0f}".format(invoice.balance_due) }} đ</strong></span>
                         </div>
+
                     </td>
                     <td data-label="Trạng thái">
                         <span class="invoice-status is-{{ invoice.payment_status }}">
