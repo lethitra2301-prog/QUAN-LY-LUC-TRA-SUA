@@ -68,6 +68,30 @@ def test_inventory_page_after_login(client):
     assert '<span class="nav-icon" aria-hidden="true">📊</span>' in page
 
 
+def test_inventory_expiry_alerts_appear_before_stock_statistics(client, app):
+    login(client)
+    ingredient_id = create_ingredient(app, "Trà xanh theo lô")
+
+    with app.app_context():
+        db.session.add(
+            IngredientBatch(
+                batch_code="TOP-EXPIRY-BATCH",
+                ingredient_id=ingredient_id,
+                received_quantity=4,
+                remaining_quantity=4,
+                expiry_date=date.today() + timedelta(days=2)
+            )
+        )
+        db.session.commit()
+
+    response = client.get("/inventory/")
+    page = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert "TOP-EXPIRY-BATCH" in page
+    assert page.index("TOP-EXPIRY-BATCH") < page.index("Tổng số nguyên liệu")
+
+
 def test_inventory_page_shows_import_supplier_and_hides_movement_form(
     client, app
 ):

@@ -152,6 +152,36 @@ def get_export_stock(ingredient):
     }
 
 
+def get_batch_expiry_alerts(as_of=None):
+    """Return positive-stock batches that are expired or expire within 7 days."""
+    as_of = as_of or date.today()
+    warning_date = as_of + timedelta(days=7)
+
+    batches = (
+        IngredientBatch.query
+        .filter(IngredientBatch.remaining_quantity > 0)
+        .order_by(
+            IngredientBatch.expiry_date.asc(),
+            IngredientBatch.received_at.asc(),
+            IngredientBatch.id.asc()
+        )
+        .all()
+    )
+
+    return {
+        "batches": batches,
+        "expired_batches": [
+            batch for batch in batches if batch.expiry_date < as_of
+        ],
+        "expiring_batches": [
+            batch for batch in batches
+            if as_of <= batch.expiry_date <= warning_date
+        ],
+        "today": as_of,
+        "warning_date": warning_date
+    }
+
+
 def get_discard_stock(ingredient):
     """Lấy các lô theo FEFO, bao gồm cả lô đã hết hạn để ghi nhận hủy."""
     batches = (
@@ -316,25 +346,7 @@ def index():
         if item.quantity <= 0
     )
 
-    today = date.today()
-    warning_date = today + timedelta(days=7)
-
-    batches = (
-        IngredientBatch.query
-        .filter(IngredientBatch.remaining_quantity > 0)
-        .order_by(IngredientBatch.expiry_date.asc())
-        .all()
-    )
-
-    expired_batches = [
-        batch for batch in batches
-        if batch.expiry_date < today
-    ]
-
-    expiring_batches = [
-        batch for batch in batches
-        if today <= batch.expiry_date <= warning_date
-    ]
+    expiry_alerts = get_batch_expiry_alerts()
 
     return render_template(
         "inventory.html",
@@ -364,11 +376,11 @@ def index():
             total_ingredients=total_ingredients,
             low_stock_count=low_stock_count,
             out_of_stock_count=out_of_stock_count,
-            batches=batches,
-            expired_batches=expired_batches,
-            expiring_batches=expiring_batches,
-            today=today,
-            warning_date=warning_date,
+            batches=expiry_alerts["batches"],
+            expired_batches=expiry_alerts["expired_batches"],
+            expiring_batches=expiry_alerts["expiring_batches"],
+            today=expiry_alerts["today"],
+            warning_date=expiry_alerts["warning_date"],
             stocktake_slips=stocktake_slips,
             import_slips=import_slips,
             discard_slips=discard_slips,

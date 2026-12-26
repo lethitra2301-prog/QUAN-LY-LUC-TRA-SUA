@@ -618,34 +618,6 @@
         </div>
     </div>
 
-    <!-- Thống kê kho -->
-    <div class="inv-stats">
-        <div class="inv-stat">
-            <div class="inv-stat-label">Tổng số nguyên liệu</div>
-            <div class="inv-stat-value">{{ total_ingredients }}</div>
-        </div>
-
-        <div class="inv-stat">
-            <div class="inv-stat-label">Nguyên liệu sắp hết</div>
-            <div class="inv-stat-value warning">{{ low_stock_count }}</div>
-        </div>
-
-        <div class="inv-stat">
-            <div class="inv-stat-label">Nguyên liệu đã hết</div>
-            <div class="inv-stat-value danger">{{ out_of_stock_count }}</div>
-        </div>
-
-        <div class="inv-stat">
-            <div class="inv-stat-label">Lô đã hết hạn</div>
-            <div class="inv-stat-value danger">{{ expired_batches|length }}</div>
-        </div>
-
-        <div class="inv-stat">
-            <div class="inv-stat-label">Lô sắp hết hạn</div>
-            <div class="inv-stat-value warning">{{ expiring_batches|length }}</div>
-        </div>
-    </div>
-
     <!-- Cảnh báo hạn sử dụng -->
     {% if expired_batches %}
     <section class="inv-card">
@@ -736,6 +708,34 @@
         </div>
     </section>
     {% endif %}
+
+    <!-- Thống kê kho -->
+    <div class="inv-stats">
+        <div class="inv-stat">
+            <div class="inv-stat-label">Tổng số nguyên liệu</div>
+            <div class="inv-stat-value">{{ total_ingredients }}</div>
+        </div>
+
+        <div class="inv-stat">
+            <div class="inv-stat-label">Nguyên liệu sắp hết</div>
+            <div class="inv-stat-value warning">{{ low_stock_count }}</div>
+        </div>
+
+        <div class="inv-stat">
+            <div class="inv-stat-label">Nguyên liệu đã hết</div>
+            <div class="inv-stat-value danger">{{ out_of_stock_count }}</div>
+        </div>
+
+        <div class="inv-stat">
+            <div class="inv-stat-label">Lô đã hết hạn</div>
+            <div class="inv-stat-value danger">{{ expired_batches|length }}</div>
+        </div>
+
+        <div class="inv-stat">
+            <div class="inv-stat-label">Lô sắp hết hạn</div>
+            <div class="inv-stat-value warning">{{ expiring_batches|length }}</div>
+        </div>
+    </div>
 
     <!-- Thêm nguyên liệu -->
     <section class="inv-card">
