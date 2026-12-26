@@ -43,6 +43,12 @@ def app():
     def test_dashboard():
         return "Tổng quan cửa hàng"
 
+    app.add_url_rule(
+        "/test-shifts/",
+        endpoint="shifts.index",
+        view_func=lambda: "Ca làm"
+    )
+
     with app.app_context():
         db.create_all()
 

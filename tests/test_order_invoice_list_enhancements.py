@@ -28,6 +28,12 @@ def sales_client():
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
     )
     db.init_app(app)
+    app.add_template_global(
+        lambda image_value, folder="products": (
+            f"/static/uploads/{folder}/{image_value}" if image_value else ""
+        ),
+        name="image_url",
+    )
     app.register_blueprint(orders_bp)
     app.register_blueprint(invoice_bp)
 
@@ -39,6 +45,7 @@ def sales_client():
         "products.index",
         "customers.index",
         "employees.index",
+        "shifts.index",
         "inventory.index",
         "reports.index",
         "auth.logout",
