@@ -39,6 +39,10 @@ nav a.active {
     line-height: 1.6;
 }
 
+.sidebar {
+    overflow-y: auto;
+}
+
 /* Dashboard enhancements */
 .dashboard-stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
