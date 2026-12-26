@@ -163,6 +163,13 @@ def index():
 # THÊM VÀ SỬA NHÂN VIÊN
 # =========================================================
 
+@employees_bp.route("/<int:item_id>/detail")
+@admin_required
+def detail(item_id):
+    employee = db.get_or_404(Employee, item_id)
+    return render_template("employee_detail.html", employee=employee)
+
+
 @employees_bp.route("/add", methods=["GET", "POST"])
 @employees_bp.route("/<int:item_id>/edit", methods=["GET", "POST"])
 @admin_required

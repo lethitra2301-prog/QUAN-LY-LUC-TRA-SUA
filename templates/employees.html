@@ -468,6 +468,10 @@
                     </td>
 
                     <td>
+                        <a href="{{ url_for('employees.detail', item_id=item.id) }}">
+                            Chi tiết
+                        </a>
+
                         <a href="{{ url_for('employees.form', item_id=item.id) }}">
                             Sửa
                         </a>
