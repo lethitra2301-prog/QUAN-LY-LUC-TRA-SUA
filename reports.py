@@ -1,4 +1,4 @@
-﻿import csv
+import csv
 import io
 import calendar
 from datetime import datetime, date, time, timedelta
@@ -6,18 +6,24 @@ from datetime import datetime, date, time, timedelta
 from flask import (
     Blueprint, render_template, request, flash, Response
 )
-from sqlalchemy import func
+from sqlalchemy import case, func
 
 from extensions import db
-from models import Order, OrderItem, Product, Employee
-from utils import login_required
+from models import (
+    Employee,
+    Order,
+    OrderIngredientMovement,
+    OrderItem,
+    Product,
+)
+from utils import login_required, admin_required
 
 
 reports_bp = Blueprint("reports", __name__, url_prefix="/reports")
 
 
-COMPLETED_STATUS = "HoÃ n thÃ nh"
-CANCELLED_STATUS = "Ä£ há»§y"
+COMPLETED_STATUS = "Hoàn thành"
+CANCELLED_STATUS = "Đã hủy"
 
 
 def build_product_sales_chart_data(best_sellers):
@@ -204,6 +210,57 @@ def get_report_data(start_date, end_date):
         ).scalar() or 0
     )
 
+    completed_order_ids = completed_orders.with_entities(Order.id).statement
+    ingredient_cost = (
+        db.session.query(
+            func.coalesce(
+                func.sum(
+                    case(
+                        (
+                            OrderIngredientMovement.movement_type == "OUT",
+                            OrderIngredientMovement.cost_amount,
+                        ),
+                        else_=-OrderIngredientMovement.cost_amount,
+                    )
+                ),
+                0,
+            )
+        )
+        .filter(
+            OrderIngredientMovement.order_id.in_(completed_order_ids),
+            OrderIngredientMovement.cost_amount.isnot(None),
+        )
+        .scalar()
+        or 0
+    )
+    uncosted_order_count = (
+        db.session.query(
+            func.count(func.distinct(OrderIngredientMovement.order_id))
+        )
+        .filter(
+            OrderIngredientMovement.order_id.in_(completed_order_ids),
+            OrderIngredientMovement.movement_type == "OUT",
+            OrderIngredientMovement.cost_amount.is_(None),
+        )
+        .scalar()
+        or 0
+    )
+    orders_with_outflow = db.session.query(
+        OrderIngredientMovement.order_id
+    ).filter(
+        OrderIngredientMovement.movement_type == "OUT",
+        OrderIngredientMovement.order_id.in_(completed_order_ids),
+    )
+    orders_without_outflow = completed_orders.filter(
+        ~Order.id.in_(orders_with_outflow)
+    ).count()
+    cost_missing_orders = uncosted_order_count + orders_without_outflow
+    cost_data_complete = cost_missing_orders == 0
+    gross_profit = (
+        total_revenue - ingredient_cost
+        if cost_data_complete else None
+    )
+
     average_order = (
         float(total_revenue) / completed_count
         if completed_count else 0
@@ -327,6 +384,10 @@ def get_report_data(start_date, end_date):
         "completed_count": completed_count,
         "cancelled_count": cancelled_count,
         "total_revenue": total_revenue,
+        "ingredient_cost": ingredient_cost,
+        "gross_profit": gross_profit,
+        "cost_missing_orders": cost_missing_orders,
+        "cost_data_complete": cost_data_complete,
         "average_order": average_order,
         "today_revenue": today_revenue,
         "status_counts": status_counts,
@@ -338,7 +399,7 @@ def get_report_data(start_date, end_date):
 
 
 @reports_bp.route("/")
-@login_required
+@admin_required
 def index():
     start_date, end_date = get_report_dates()
 
@@ -362,7 +423,7 @@ def index():
 
 
 @reports_bp.route("/export")
-@login_required
+@admin_required
 def export():
     start_date, end_date = get_report_dates()
     data = get_report_data(start_date, end_date)
@@ -380,6 +441,14 @@ def export():
     writer.writerow(["Don hoan thanh", data["completed_count"]])
     writer.writerow(["Don da huy", data["cancelled_count"]])
     writer.writerow(["Tong doanh thu", data["total_revenue"]])
+    writer.writerow(["Chi phi nguyen lieu", data["ingredient_cost"]])
+    writer.writerow([
+        "Lai gop",
+        data["gross_profit"]
+        if data["gross_profit"] is not None
+        else "Chua du du lieu gia von",
+    ])
+    writer.writerow(["Don thieu du lieu gia von", data["cost_missing_orders"]])
     writer.writerow(["Gia tri don trung binh", data["average_order"]])
     writer.writerow([])
 

@@ -22,7 +22,7 @@
     <div class="invoice-summary">
         <div>
             <span class="muted">Khách hàng</span>
-            <strong>{{ order.customer.name if order.customer else "Khách lẻ" }}</strong>
+            <strong>{{ order.customer_display_name }}</strong>
         </div>
         <div>
             <span class="muted">Ngày tạo đơn</span>

@@ -136,6 +136,25 @@ body.milk-login .milk-input-group input:focus {
     box-shadow: 0 0 0 3px #fce8ee;
 }
 
+body.milk-login .username-status {
+    min-height: 18px;
+    margin: 7px 0 0;
+    font-size: 12px;
+}
+
+body.milk-login .username-status[data-state="checking"] {
+    color: #75656b;
+}
+
+body.milk-login .username-status[data-state="available"] {
+    color: #218344;
+}
+
+body.milk-login .username-status[data-state="taken"],
+body.milk-login .username-status[data-state="error"] {
+    color: #b42318;
+}
+
 body.milk-login .milk-submit {
     width: 100%;
     height: 55px;
@@ -149,9 +168,14 @@ body.milk-login .milk-submit {
     transition: 0.3s;
 }
 
-body.milk-login .milk-submit:hover {
+body.milk-login .milk-submit:not(:disabled):hover {
     transform: translateY(-3px);
     box-shadow: 0 8px 20px rgba(198, 111, 140, 0.3);
+}
+
+body.milk-login .milk-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 body.milk-login .alert {

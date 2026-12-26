@@ -1,46 +1,45 @@
-﻿KET QUA KIEM THU - QUAN LY LUC TRA SUA
+﻿KẾT QUẢ KIỂM THỬ - QUẢN LÝ LỤC TRÀ SỮA
 ======================================
 
-Cong cu: Python 3.13.14, Pytest 9.2.0
-Nguoi thuc hien: Thanh vien 6
-Ngay kiem thu: 20/12/2026
+Công cụ: Python 3.13.14, Pytest 9.2.0
+Người thực hiện: Thành viên 6
+Ngày kiểm thử: 26/12/2026
 
-Lenh kiem thu:
-python -m pytest -v
+Lệnh kiểm thử:
+python -m pytest -q
 
-TONG HOP KET QUA
+TỔNG HỢP KẾT QUẢ
 ----------------
-Tong so test case: 49
-Passed: 39
-Failed: 10
-Ty le Passed: 79.59%
+Tổng số test case Passed: 205
+Passed: 205
+Failed: 0
+Tỷ lệ Passed: 100%
 
-CHI TIET
---------
-1. Dang nhap, dang xuat: 14 Passed, 0 Failed.
-2. Dang ky tai khoan: 1 Passed, 5 Failed.
-3. Quan ly san pham: 0 Passed, 5 Failed.
-4. Cac nhom kiem thu con lai: 24 Passed, 0 Failed.
-
-Thong tin bo sung:
-- 6 warnings.
+Thông tin bổ sung:
+- 0 warnings hiển thị trong kết quả kiểm thử.
 - 3 subtests passed.
+- Thời gian chạy: 82,64 giây.
 
-CAC VAN DE DUOC GHI NHAN
-------------------------
-- Quan ly san pham: loi BuildError khi tao URL endpoint,
-  ham xu ly form khong tra ve response hop le va yeu cau xoa
-  san pham tra ve HTTP 404.
-- Dang ky tai khoan: 5 test that bai do thieu template
-  register.html.
-- Quan ly kho: loi BuildError products.index cua lan kiem thu
-  truoc khong con xuat hien trong lan kiem thu moi nhat.
+CÁC CẢNH BÁO ĐƯỢC GHI NHẬN
+--------------------------
+Trong lần kiểm thử ngày 26/12/2026, lệnh kiểm thử
+không hiển thị cảnh báo nào.
 
-KET LUAN
+Các cảnh báo ở lần kiểm thử trước gồm:
+- 16 LegacyAPIWarning liên quan đến Query.get()
+  đã lỗi thời trong SQLAlchemy 2.0.
+- 2 DeprecationWarning liên quan đến datetime.utcnow()
+  tại invoices.py:321.
+
+Chưa có đủ căn cứ để kết luận các cảnh báo cũ đã được
+xử lý triệt để. Thành viên phụ trách mã nguồn liên quan
+cần tiếp tục theo dõi.
+
+KẾT LUẬN
 --------
-Co 39/49 test case dat yeu cau, tuong ung 79.59%.
-Con 10 test case that bai, gom 5 test quan ly san pham
-va 5 test dang ky tai khoan.
+Có 205/205 test case đạt yêu cầu, tương ứng tỷ lệ Passed 100%.
+Không ghi nhận test case thất bại trong lần kiểm thử này.
+Có 3 subtests thành công. Thời gian chạy là 82,64 giây.
 
-Thanh vien 6 ghi nhan va bao cao ket qua kiem thu,
-khong tu y sua code chuc nang cua thanh vien khac.
+Thành viên 6 thực hiện kiểm thử, ghi nhận và báo cáo kết quả,
+không tự ý sửa code chức năng của thành viên khác.

@@ -1,8 +1,11 @@
+
 import re
 from flask import Blueprint, render_template, request, redirect, url_for, flash
+from sqlalchemy.orm import selectinload
 from extensions import db
-from models import Customer, Order
+from models import Customer, Order, OrderItem
 from utils import login_required
+
 
 customers_bp = Blueprint("customers", __name__, url_prefix="/customers")
 
@@ -13,7 +16,9 @@ customers_bp = Blueprint("customers", __name__, url_prefix="/customers")
 def index():
     q = request.args.get("q", "").strip()
 
-    query = Customer.query
+    query = Customer.query.options(
+        selectinload(Customer.point_transactions)
+    )
 
     if q:
         query = query.filter(
@@ -37,7 +42,7 @@ def index():
 @customers_bp.route("/<int:item_id>/edit", methods=["GET", "POST"])
 @login_required
 def form(item_id=None):
-    customer = Customer.query.get_or_404(item_id) if item_id else Customer()
+    customer = db.get_or_404(Customer, item_id) if item_id else Customer()
 
     if request.method == "POST":
         name = request.form.get("name", "").strip()
@@ -91,7 +96,7 @@ def form(item_id=None):
 @customers_bp.route("/<int:item_id>/delete", methods=["POST"])
 @login_required
 def delete(item_id):
-    customer = Customer.query.get_or_404(item_id)
+    customer = db.get_or_404(Customer, item_id)
 
     order = Order.query.filter_by(customer_id=customer.id).first()
 
@@ -104,3 +109,33 @@ def delete(item_id):
         flash("Xóa khách hàng thành công!", "success")
 
     return redirect(url_for("customers.index"))
+
+
+# Lịch sử mua hàng của khách hàng
+@customers_bp.route("/<int:item_id>/history")
+@login_required
+def purchase_history(item_id):
+    customer = db.get_or_404(Customer, item_id)
+
+    orders = (
+        Order.query
+        .options(
+            selectinload(Order.items).joinedload(OrderItem.product),
+            selectinload(Order.details),
+            selectinload(Order.invoice)
+        )
+        .filter(Order.customer_id == customer.id)
+        .order_by(Order.created_at.desc())
+        .all()
+    )
+
+    total_orders = len(orders)
+    total_spent = sum(order.total for order in orders)
+
+    return render_template(
+        "customer_history.html",
+        customer=customer,
+        orders=orders,
+        total_orders=total_orders,
+        total_spent=total_spent
+    )

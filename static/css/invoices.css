@@ -29,16 +29,26 @@
 .invoice-filter-form {
     display: grid;
     grid-template-columns:
-        minmax(240px, 1.5fr)
-        minmax(180px, 1fr)
-        repeat(3, minmax(150px, 1fr))
-        auto;
+        minmax(220px, 1.7fr)
+        repeat(4, minmax(120px, 1fr));
     align-items: end;
-    gap: 16px;
+    gap: 12px;
+}
+
+.invoice-filter-form > label {
+    min-width: 0;
+}
+
+.invoice-filter-form input,
+.invoice-filter-form select {
+    min-width: 0;
+    width: 100%;
 }
 
 .invoice-filter-actions {
+    grid-column: 1 / -1;
     display: flex;
+    justify-content: flex-end;
     gap: 9px;
     flex-wrap: wrap;
 }
@@ -54,6 +64,58 @@
 .invoice-list-panel .section-heading h3 {
     margin: 0;
     color: var(--invoice-berry);
+}
+
+.invoice-list-table {
+    min-width: 900px;
+}
+
+.invoice-list-table td {
+    vertical-align: middle;
+}
+
+.invoice-code {
+    display: block;
+    color: var(--invoice-berry);
+    white-space: nowrap;
+}
+
+.invoice-list-subline {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.invoice-list-total {
+    display: block;
+    color: var(--invoice-berry);
+    white-space: nowrap;
+}
+
+.invoice-payment-breakdown {
+    display: grid;
+    gap: 3px;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.invoice-payment-breakdown span {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    white-space: nowrap;
+}
+
+.invoice-payment-breakdown strong {
+    color: var(--brown-dark);
+}
+
+.invoice-empty-state {
+    padding: 34px 16px !important;
+    color: var(--muted);
+    text-align: center;
 }
 
 .invoice-page .panel {
@@ -102,6 +164,35 @@
     background: #fff8fb;
 }
 
+.invoice-product-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 170px;
+}
+
+.product-thumbnail,
+.product-thumbnail-placeholder {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--invoice-line);
+    border-radius: 12px;
+    background: linear-gradient(145deg, #fff8fb, #f8dce6);
+    box-shadow: 0 3px 8px #a92f5c18;
+}
+
+.product-thumbnail {
+    object-fit: cover;
+}
+
+.product-thumbnail-placeholder {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 23px;
+}
+
 .invoice-action {
     padding: 8px 12px;
     font-size: 12px;
@@ -125,6 +216,21 @@
 .invoice-status.is-unpaid {
     background: #fff0f5;
     color: #a13b5e;
+}
+
+.invoice-status.is-partial {
+    background: #fff3d6;
+    color: #8a5b00;
+}
+
+.invoice-status.is-refunded {
+    background: #e8efff;
+    color: #34528d;
+}
+
+.invoice-status.is-cancelled {
+    background: #eeeeee;
+    color: #555;
 }
 
 .invoice-summary {
@@ -302,6 +408,11 @@
         grid-template-columns: 1fr;
     }
 
+    .invoice-filter-form > label:first-child,
+    .invoice-filter-actions {
+        grid-column: auto;
+    }
+
     .invoice-summary,
     .invoice-meta {
         grid-template-columns: 1fr;
@@ -314,6 +425,106 @@
     .invoice-footer-meta {
         flex-direction: column;
         gap: 14px;
+    }
+
+    .invoice-list-table {
+        min-width: 0;
+        border-spacing: 0 12px;
+    }
+
+    .invoice-list-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .invoice-list-table,
+    .invoice-list-table tbody {
+        display: block;
+        width: 100%;
+    }
+
+    .invoice-list-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 14px;
+        margin-bottom: 12px;
+        padding: 8px 12px;
+        border: 1px solid var(--invoice-line);
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 5px 14px #a92f5c0d;
+    }
+
+    .invoice-list-table tbody td,
+    .invoice-list-table td[data-label="Hóa đơn"],
+    .invoice-list-table td[data-label="Khách hàng"],
+    .invoice-list-table td[data-label="Ngày lập"],
+    .invoice-list-table td[data-label="Thanh toán"] {
+        display: block;
+        min-width: 0;
+        padding: 10px 2px;
+        border: 0;
+    }
+
+    .invoice-list-table td[data-label]::before {
+        display: block;
+        margin-bottom: 5px;
+        color: var(--muted);
+        content: attr(data-label);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .03em;
+        text-transform: uppercase;
+    }
+
+    .invoice-list-table td[data-label="Hóa đơn"],
+    .invoice-list-table td[data-label="Thanh toán"],
+    .invoice-list-table td[data-label="Thao tác"] {
+        grid-column: 1 / -1;
+    }
+
+    .invoice-list-table td[data-label="Hóa đơn"] {
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--invoice-line);
+    }
+
+    .invoice-list-table td[data-label="Thao tác"] .invoice-action {
+        width: 100%;
+        text-align: center;
+    }
+
+    .invoice-list-table td.invoice-empty-state {
+        grid-column: 1 / -1;
+        padding: 24px 10px !important;
+    }
+
+    .invoice-product-cell {
+        min-width: 140px;
+        gap: 8px;
+    }
+
+    .product-thumbnail,
+    .product-thumbnail-placeholder {
+        flex-basis: 38px;
+        width: 38px;
+        height: 38px;
+    }
+}
+
+@media (min-width: 761px) and (max-width: 1050px) {
+    .invoice-filter-form {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .invoice-filter-form > label:first-child {
+        grid-column: span 2;
     }
 }
 
@@ -340,6 +551,12 @@
         border: 0 !important;
         box-shadow: none !important;
         padding: 0 !important;
+    }
+
+    .product-thumbnail,
+    .product-thumbnail-placeholder {
+        box-shadow: none !important;
+        border-radius: 6px;
     }
 
     body {

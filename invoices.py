@@ -1,12 +1,13 @@
 import csv
 import io
-from datetime import datetime, timedelta
+import smtplib
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
 from flask import (
-    Blueprint, Response, flash, redirect, render_template, request,
-    send_file, url_for
+    Blueprint, Response, current_app, flash, redirect, render_template,
+    request, send_file, url_for
 )
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
@@ -23,7 +24,13 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import joinedload, selectinload
 
 from extensions import db
-from models import Customer, Invoice, InvoiceTransaction, Order, OrderItem
+from email_service import SMTPConfigurationError, send_invoice_email
+from loyalty import restore_order_redemption, sync_invoice_points
+from models import (
+    Customer, Invoice, InvoiceTransaction, Order, OrderItem, SalesAuditLog,
+    utc_now
+)
+from sales_audit import record_sales_event
 from utils import admin_required, login_required
 
 
@@ -41,6 +48,24 @@ PAYMENT_STATUS_LABELS = {
     "refunded": "Đã hoàn tiền",
     "cancelled": "Đã hủy",
 }
+VIETNAM_TIMEZONE = timezone(timedelta(hours=7))
+
+
+def _to_vietnam_datetime(value):
+    if value is None:
+        return None
+
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+
+    return value.astimezone(VIETNAM_TIMEZONE)
+
+
+def _vietnam_datetime_to_utc_naive(value):
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=VIETNAM_TIMEZONE)
+
+    return value.astimezone(timezone.utc).replace(tzinfo=None)
 
 
 def filter_invoices():
@@ -96,10 +121,15 @@ def filter_invoices():
         end_date = None
 
     if start_date:
-        query = query.filter(Invoice.issued_at >= start_date)
+        query = query.filter(
+            Invoice.issued_at >= _vietnam_datetime_to_utc_naive(start_date)
+        )
     if end_date:
         query = query.filter(
-            Invoice.issued_at < end_date + timedelta(days=1)
+            Invoice.issued_at
+            < _vietnam_datetime_to_utc_naive(
+                end_date + timedelta(days=1)
+            )
         )
 
     sort_options = {
@@ -116,6 +146,17 @@ def filter_invoices():
     return (
         query, keyword, status, from_date, to_date, sort, sort_options[sort]
     )
+
+
+def _invoice_audit_snapshot(invoice):
+    return {
+        "payment_status": invoice.payment_status,
+        "payment_method": invoice.payment_method,
+        "total_amount": invoice.total_amount,
+        "amount_paid": invoice.amount_paid,
+        "amount_refunded": invoice.amount_refunded,
+        "balance_due": invoice.balance_due,
+    }
 
 
 @invoice_bp.route("/")
@@ -146,6 +187,7 @@ def index():
         from_date=from_date,
         to_date=to_date,
         sort=sort,
+        to_vietnam_datetime=_to_vietnam_datetime,
     )
 
 
@@ -178,13 +220,14 @@ def export():
     ])
 
     for invoice in invoices:
-        customer = invoice.order.customer
         writer.writerow([
             invoice.invoice_code,
             invoice.order.id,
-            customer.name if customer else "Khách lẻ",
-            customer.phone if customer and customer.phone else "",
-            invoice.issued_at.strftime("%d/%m/%Y %H:%M")
+            invoice.order.customer_display_name,
+            invoice.order.customer_display_phone,
+            _to_vietnam_datetime(invoice.issued_at).strftime(
+                "%d/%m/%Y %H:%M"
+            )
             if invoice.issued_at else "",
             invoice.subtotal,
             invoice.discount_amount,
@@ -213,7 +256,7 @@ def export():
 @invoice_bp.route("/create/<int:order_id>", methods=["GET", "POST"])
 @login_required
 def create(order_id):
-    order = Order.query.get_or_404(order_id)
+    order = db.get_or_404(Order, order_id)
 
     if order.status == "Đã hủy":
         flash("Không thể lập hóa đơn cho đơn hàng đã hủy.", "warning")
@@ -242,7 +285,7 @@ def create(order_id):
             total_amount=total_amount,
             payment_method=order.payment_method,
             payment_status="paid" if total_amount == 0 else "unpaid",
-            paid_at=datetime.utcnow() if total_amount == 0 else None,
+            paid_at=utc_now() if total_amount == 0 else None,
             note=note[:255] or None,
         )
 
@@ -251,6 +294,14 @@ def create(order_id):
         try:
             db.session.flush()
             invoice.invoice_code = f"HD{invoice.id:06d}"
+            record_sales_event(
+                "invoice",
+                invoice.id,
+                "created",
+                f"Đã lập hóa đơn cho đơn hàng #{order.id}.",
+                after=_invoice_audit_snapshot(invoice),
+            )
+            sync_invoice_points(invoice)
             db.session.commit()
         except IntegrityError:
             db.session.rollback()
@@ -275,8 +326,17 @@ def detail(invoice_id):
             OrderItem.product
         ),
         selectinload(Invoice.transactions),
-    ).get_or_404(invoice_id)
-    return render_template("invoices/detail.html", invoice=invoice)
+    ).filter(Invoice.id == invoice_id).first_or_404()
+    audit_logs = SalesAuditLog.query.filter_by(
+        entity_type="invoice",
+        entity_id=invoice.id,
+    ).order_by(SalesAuditLog.created_at.desc()).limit(50).all()
+    return render_template(
+        "invoices/detail.html",
+        invoice=invoice,
+        audit_logs=audit_logs,
+        to_vietnam_datetime=_to_vietnam_datetime,
+    )
 
 
 def _refresh_payment_status(invoice):
@@ -284,10 +344,10 @@ def _refresh_payment_status(invoice):
         return
     if invoice.total_amount == 0:
         invoice.payment_status = "paid"
-        invoice.paid_at = invoice.paid_at or datetime.utcnow()
+        invoice.paid_at = invoice.paid_at or utc_now()
     elif invoice.net_paid >= invoice.total_amount:
         invoice.payment_status = "paid"
-        invoice.paid_at = invoice.paid_at or datetime.utcnow()
+        invoice.paid_at = invoice.paid_at or utc_now()
     elif invoice.net_paid > 0:
         invoice.payment_status = "partial"
     elif invoice.amount_refunded > 0:
@@ -301,7 +361,7 @@ def _refresh_payment_status(invoice):
 def pay(invoice_id):
     invoice = Invoice.query.options(
         selectinload(Invoice.transactions)
-    ).get_or_404(invoice_id)
+    ).filter(Invoice.id == invoice_id).first_or_404()
     if invoice.payment_status in {"cancelled", "refunded"}:
         flash("Không thể thanh toán hóa đơn đã hủy hoặc hoàn tiền.", "warning")
         return redirect(url_for("invoices.detail", invoice_id=invoice.id))
@@ -330,6 +390,7 @@ def pay(invoice_id):
         )
         return redirect(url_for("invoices.detail", invoice_id=invoice.id))
 
+    before = _invoice_audit_snapshot(invoice)
     invoice.transactions.append(InvoiceTransaction(
         transaction_type="payment",
         amount=amount,
@@ -339,6 +400,15 @@ def pay(invoice_id):
     invoice.payment_method = payment_method
     _refresh_payment_status(invoice)
     try:
+        sync_invoice_points(invoice)
+        record_sales_event(
+            "invoice",
+            invoice.id,
+            "payment_recorded",
+            f"Đã ghi nhận thanh toán {amount:,.0f} đ.",
+            before=before,
+            after=_invoice_audit_snapshot(invoice),
+        )
         db.session.commit()
         flash("Đã ghi nhận thanh toán.", "success")
     except SQLAlchemyError:
@@ -353,7 +423,7 @@ def pay(invoice_id):
 @invoice_bp.route("/<int:invoice_id>/method", methods=["POST"])
 @login_required
 def update_payment_method(invoice_id):
-    invoice = Invoice.query.get_or_404(invoice_id)
+    invoice = db.get_or_404(Invoice, invoice_id)
     payment_method = request.form.get("payment_method", "").strip()
     if payment_method not in {"cash", "card", "transfer"}:
         flash("Phương thức thanh toán không hợp lệ.", "danger")
@@ -362,8 +432,18 @@ def update_payment_method(invoice_id):
         flash("Không thể đổi phương thức của hóa đơn đã hủy hoặc hoàn tiền.", "warning")
         return redirect(url_for("invoices.detail", invoice_id=invoice.id))
 
+    before = _invoice_audit_snapshot(invoice)
     invoice.payment_method = payment_method
     try:
+        record_sales_event(
+            "invoice",
+            invoice.id,
+            "payment_method_changed",
+            f"Đã đổi phương thức thanh toán sang "
+            f"{PAYMENT_METHOD_LABELS[payment_method]}.",
+            before=before,
+            after=_invoice_audit_snapshot(invoice),
+        )
         db.session.commit()
         flash("Đã cập nhật phương thức thanh toán.", "success")
     except SQLAlchemyError:
@@ -377,7 +457,7 @@ def update_payment_method(invoice_id):
 def refund(invoice_id):
     invoice = Invoice.query.options(
         selectinload(Invoice.transactions)
-    ).get_or_404(invoice_id)
+    ).filter(Invoice.id == invoice_id).first_or_404()
     if invoice.payment_status == "cancelled":
         flash("Không thể hoàn tiền cho hóa đơn đã hủy.", "warning")
         return redirect(url_for("invoices.detail", invoice_id=invoice.id))
@@ -399,6 +479,7 @@ def refund(invoice_id):
         flash("Vui lòng nhập lý do hoàn tiền (tối đa 255 ký tự).", "danger")
         return redirect(url_for("invoices.detail", invoice_id=invoice.id))
 
+    before = _invoice_audit_snapshot(invoice)
     has_payment_record = any(
         transaction.transaction_type == "payment"
         for transaction in invoice.transactions
@@ -418,6 +499,23 @@ def refund(invoice_id):
     ))
     _refresh_payment_status(invoice)
     try:
+        sync_invoice_points(invoice)
+        if (
+            invoice.total_amount > 0
+            and invoice.amount_refunded >= invoice.total_amount
+        ):
+            restore_order_redemption(
+                invoice.order,
+                "Hoàn điểm khi hóa đơn được hoàn tiền đầy đủ.",
+            )
+        record_sales_event(
+            "invoice",
+            invoice.id,
+            "refund_recorded",
+            f"Đã hoàn tiền {amount:,.0f} đ. Lý do: {reason}",
+            before=before,
+            after=_invoice_audit_snapshot(invoice),
+        )
         db.session.commit()
         flash("Đã ghi nhận hoàn tiền.", "success")
     except SQLAlchemyError:
@@ -431,7 +529,7 @@ def refund(invoice_id):
 def cancel(invoice_id):
     invoice = Invoice.query.options(
         selectinload(Invoice.transactions)
-    ).get_or_404(invoice_id)
+    ).filter(Invoice.id == invoice_id).first_or_404()
     reason = request.form.get("reason", "").strip()
 
     if invoice.payment_status == "cancelled":
@@ -444,6 +542,7 @@ def cancel(invoice_id):
         flash("Vui lòng nhập lý do hủy (tối đa 255 ký tự).", "danger")
         return redirect(url_for("invoices.detail", invoice_id=invoice.id))
 
+    before = _invoice_audit_snapshot(invoice)
     invoice.payment_status = "cancelled"
     invoice.transactions.append(InvoiceTransaction(
         transaction_type="cancellation",
@@ -452,6 +551,14 @@ def cancel(invoice_id):
         note=reason,
     ))
     try:
+        record_sales_event(
+            "invoice",
+            invoice.id,
+            "cancelled",
+            f"Đã hủy hóa đơn. Lý do: {reason}",
+            before=before,
+            after=_invoice_audit_snapshot(invoice),
+        )
         db.session.commit()
         flash("Đã hủy hóa đơn.", "success")
     except SQLAlchemyError:
@@ -460,18 +567,7 @@ def cancel(invoice_id):
     return redirect(url_for("invoices.detail", invoice_id=invoice.id))
 
 
-@invoice_bp.route("/<int:invoice_id>/pdf")
-@login_required
-def download_pdf(invoice_id):
-    invoice = Invoice.query.options(
-        joinedload(Invoice.order).joinedload(Order.customer),
-        joinedload(Invoice.order).joinedload(Order.details),
-        joinedload(Invoice.order).selectinload(Order.items).joinedload(
-            OrderItem.product
-        ),
-        selectinload(Invoice.transactions),
-    ).get_or_404(invoice_id)
-
+def _render_invoice_pdf(invoice):
     font_dir = Path(__file__).parent / "static" / "fonts"
     vietnamese_font = font_dir / "NotoSans.ttf"
     registered_fonts = set(pdfmetrics.getRegisteredFontNames())
@@ -518,7 +614,6 @@ def download_pdf(invoice_id):
     def paragraph(value, style=normal_style):
         return Paragraph(escape(str(value or "")), style)
 
-    customer = invoice.order.customer
     details = invoice.order.details
     rows = [[
         paragraph("Sản phẩm", bold_style),
@@ -527,8 +622,15 @@ def download_pdf(invoice_id):
         paragraph("Thành tiền", bold_style),
     ]]
     for item in invoice.order.items:
+        product_cell = [
+            paragraph(
+                item.product.name if item.product else "Sản phẩm đã xóa"
+            )
+        ]
+        if item.customization:
+            product_cell.append(paragraph(f"Tùy chỉnh: {item.customization}"))
         rows.append([
-            paragraph(item.product.name if item.product else "Sản phẩm đã xóa"),
+            product_cell,
             paragraph(f"{item.unit_price:,.0f} đ"),
             paragraph(item.quantity),
             paragraph(f"{item.unit_price * item.quantity:,.0f} đ"),
@@ -540,12 +642,16 @@ def download_pdf(invoice_id):
         Spacer(1, 5 * mm),
         paragraph(f"Mã hóa đơn: {invoice.invoice_code}", bold_style),
         paragraph(f"Mã đơn hàng: #{invoice.order.id}"),
-        paragraph(f"Ngày lập: {invoice.issued_at:%d/%m/%Y %H:%M}"),
         paragraph(
-            f"Khách hàng: {customer.name if customer else 'Khách lẻ'}"
+            "Ngày lập: "
+            f"{_to_vietnam_datetime(invoice.issued_at):%d/%m/%Y %H:%M}"
         ),
         paragraph(
-            f"Số điện thoại: {customer.phone if customer and customer.phone else '—'}"
+            f"Khách hàng: {invoice.order.customer_display_name}"
+        ),
+        paragraph(
+            "Số điện thoại: "
+            f"{invoice.order.customer_display_phone or '—'}"
         ),
         paragraph(
             "Địa chỉ giao hàng: "
@@ -592,10 +698,85 @@ def download_pdf(invoice_id):
         story.append(paragraph(f"Ghi chú: {invoice.note}"))
 
     document.build(story)
-    buffer.seek(0)
+    return buffer.getvalue()
+
+
+@invoice_bp.route("/<int:invoice_id>/pdf")
+@login_required
+def download_pdf(invoice_id):
+    invoice = Invoice.query.options(
+        joinedload(Invoice.order).joinedload(Order.customer),
+        joinedload(Invoice.order).joinedload(Order.details),
+        joinedload(Invoice.order).selectinload(Order.items).joinedload(
+            OrderItem.product
+        ),
+        selectinload(Invoice.transactions),
+    ).filter(Invoice.id == invoice_id).first_or_404()
+    pdf_content = _render_invoice_pdf(invoice)
     return send_file(
-        buffer,
+        io.BytesIO(pdf_content),
         mimetype="application/pdf",
         as_attachment=True,
         download_name=f"{invoice.invoice_code}.pdf",
     )
+
+
+@invoice_bp.route("/<int:invoice_id>/email", methods=["POST"])
+@login_required
+def email_invoice(invoice_id):
+    invoice = Invoice.query.options(
+        joinedload(Invoice.order).joinedload(Order.customer),
+        joinedload(Invoice.order).joinedload(Order.details),
+        joinedload(Invoice.order).selectinload(Order.items).joinedload(
+            OrderItem.product
+        ),
+        selectinload(Invoice.transactions),
+    ).filter(Invoice.id == invoice_id).first_or_404()
+
+    customer = invoice.order.customer
+    if not customer or not customer.email:
+        flash("Khách hàng chưa có địa chỉ email để nhận hóa đơn.", "warning")
+        return redirect(url_for("invoices.detail", invoice_id=invoice.id))
+
+    try:
+        pdf_content = _render_invoice_pdf(invoice)
+        send_invoice_email(
+            customer.email,
+            invoice.invoice_code,
+            pdf_content,
+        )
+    except SMTPConfigurationError as error:
+        flash(str(error), "danger")
+        return redirect(url_for("invoices.detail", invoice_id=invoice.id))
+    except (smtplib.SMTPException, OSError):
+        current_app.logger.exception(
+            "Could not email invoice %s.", invoice.invoice_code
+        )
+        flash(
+            "Không gửi được hóa đơn. Hãy kiểm tra cấu hình và kết nối SMTP.",
+            "danger"
+        )
+        return redirect(url_for("invoices.detail", invoice_id=invoice.id))
+
+    record_sales_event(
+        "invoice",
+        invoice.id,
+        "emailed",
+        f"Đã gửi PDF hóa đơn đến {customer.email}.",
+        after={"recipient": customer.email},
+    )
+    try:
+        db.session.commit()
+        flash("Đã gửi hóa đơn đến email khách hàng.", "success")
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception(
+            "Invoice %s was emailed but audit logging failed.",
+            invoice.invoice_code,
+        )
+        flash(
+            "Email đã gửi, nhưng không lưu được nhật ký thao tác.",
+            "warning"
+        )
+
+    return redirect(url_for("invoices.detail", invoice_id=invoice.id))

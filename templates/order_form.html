@@ -3,10 +3,11 @@
 {% block title %}Tạo đơn hàng{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/orders.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/invoices.css') }}">
 {% endblock %}
 
 {% block content %}
-<div class="order-page">
+<div class="invoice-page order-page">
 <div class="topline">
     <div>
         <p class="eyebrow">QUẢN LÝ BÁN HÀNG</p>
@@ -23,12 +24,14 @@
         <div class="form-grid">
             <label>
                 Khách hàng
-                <select name="customer_id">
+                <select id="order-customer" name="customer_id">
                     <option value="">Khách lẻ</option>
                     {% for customer in customers %}
                     <option value="{{ customer.id }}"
+                        data-points="{{ customer.points_balance + (order.details.loyalty_points_redeemed if order and order.details and order.customer_id == customer.id else 0) }}"
                         {% if order and order.customer_id == customer.id %}selected{% endif %}>
                         {{ customer.name }} - {{ customer.phone or "Không có SĐT" }}
+                        ({{ customer.points_balance + (order.details.loyalty_points_redeemed if order and order.details and order.customer_id == customer.id else 0) }} điểm)
                     </option>
                     {% endfor %}
                 </select>
@@ -78,6 +81,33 @@
                        value="{{ order.details.coupon_code if order and order.details else '' }}"
                        placeholder="Nhập mã giảm giá (nếu có)">
             </label>
+
+            <label>
+                Điểm sử dụng
+                <input id="loyalty-points" type="number" name="loyalty_points"
+                       min="0"
+                       value="{{ order.details.loyalty_points_redeemed if order and order.details else 0 }}">
+                <small id="loyalty-available">
+                    100 điểm = 10.000 đ; giảm tối đa 50% giá trị đơn.
+                </small>
+            </label>
+        </div>
+        <div id="guest-contact-fields" class="form-grid"
+             style="{% if order and order.customer_id %}display:none;{% endif %} margin-top:14px;">
+            <label>
+                Tên khách lẻ
+                <input type="text" name="guest_name" maxlength="120"
+                       value="{{ order.details.guest_name if order and order.details else '' }}"
+                       placeholder="Nhập tên khách"
+                       {% if not order or not order.customer_id %}required{% endif %}>
+            </label>
+            <label>
+                Số điện thoại khách lẻ
+                <input type="tel" name="guest_phone" maxlength="20"
+                       value="{{ order.details.guest_phone if order and order.details else '' }}"
+                       placeholder="Nhập số điện thoại"
+                       {% if not order or not order.customer_id %}required{% endif %}>
+            </label>
         </div>
     </div>
 
@@ -101,6 +131,12 @@
                    name="quantity_{{ product.id }}" min="1"
                    value="{{ selected_quantities.get(product.id, 1) }}"
                    aria-label="Số lượng {{ product.name }}">
+            <label class="order-customization">
+                Tùy chỉnh món (không bắt buộc)
+                <textarea name="customization_{{ product.id }}"
+                          maxlength="255" rows="2"
+                          placeholder="Ví dụ: ít đường, 50% đá, thêm trân châu">{{ selected_customizations.get(product.id, "") }}</textarea>
+            </label>
         </div>
         {% else %}
         <p class="muted">Hiện chưa có sản phẩm đang kinh doanh.</p>
@@ -119,9 +155,38 @@
 </div>
 
 <script>
+    const customerSelect = document.getElementById("order-customer");
+    const guestContactFields = document.getElementById("guest-contact-fields");
+    const loyaltyPointsInput = document.getElementById("loyalty-points");
+    const loyaltyAvailable = document.getElementById("loyalty-available");
+    const currencyFormat = new Intl.NumberFormat("vi-VN");
+    function updateGuestContactFields() {
+        const isGuest = !customerSelect.value;
+        guestContactFields.style.display = isGuest ? "grid" : "none";
+        guestContactFields.querySelectorAll("input").forEach((input) => {
+            input.required = isGuest;
+            input.disabled = !isGuest;
+        });
+    }
+    customerSelect.addEventListener("change", updateGuestContactFields);
+    updateGuestContactFields();
+
+    function updateLoyaltyBalance() {
+        const selectedOption = customerSelect.selectedOptions[0];
+        const points = Math.max(Number(selectedOption.dataset.points || 0), 0);
+        loyaltyAvailable.textContent =
+            `${currencyFormat.format(points)} điểm khả dụng · 100 điểm = 10.000 đ`;
+        loyaltyPointsInput.max = String(points);
+        if (Number(loyaltyPointsInput.value || 0) > points) {
+            loyaltyPointsInput.value = String(points);
+        }
+    }
+
+    customerSelect.addEventListener("change", updateLoyaltyBalance);
+    updateLoyaltyBalance();
+
     const orderLines = document.querySelectorAll(".product-line");
     const subtotalOutput = document.getElementById("order-subtotal");
-    const currencyFormat = new Intl.NumberFormat("vi-VN");
 
     function updateOrderSubtotal() {
         let subtotal = 0;

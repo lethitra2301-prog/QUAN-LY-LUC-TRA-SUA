@@ -12,6 +12,7 @@ class User:
     role: str
     is_active: bool
     created_at: Optional[datetime] = None
+    employee_id: Optional[int] = None
 
     @property
     def is_admin(self) -> bool:
@@ -27,11 +28,11 @@ class User:
             return None
 
         return cls(
-            id=row.id,
-            username=row.username,
-            password_hash=row.password_hash,
-            full_name=row.full_name,
-            role=row.role,
-            is_active=bool(row.is_active),
-            created_at=row.created_at,
+            id=row.get("id"),
+            username=row.get("username"),
+            password_hash=row.get("password_hash"),
+            full_name=row.get("full_name"),
+            role=row.get("role"),
+            is_active=bool(row.get("is_active")),
+            created_at=row.get("created_at"),
         )

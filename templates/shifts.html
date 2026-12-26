@@ -1,0 +1,341 @@
+
+{% extends "base.html" %}
+{% block title %}Quản lý ca làm{% endblock %}
+
+{% block content %}
+
+<div class="topline">
+    <div>
+        <p class="eyebrow">QUẢN LÝ NHÂN SỰ</p>
+        <h1>Ca làm và phân ca</h1>
+        <p class="muted">
+            Quản lý ca làm và đăng ký lịch làm việc theo tuần cho nhân viên.
+        </p>
+    </div>
+    <a class="btn secondary" href="{{ url_for('shifts.my_attendance') }}">
+        Chấm công của tôi
+    </a>
+</div>
+
+<!-- DANH SÁCH CA LÀM -->
+<div class="panel">
+    <h2>Danh sách ca làm việc</h2>
+
+    <p class="muted">
+        Có thể thêm, chỉnh sửa hoặc ngừng sử dụng ca làm.
+        Ca đã có lịch phân công vẫn được giữ lại.
+    </p>
+
+    <form method="POST" class="form-grid">
+        <input type="hidden" name="action" value="add_shift">
+
+        <label>
+            Tên ca *
+            <input type="text" name="name" placeholder="Ví dụ: Ca sáng" required>
+        </label>
+
+        <label>
+            Giờ bắt đầu *
+            <input type="time" name="start_time" required>
+        </label>
+
+        <label>
+            Giờ kết thúc *
+            <input type="time" name="end_time" required>
+        </label>
+
+        <div class="full-width">
+            <button type="submit" class="btn">+ Thêm ca làm</button>
+        </div>
+    </form>
+
+    <div class="table-wrap" style="margin-top: 20px;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Tên ca</th>
+                    <th>Giờ bắt đầu</th>
+                    <th>Giờ kết thúc</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for shift in shifts %}
+                <tr>
+                    <td><strong>{{ shift.name }}</strong></td>
+                    <td>{{ shift.start_time.strftime('%H:%M') }}</td>
+                    <td>{{ shift.end_time.strftime('%H:%M') }}</td>
+
+                    <td>
+                        {% if shift.active %}
+                            <span class="pill">Đang sử dụng</span>
+                        {% else %}
+                            <span class="low">Ngừng sử dụng</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if shift.active %}
+                        <details>
+                            <summary>Sửa ca</summary>
+
+                            <form method="POST" class="form-grid" style="margin-top: 10px;">
+                                <input type="hidden" name="action" value="edit_shift">
+                                <input type="hidden" name="shift_id" value="{{ shift.id }}">
+
+                                <label>
+                                    Tên ca
+                                    <input type="text" name="name" value="{{ shift.name }}" required>
+                                </label>
+
+                                <label>
+                                    Giờ bắt đầu
+                                    <input type="time" name="start_time"
+                                           value="{{ shift.start_time.strftime('%H:%M') }}" required>
+                                </label>
+
+                                <label>
+                                    Giờ kết thúc
+                                    <input type="time" name="end_time"
+                                           value="{{ shift.end_time.strftime('%H:%M') }}" required>
+                                </label>
+
+                                <div class="full-width">
+                                    <button type="submit" class="btn">Lưu thay đổi</button>
+                                </div>
+                            </form>
+                        </details>
+
+                        <form method="POST" class="inline"
+                              onsubmit="return confirm('Ngừng sử dụng ca này?');">
+                            <input type="hidden" name="action" value="deactivate_shift">
+                            <input type="hidden" name="shift_id" value="{{ shift.id }}">
+                            <button type="submit" class="link danger-text">
+                                Ngừng sử dụng
+                            </button>
+                        </form>
+                        {% else %}
+                        <form method="POST" class="inline">
+                            <input type="hidden" name="action" value="activate_shift">
+                            <input type="hidden" name="shift_id" value="{{ shift.id }}">
+                            <button type="submit" class="link">
+                                Kích hoạt lại
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5">Chưa có ca làm việc nào.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ĐĂNG KÝ LỊCH TUẦN -->
+<div class="panel">
+    <h2>Đăng ký lịch làm việc theo tuần</h2>
+
+    <p class="muted">
+        Mỗi nhân viên được đăng ký tối đa 2 ca trong một ngày.
+        Có thể để trống ngày nghỉ.
+    </p>
+
+    <form method="GET" action="{{ url_for('shifts.index') }}" class="form-grid">
+        <label>
+            Chọn tuần
+            <input type="date" name="week"
+                   value="{{ week_start.isoformat() }}" required>
+        </label>
+
+        <label>
+            Chọn nhân viên
+            <select name="employee" required>
+                <option value="">-- Chọn nhân viên --</option>
+                {% for employee in employees %}
+                <option value="{{ employee.id }}"
+                    {% if selected_employee_id == employee.id %}selected{% endif %}>
+                    {{ employee.name }} - {{ employee.position or 'Nhân viên' }}
+                </option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <div class="full-width">
+            <button type="submit" class="btn">Xem lịch tuần</button>
+        </div>
+    </form>
+
+    {% if selected_employee %}
+    <hr style="margin: 22px 0; border: 0; border-top: 1px solid var(--line);">
+
+    <h3>Nhân viên: {{ selected_employee.name }}</h3>
+    <p class="muted">
+        Tuần từ {{ week_days[0].strftime('%d/%m/%Y') }}
+        đến {{ week_days[6].strftime('%d/%m/%Y') }}
+    </p>
+
+    <form method="POST">
+        <input type="hidden" name="action" value="assign_week">
+        <input type="hidden" name="employee_id" value="{{ selected_employee.id }}">
+        <input type="hidden" name="week_start" value="{{ week_start.isoformat() }}">
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Ngày</th>
+                        <th>Thứ</th>
+                        <th>Chọn ca làm</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for day in week_days %}
+                    {% set day_assignments = assignment_map.get((selected_employee.id, day), []) %}
+                    <tr>
+                        <td>{{ day.strftime('%d/%m/%Y') }}</td>
+
+                        <td>
+                            {% if day.weekday() == 0 %}Thứ Hai
+                            {% elif day.weekday() == 1 %}Thứ Ba
+                            {% elif day.weekday() == 2 %}Thứ Tư
+                            {% elif day.weekday() == 3 %}Thứ Năm
+                            {% elif day.weekday() == 4 %}Thứ Sáu
+                            {% elif day.weekday() == 5 %}Thứ Bảy
+                            {% else %}Chủ Nhật
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% for shift in shifts %}
+                            {% if shift.active %}
+                            <label style="display: inline-flex; align-items: center; gap: 6px; margin: 5px 12px 5px 0;">
+                                <input
+                                    type="checkbox"
+                                    name="day_{{ day.isoformat() }}"
+                                    value="{{ shift.id }}"
+                                    {% if shift.id in day_assignments|map(attribute='shift_id')|list %}
+                                    checked
+                                    {% endif %}
+                                >
+                                {{ shift.name }}
+                                ({{ shift.start_time.strftime('%H:%M') }} -
+                                {{ shift.end_time.strftime('%H:%M') }})
+                            </label>
+                            {% endif %}
+                            {% endfor %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <p class="muted" style="margin-top: 12px;">
+            Lưu ý: Không được chọn quá 2 ca mỗi ngày hoặc chọn các ca trùng giờ.
+            Ngày không chọn ca sẽ được xem là ngày nghỉ.
+        </p>
+
+        <button type="submit" class="btn">
+            Lưu lịch làm việc cả tuần
+        </button>
+    </form>
+    {% endif %}
+</div>
+
+<!-- LỊCH PHÂN CA TRONG TUẦN -->
+<div class="panel">
+    <h2>Lịch phân ca trong tuần</h2>
+
+    <p class="muted">
+        Từ {{ week_days[0].strftime('%d/%m/%Y') }}
+        đến {{ week_days[6].strftime('%d/%m/%Y') }}
+    </p>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Ngày</th>
+                    <th>Nhân viên</th>
+                    <th>Ca làm</th>
+                    <th>Thời gian</th>
+                    <th>Trạng thái</th>
+                    <th>Điểm danh</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for assignment in assignments %}
+                <tr>
+                    <td>{{ assignment.work_date.strftime('%d/%m/%Y') }}</td>
+                    <td>{{ assignment.employee.name }}</td>
+                    <td>{{ assignment.shift.name }}</td>
+                    <td>
+                        {{ assignment.shift.start_time.strftime('%H:%M') }}
+                        -
+                        {{ assignment.shift.end_time.strftime('%H:%M') }}
+                    </td>
+
+                    <td>
+                        {% set status = assignment_statuses.get(assignment.id) %}
+
+                        {% if status == 'Đang làm việc' %}
+                            <span class="pill">Đang làm việc</span>
+                        {% elif status == 'Sắp tới ca' %}
+                            <span class="pill">Sắp tới ca</span>
+                        {% elif status == 'Đã kết thúc ca' %}
+                            <span class="low">Đã kết thúc ca</span>
+                        {% else %}
+                            <span class="muted">—</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% set attendance = attendance_map.get(assignment.id) %}
+                        {% if attendance %}
+                            <strong>{{ attendance_statuses.get(assignment.id) }}</strong>
+                            <small>
+                                Vào:
+                                {{ to_vietnam_datetime(attendance.check_in_at).strftime('%H:%M') }}
+                                · Ra:
+                                {% if attendance.check_out_at %}
+                                    {{ to_vietnam_datetime(attendance.check_out_at).strftime('%H:%M') }}
+                                {% else %}
+                                    Chưa chấm
+                                {% endif %}
+                            </small>
+                        {% else %}
+                            <span class="muted">Chưa chấm công</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <form method="POST" class="inline"
+                              onsubmit="return confirm('Bạn có chắc muốn xóa lịch phân công này?');">
+                            <input type="hidden" name="action" value="delete_assignment">
+                            <input type="hidden" name="assignment_id" value="{{ assignment.id }}">
+                            <button type="submit" class="link danger-text">
+                                Xóa lịch
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7">Tuần này chưa có lịch phân ca.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

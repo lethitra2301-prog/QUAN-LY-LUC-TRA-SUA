@@ -1,0 +1,105 @@
+
+{% extends "base.html" %}
+
+{% block title %}Lịch sử mua hàng{% endblock %}
+
+{% block content %}
+
+<div class="topline">
+    <div>
+        <p class="eyebrow">QUẢN LÝ KHÁCH HÀNG</p>
+        <h1>Lịch sử mua hàng</h1>
+        <p class="muted">
+            Theo dõi các đơn hàng của khách hàng {{ customer.name }}.
+        </p>
+    </div>
+
+    <a href="{{ url_for('customers.index') }}" class="btn secondary">
+        Quay lại danh sách
+    </a>
+</div>
+
+<div class="grid">
+    <div class="panel">
+        <p class="muted">Khách hàng</p>
+        <h2>{{ customer.name }}</h2>
+        <p>{{ customer.phone or 'Chưa cập nhật số điện thoại' }}</p>
+        <p>Điểm tích lũy: <strong>{{ customer.points_balance }} điểm</strong></p>
+    </div>
+
+    <div class="panel">
+        <p class="muted">Tổng số đơn hàng</p>
+        <h2>{{ total_orders }}</h2>
+    </div>
+
+    <div class="panel">
+        <p class="muted">Tổng giá trị đơn hàng</p>
+        <h2>{{ "{:,.0f}".format(total_spent) }} đ</h2>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>Danh sách đơn hàng</h2>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Ngày đặt</th>
+                    <th>Sản phẩm</th>
+                    <th>Tổng tiền</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td>#{{ order.id }}</td>
+
+                    <td>
+                        {{ order.created_at.strftime('%d/%m/%Y %H:%M') }}
+                    </td>
+
+                    <td>
+                        {% for item in order.items %}
+                            <div>
+                                {{ item.product.name if item.product else 'Sản phẩm không xác định' }}
+                                × {{ item.quantity }}
+                            </div>
+                        {% else %}
+                            Chưa có sản phẩm
+                        {% endfor %}
+                    </td>
+
+                    <td>
+                        {{ "{:,.0f}".format(order.total) }} đ
+                    </td>
+
+                    <td>{{ order.status }}</td>
+
+                    <td>
+                        <a
+                            href="{{ url_for('orders.detail', order_id=order.id) }}"
+                            class="btn"
+                        >
+                            Chi tiết
+                        </a>
+                    </td>
+                </tr>
+
+                {% else %}
+                <tr>
+                    <td colspan="6">
+                        Khách hàng chưa có đơn hàng nào.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

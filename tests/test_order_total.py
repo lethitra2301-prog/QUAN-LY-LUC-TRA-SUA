@@ -99,5 +99,29 @@ class TestOrderTotal(unittest.TestCase):
             calculate_order_total(items)
 
 
+    def test_multiple_products_with_decimal_prices(self):
+        items = [
+            {"unit_price": Decimal("12500.50"), "quantity": 2},
+            {"unit_price": Decimal("999.99"), "quantity": 3}
+        ]
+        self.assertEqual(
+            calculate_order_total(items),
+            Decimal("28000.97")
+        )
+
+    def test_missing_price_in_later_item(self):
+        items = [
+            {"unit_price": 30000, "quantity": 2},
+            {"quantity": 1}
+        ]
+        with self.assertRaises(ValueError):
+            calculate_order_total(items)
+
+    def test_boolean_price(self):
+        items = [{"unit_price": True, "quantity": 2}]
+        with self.assertRaises(ValueError):
+            calculate_order_total(items)
+
+
 if __name__ == "__main__":
     unittest.main()

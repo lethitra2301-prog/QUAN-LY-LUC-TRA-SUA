@@ -1,35 +1,85 @@
-﻿
+
 <!doctype html>
 <html lang="vi">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}QuÃ¡n Lá»¥c TrÃ  Sá»¯a{% endblock %}</title>
+  <title>{% block title %}Quán Lục Trà Sữa{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile-nav.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/notifications.css') }}">
   {% block extra_css %}{% endblock %}
 </head>
 
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% if session.get('user_id') %}has-sidebar{% endif %} {% block body_class %}{% endblock %}">
 {% if session.get('user_id') %}
+<button class="sidebar-toggle" type="button" aria-expanded="false"
+        aria-controls="primary-navigation" aria-label="Mở menu điều hướng">
+  <span aria-hidden="true">☰</span>
+</button>
 <aside class="sidebar">
-  <div class="brand">ðŸµ <span>QUÃN Lá»¤C<br>TRÃ€ Sá»®A</span></div>
-  <div class="user">Xin chÃ o, {{ current_user_name }}</div>
+  <div class="brand">🍵 <span>QUÁN LỤC<br>TRÀ SỮA</span></div>
+  <div class="user">Xin chào, {{ current_user_name }}</div>
 
-  <nav>
-    <a href="{{ url_for('index') }}">âŒ‚ Tá»•ng quan</a>
-    <a href="{{ url_for('products.index') }}">ðŸ§‹ Sáº£n pháº©m</a>
-    <a href="{{ url_for('customers.index') }}">â™¡ KhÃ¡ch hÃ ng</a>
-    <a href="{{ url_for('employees.index') }}">â™™ NhÃ¢n viÃªn</a>
-    <a href="{{ url_for('orders.index') }}">â–¤ ÄÆ¡n hÃ ng</a>
-    <a href="{{ url_for('invoices.index') }}">▤ Hóa đơn</a>
-    <a href="{{ url_for('inventory.index') }}">â–¦ Kho nguyÃªn liá»‡u</a>
-    <a href="{{ url_for('reports.index') }}">â–¥ BÃ¡o cÃ¡o</a>
+  <nav id="primary-navigation" aria-label="Điều hướng chính">
+    <a href="{{ url_for('index') }}">
+      <span class="nav-icon" aria-hidden="true">🏠</span><span>Tổng quan</span>
+    </a>
+
+    <a href="{{ url_for('products.index') }}">
+      <span class="nav-icon" aria-hidden="true">🧋</span><span>Sản phẩm</span>
+    </a>
+
+    <a href="{{ url_for('customers.index') }}">
+      <span class="nav-icon" aria-hidden="true">👥</span><span>Khách hàng</span>
+    </a>
+    <a href="{{ url_for('shifts.my_attendance') }}">
+      <span class="nav-icon" aria-hidden="true">⏱️</span><span>Chấm công</span>
+    </a>
+    {% if session.get('role') == 'admin' %}
+    <a href="{{ url_for('employees.index') }}">
+      <span class="nav-icon" aria-hidden="true">👩‍🍳</span><span>Nhân viên</span>
+    </a>
+    <a href="{{ url_for('accounts.index') }}">
+      <span class="nav-icon" aria-hidden="true">🔐</span><span>Tài khoản</span>
+    </a>
+    <a href="{{ url_for('shifts.index') }}">
+      <span class="nav-icon" aria-hidden="true">◷</span><span>Ca làm & phân ca</span>
+    </a>
+    {% endif %}
+
+    <a href="{{ url_for('orders.index') }}">
+      <span class="nav-icon" aria-hidden="true">🛒</span><span>Đơn hàng</span>
+    </a>
+    <a href="{{ url_for('notifications.index') }}" class="notification-nav-link">
+      <span class="nav-icon" aria-hidden="true">🔔</span><span>Thông báo</span>
+      {% if notification_unread_count %}
+      <span class="notification-count"
+            aria-label="{{ notification_unread_count }} thông báo chưa đọc">
+        {{ notification_unread_count }}
+      </span>
+      {% endif %}
+    </a>
+    <a href="/invoices/">
+      <span class="nav-icon" aria-hidden="true">🧾</span><span>Hóa đơn</span>
+    </a>
+    {% if session.get('role') == 'admin' %}
+    <a href="{{ url_for('inventory.index') }}">
+      <span class="nav-icon" aria-hidden="true">📦</span><span>Kho nguyên liệu</span>
+    </a>
+
+    <a href="{{ url_for('reports.index') }}">
+      <span class="nav-icon" aria-hidden="true">📊</span><span>Báo cáo</span>
+    </a>
+    {% endif %}
   </nav>
 
-  <form method="POST" action="{{ url_for('member1_auth.logout') }}">
-    <button class="logout" type="submit">ÄÄƒng xuáº¥t â†—</button>
+  <form class="logout-form" method="POST" action="{{ url_for('auth.logout') }}">
+    <button class="logout" type="submit">Đăng xuất ↗</button>
   </form>
 </aside>
+<button class="sidebar-backdrop" type="button"
+        aria-label="Đóng menu điều hướng" hidden></button>
 {% endif %}
 
 <main class="{% if session.get('user_id') %}main{% else %}main-auth{% endif %}">
@@ -42,7 +92,8 @@
   {% block content %}{% endblock %}
 </main>
 
+{% if session.get('user_id') %}
+<script src="{{ url_for('static', filename='js/mobile-nav.js') }}" defer></script>
+{% endif %}
 </body>
 </html>
-
-

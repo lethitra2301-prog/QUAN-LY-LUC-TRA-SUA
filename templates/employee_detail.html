@@ -1,0 +1,176 @@
+
+{% extends "base.html" %}
+{% block title %}Hồ sơ nhân viên{% endblock %}
+
+{% block content %}
+<div class="topline">
+    <div>
+        <p class="eyebrow">QUẢN LÝ NHÂN SỰ</p>
+        <h1>Hồ sơ nhân viên</h1>
+        <p class="muted">Thông tin cá nhân và lịch sử làm việc của nhân viên.</p>
+    </div>
+    <a href="{{ url_for('employees.index') }}" class="btn secondary">
+        Quay lại danh sách
+    </a>
+</div>
+
+<div class="panel">
+    <h2>Thông tin cá nhân</h2>
+    <div class="stats">
+        <div>
+            <p class="muted">Mã nhân viên</p>
+            <h2>#{{ employee.id }}</h2>
+        </div>
+        <div>
+            <p class="muted">Họ và tên</p>
+            <h2>{{ employee.name }}</h2>
+        </div>
+        <div>
+            <p class="muted">Số điện thoại</p>
+            <h2>{{ employee.phone or 'Chưa cập nhật' }}</h2>
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>Thông tin công việc</h2>
+    <div class="stats">
+        <div>
+            <p class="muted">Chức vụ</p>
+            <h2>{{ employee.position or 'Nhân viên' }}</h2>
+        </div>
+        <div>
+            <p class="muted">Lương cơ bản</p>
+            <h2>{{ "{:,.0f}".format(employee.salary or 0) }} VNĐ</h2>
+        </div>
+        <div>
+            <p class="muted">Trạng thái làm việc</p>
+            {% if employee.active %}
+                <h2><span class="pill">Đang làm việc</span></h2>
+            {% else %}
+                <h2><span class="low">Đã nghỉ</span></h2>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="topline">
+        <div>
+            <h2>Lịch sử làm việc</h2>
+            <p class="muted">Theo dõi lịch phân ca và tình trạng chấm công.</p>
+        </div>
+    </div>
+
+    <form method="GET" class="form-grid">
+        <div>
+            <label for="month">Tháng</label>
+            <select name="month" id="month">
+                {% for m in range(1, 13) %}
+                    <option value="{{ m }}" {% if selected_month == m %}selected{% endif %}>
+                        Tháng {{ m }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label for="year">Năm</label>
+            <input type="number" name="year" id="year"
+                   value="{{ selected_year }}" min="2000" max="2100">
+        </div>
+
+        <div>
+            <button type="submit" class="btn">Lọc lịch sử</button>
+        </div>
+    </form>
+
+    <div class="stats">
+        <div>
+            <p class="muted">Tổng số ca</p>
+            <h2>{{ total_shifts }}</h2>
+        </div>
+        <div>
+            <p class="muted">Đã hoàn thành</p>
+            <h2>{{ completed_shifts }}</h2>
+        </div>
+        <div>
+            <p class="muted">Đang làm việc</p>
+            <h2>{{ working_shifts }}</h2>
+        </div>
+        <div>
+            <p class="muted">Chưa chấm công</p>
+            <h2>{{ unchecked_shifts }}</h2>
+        </div>
+    </div>
+
+    <div style="overflow-x:auto; margin-top:20px;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Ngày làm</th>
+                    <th>Tên ca</th>
+                    <th>Giờ dự kiến</th>
+                    <th>Giờ vào ca</th>
+                    <th>Giờ tan ca</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in assignments %}
+                    <tr>
+                        <td>{{ item.work_date.strftime('%d/%m/%Y') }}</td>
+                        <td>{{ item.shift.name if item.shift else 'Không xác định' }}</td>
+                        <td>
+                            {% if item.shift %}
+                                {{ item.shift.start_time.strftime('%H:%M') }}
+                                - {{ item.shift.end_time.strftime('%H:%M') }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.attendance and item.attendance.check_in_at %}
+                                {{ to_vietnam_datetime(item.attendance.check_in_at).strftime('%H:%M') }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.attendance and item.attendance.check_out_at %}
+                                {{ to_vietnam_datetime(item.attendance.check_out_at).strftime('%H:%M') }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if not item.attendance %}
+                                <span class="low">Chưa chấm công</span>
+                            {% elif item.attendance.check_out_at %}
+                                <span class="pill">Đã hoàn thành</span>
+                            {% else %}
+                                <span class="pill">Đang làm việc</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="muted" style="text-align:center;">
+                            Không có lịch làm việc trong tháng này.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="panel">
+    <a href="{{ url_for('employees.form', item_id=employee.id) }}" class="btn">
+        Chỉnh sửa hồ sơ
+    </a>
+    <a href="{{ url_for('employees.index') }}" class="btn secondary">
+        Quay lại danh sách
+    </a>
+</div>
+{% endblock %}

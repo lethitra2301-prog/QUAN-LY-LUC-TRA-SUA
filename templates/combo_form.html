@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Thiết lập combo{% endblock %}
+{% block content %}
+<style>
+.combo-form{max-width:850px;margin:auto;background:white;border:1px solid #f0e2e5;border-radius:18px;padding:24px}.combo-form label{display:block;margin:13px 0;color:#604344;font-weight:600}.combo-form input,.combo-form textarea,.combo-form select{display:block;width:100%;box-sizing:border-box;padding:11px;border:1px solid #ead6dc;border-radius:10px;margin-top:6px}.combo-row{display:grid;grid-template-columns:1fr 130px auto;gap:10px;align-items:end;padding:12px;margin:10px 0;background:#fff7f9;border-radius:12px}.combo-row button,.add{border:0;background:#f7dce2;color:#854f5d;border-radius:9px;padding:10px;cursor:pointer}@media(max-width:600px){.combo-row{grid-template-columns:1fr}}
+</style>
+<div style="max-width:850px;margin:auto"><p class="eyebrow">MENU MANAGEMENT</p><h1>{{ 'Sửa' if combo.id else 'Tạo' }} combo</h1>
+<form class="combo-form" method="post" enctype="multipart/form-data">
+<label>Tên combo<input name="name" required value="{{ combo.name or '' }}" placeholder="Combo đôi ngọt ngào"></label>
+<label>Mô tả<textarea name="description">{{ combo.description or '' }}</textarea></label>
+<label>Giá bán combo (đ)<input type="number" min="0" name="price" required value="{{ combo.price or 0 }}"></label>
+<label>Ảnh combo<input type="file" name="image" accept=".jpg,.jpeg,.png,.webp,image/*"></label>
+<label><input type="checkbox" name="active" {% if combo.active or not combo.id %}checked{% endif %} style="display:inline;width:auto"> Đang kinh doanh</label>
+<h3>Các món trong combo (ít nhất 2 món)</h3>
+<div id="combo-items">
+{% for row in combo.items %}<div class="combo-row"><label>Sản phẩm<select name="product_id[]">{% for p in products %}<option value="{{ p.id }}" {% if row.product_id==p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></label><label>Số lượng<input type="number" min="1" name="product_quantity[]" value="{{ row.quantity }}"></label><button type="button" onclick="this.parentElement.remove()">Xóa</button></div>{% endfor %}
+</div>
+<button class="add" type="button" onclick="addComboItem()">＋ Thêm món</button>
+<div style="display:flex;gap:10px;margin-top:22px"><button class="btn" type="submit">Lưu combo</button><a class="btn secondary" href="{{ url_for('products.combos') }}">Quay lại</a></div>
+</form></div>
+<script>
+const productOptions=`{% for p in products %}<option value="{{ p.id }}">{{ p.name|e }}</option>{% endfor %}`;
+function addComboItem(){document.getElementById('combo-items').insertAdjacentHTML('beforeend',`<div class="combo-row"><label>Sản phẩm<select name="product_id[]">${productOptions}</select></label><label>Số lượng<input type="number" min="1" name="product_quantity[]" value="1"></label><button type="button" onclick="this.parentElement.remove()">Xóa</button></div>`)}
+</script>
+{% endblock %}

@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Chi tiết sản phẩm{% endblock %}
+
+{% block content %}
+<style>
+  .detail-page { max-width:1100px; margin:0 auto; color:#594040; }
+  .detail-heading {
+    display:flex; justify-content:space-between; align-items:center;
+    flex-wrap:wrap; gap:14px; margin-bottom:22px;
+  }
+  .detail-heading h1 { color:#594040; margin:4px 0; }
+  .detail-eyebrow { color:#ad7b83; font-size:11px; font-weight:800; letter-spacing:1.4px; margin:0; }
+  .detail-back { color:#98616b; text-decoration:none; font-weight:700; font-size:13px; }
+  .detail-main {
+    display:grid; grid-template-columns:minmax(260px,.9fr) minmax(300px,1.1fr);
+    gap:22px; align-items:stretch;
+  }
+  .detail-image-panel,.detail-info-panel,.detail-stat-card,.detail-description-panel,.detail-options-panel {
+    background:#fff; border:1px solid #f0e3e5; border-radius:18px;
+    box-shadow:0 5px 18px rgba(120,75,85,.045);
+  }
+  .detail-image-panel { padding:16px; }
+  .detail-image,.detail-image-empty {
+    width:100%; height:350px; object-fit:cover; display:flex;
+    align-items:center; justify-content:center; border-radius:13px;
+    background:#fff0f3; color:#bd8c96; font-size:75px;
+  }
+  .detail-info-panel { padding:25px; }
+  .detail-category {
+    display:inline-block; background:#fff0f3; color:#a45f6c;
+    padding:6px 12px; border-radius:20px; font-size:11px; font-weight:800;
+  }
+  .detail-name { color:#493333; font-size:27px; line-height:1.35; margin:15px 0 8px; overflow-wrap:anywhere; }
+  .detail-code { color:#9b8989; font-size:12px; margin-bottom:17px; }
+  .detail-price { color:#b45f70; font-size:29px; font-weight:850; margin:12px 0 17px; }
+  .detail-status { display:inline-block; padding:7px 13px; border-radius:20px; font-size:11px; font-weight:800; }
+  .detail-status.active { color:#38834b; background:#e8f5e9; }
+  .detail-status.inactive { color:#777; background:#eee; }
+  .detail-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:24px; }
+  .detail-actions a { text-decoration:none; }
+  .detail-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:22px 0; }
+  .detail-stat-card { padding:18px; }
+  .detail-stat-label { color:#988585; font-size:12px; margin-bottom:9px; }
+  .detail-stat-value { color:#68464d; font-size:21px; font-weight:850; overflow-wrap:anywhere; }
+  .detail-description-panel,.detail-options-panel { padding:22px; margin-top:18px; }
+  .detail-description-panel h2,.detail-options-panel h2 { color:#594040; font-size:18px; margin:0 0 12px; }
+  .detail-description { color:#806f6f; line-height:1.8; white-space:pre-line; overflow-wrap:anywhere; margin:0; }
+  .option-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; }
+  .option-card {
+    display:flex; align-items:center; gap:11px; min-width:0;
+    padding:12px; border:1px solid #f0e3e6; border-radius:13px; background:#fffafb;
+  }
+  .option-card img { width:54px; height:54px; flex:0 0 54px; object-fit:cover; border-radius:10px; }
+  .option-placeholder { width:54px; height:54px; flex:0 0 54px; display:grid; place-items:center; border-radius:10px; background:#fff0f3; }
+  .option-name { color:#63474d; font-weight:800; font-size:13px; overflow-wrap:anywhere; }
+  .option-price { color:#b45f70; font-weight:800; font-size:12px; margin-top:4px; }
+  .detail-note { color:#9b8989; font-size:11px; line-height:1.6; margin-top:14px; }
+  .empty-option { color:#998989; font-size:13px; padding:12px; background:#fff8fa; border-radius:10px; }
+  @media(max-width:760px) {
+    .detail-main { grid-template-columns:1fr; }
+    .detail-image,.detail-image-empty { height:260px; }
+    .detail-stats { grid-template-columns:1fr; }
+    .detail-info-panel { padding:19px; }
+    .detail-name { font-size:23px; }
+  }
+</style>
+
+<div class="detail-page">
+  <div class="detail-heading">
+    <div>
+      <p class="detail-eyebrow">PRODUCT INFORMATION</p>
+      <h1>Chi tiết sản phẩm</h1>
+    </div>
+    <a class="detail-back" href="{{ url_for('products.index') }}">← Quay lại danh sách</a>
+  </div>
+
+  <section class="detail-main">
+    <div class="detail-image-panel">
+      {% if item.image_filename %}
+        <img class="detail-image"
+             src="{{ image_url(item.image_filename, 'products') }}"
+             alt="{{ item.name }}">
+      {% else %}
+        <div class="detail-image-empty">🧋</div>
+      {% endif %}
+    </div>
+
+    <div class="detail-info-panel">
+      <span class="detail-category">{{ item.category or 'Chưa phân loại' }}</span>
+      <h2 class="detail-name">{{ item.name }}</h2>
+      <p class="detail-code">Mã sản phẩm: SP{{ "%04d"|format(item.id) }}</p>
+      <div class="detail-price">{{ "{:,.0f}".format(item.price or 0) }} đ</div>
+
+      {% if item.active %}
+        <span class="detail-status active">● Đang kinh doanh</span>
+      {% else %}
+        <span class="detail-status inactive">● Ngừng kinh doanh</span>
+      {% endif %}
+
+      <div class="detail-actions">
+        {% if current_role == 'admin' %}
+          <a class="btn" href="{{ url_for('products.form', item_id=item.id) }}">✏ Chỉnh sửa sản phẩm</a>
+        {% endif %}
+        <a class="btn secondary" href="{{ url_for('products.index') }}">Quay lại</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="detail-stats">
+    <div class="detail-stat-card">
+      <div class="detail-stat-label">Số lượng đã bán</div>
+      <div class="detail-stat-value">{{ "{:,.0f}".format(sold_quantity or 0) }}</div>
+    </div>
+    <div class="detail-stat-card">
+      <div class="detail-stat-label">Doanh thu từ đơn hoàn thành</div>
+      <div class="detail-stat-value">{{ "{:,.0f}".format(revenue or 0) }} đ</div>
+    </div>
+    <div class="detail-stat-card">
+      <div class="detail-stat-label">Số đơn có sản phẩm này</div>
+      <div class="detail-stat-value">{{ "{:,.0f}".format(completed_order_count or 0) }}</div>
+    </div>
+  </section>
+
+  <section class="detail-options-panel">
+    <h2>🥤 Kích thước và giá bán</h2>
+    {% if item.sizes %}
+      <div class="option-list">
+        {% for size in item.sizes %}
+          {% if size.active %}
+            <div class="option-card">
+              <div class="option-placeholder">🥤</div>
+              <div>
+                <div class="option-name">Size {{ size.name }}</div>
+                <div class="option-price">{{ "{:,.0f}".format(size.price or 0) }} đ</div>
+              </div>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-option">Sản phẩm chưa được thiết lập size riêng. Giá cơ bản đang áp dụng.</p>
+    {% endif %}
+  </section>
+
+  <section class="detail-options-panel">
+    <h2>🧋 Topping có thể chọn</h2>
+    {% if item.topping_links %}
+      <div class="option-list">
+        {% for link in item.topping_links %}
+          {% if link.topping and link.topping.active %}
+            <div class="option-card">
+              {% if link.topping.image_filename %}
+                <img src="{{ image_url(link.topping.image_filename, 'toppings') }}"
+                     alt="{{ link.topping.name }}">
+              {% else %}
+                <div class="option-placeholder">✨</div>
+              {% endif %}
+              <div>
+                <div class="option-name">{{ link.topping.name }}</div>
+                <div class="option-price">+ {{ "{:,.0f}".format(link.topping.price or 0) }} đ</div>
+              </div>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-option">Sản phẩm chưa có topping.</p>
+    {% endif %}
+  </section>
+
+  <section class="detail-description-panel">
+    <h2>📝 Mô tả sản phẩm</h2>
+    <p class="detail-description">{{ item.description or 'Sản phẩm hiện chưa có mô tả chi tiết.' }}</p>
+    <p class="detail-note">
+      Thống kê bán hàng chỉ tính các đơn có trạng thái “Hoàn thành”.
+      Doanh thu được tính theo đơn giá đã lưu tại thời điểm bán,
+      không lấy giá bán hiện tại để tính lại các đơn cũ.
+    </p>
+  </section>
+</div>
+{% endblock %}

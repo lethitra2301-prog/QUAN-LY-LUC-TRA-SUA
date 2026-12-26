@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Thông báo - Quán Lục Trà Sữa{% endblock %}
+
+{% block content %}
+<div class="topline">
+  <div>
+    <p class="eyebrow">CẬP NHẬT CỬA HÀNG</p>
+    <h1>Thông báo</h1>
+    <p class="muted">{{ unread_count }} thông báo chưa đọc</p>
+  </div>
+</div>
+
+{% if notifications %}
+  <div class="notification-list">
+    {% for notification in notifications %}
+    <article class="panel notification-card{% if notification.read_at %} is-read{% endif %}">
+      <div class="notification-copy">
+        <span class="notification-kind">{{ notification.kind }}</span>
+        <h2>{{ notification.title }}</h2>
+        <p>{{ notification.detail }}</p>
+        <a href="{{ notification.href }}">Xem chi tiết</a>
+      </div>
+      <div class="notification-actions">
+        {% if not notification.read_at %}
+        <form method="POST" action="{{ url_for('notifications.update_state') }}">
+          <input type="hidden" name="key" value="{{ notification.key }}">
+          <input type="hidden" name="action" value="read">
+          <button class="btn secondary" type="submit">Đánh dấu đã đọc</button>
+        </form>
+        {% endif %}
+        <form method="POST" action="{{ url_for('notifications.update_state') }}">
+          <input type="hidden" name="key" value="{{ notification.key }}">
+          <input type="hidden" name="action" value="dismiss">
+          <button class="btn secondary" type="submit">Ẩn thông báo</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <section class="panel notification-empty">
+    <span aria-hidden="true">✅</span>
+    <h2>Không có thông báo mới</h2>
+    <p class="muted">Kho và hóa đơn hiện không có vấn đề cần xử lý.</p>
+  </section>
+{% endif %}
+{% endblock %}

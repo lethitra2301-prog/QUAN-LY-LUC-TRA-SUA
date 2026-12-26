@@ -1,615 +1,244 @@
-
 {% extends "base.html" %}
 
-{% block title %}
-Sản phẩm
-{% endblock %}
+{% block title %}Quản lý sản phẩm{% endblock %}
 
 {% block content %}
-
 <style>
-    /* =====================================
-       TỔNG QUAN SẢN PHẨM
-    ===================================== */
+  :root {
+    --milk-bg: #fff8fa;
+    --milk-pink: #f5d1d9;
+    --milk-pink-light: #fff0f3;
+    --milk-pink-border: #efdce1;
+    --milk-rose: #b45f70;
+    --milk-brown: #594040;
+    --milk-muted: #927f82;
+    --milk-green-bg: #e8f5e9;
+    --milk-green: #38834b;
+  }
 
-    .product-total {
-        margin-top: 8px;
-        margin-bottom: 0;
-        font-size: 13px;
-        color: #927f7f;
-    }
+  .products-page { color: var(--milk-brown); }
+  .products-page .topline {
+    display:flex; justify-content:space-between; align-items:center;
+    flex-wrap:wrap; gap:18px; margin-bottom:18px;
+  }
+  .products-page .eyebrow {
+    color:#ad7b83; font-size:11px; font-weight:800;
+    letter-spacing:1.5px; margin:0 0 7px;
+  }
+  .products-page h1 { color:var(--milk-brown); margin:0; font-size:28px; }
+  .product-total { color:var(--milk-muted); margin:8px 0 0; font-size:13px; }
+  .product-total strong { color:var(--milk-rose); }
 
-    .product-total strong {
-        color: #a45f6c;
-        font-size: 16px;
-    }
+  /* Hai chỉ số nằm chung trong một khối hồng bo tròn */
+  .product-summary {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:14px; margin:22px 0; padding:18px;
+    border:1px solid #ecc4ce; border-radius:20px;
+    background:linear-gradient(120deg,#f2c1cc 0%,#f8dce2 100%);
+    box-shadow:0 8px 22px rgba(143,78,94,.08);
+  }
+  .summary-item {
+    min-height:68px; display:flex; flex-direction:column;
+    justify-content:center; gap:5px; padding:13px 17px;
+    border:1px solid rgba(255,255,255,.72); border-radius:14px;
+    background:rgba(255,255,255,.58); color:#79565e; font-size:13px;
+  }
+  .summary-item strong { color:#914e60; font-size:25px; line-height:1.2; }
 
-    .product-summary {
-        display: flex;
-        gap: 12px;
-        flex-wrap: wrap;
-        margin: 20px 0;
-    }
+  .product-filter {
+    display:flex; gap:11px; flex-wrap:wrap; align-items:center;
+    margin:20px 0; padding:17px; background:#fff;
+    border:1px solid var(--milk-pink-border); border-radius:17px;
+    box-shadow:0 5px 18px rgba(120,75,85,.035);
+  }
+  .product-filter input,.product-filter select {
+    min-width:165px; flex:1; height:44px; box-sizing:border-box;
+    padding:0 13px; border:1px solid #eadadd; border-radius:11px;
+    background:#fff; color:#493333; outline:none; font-size:13px;
+  }
+  .product-filter input:focus,.product-filter select:focus {
+    border-color:#d99aa5; box-shadow:0 0 0 3px rgba(217,154,165,.13);
+  }
+  .product-filter .btn { white-space:nowrap; }
+  .filter-reset {
+    color:#a45f6c; text-decoration:none; font-size:13px;
+    font-weight:700; white-space:nowrap; padding:9px 5px;
+  }
 
-    .summary-item {
-        background: #fff5f6;
-        border: 1px solid #f3dfe3;
-        border-radius: 12px;
-        padding: 13px 18px;
-        color: #927f7f;
-        font-size: 13px;
-    }
+  .product-grid {
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(225px,1fr));
+    gap:19px;
+  }
+  .product-card {
+    display:flex; flex-direction:column; min-width:0; overflow:hidden;
+    background:#fff; border:1px solid #f0e5e5; border-radius:18px;
+    box-shadow:0 5px 16px rgba(120,75,85,.045); transition:.22s ease;
+  }
+  .product-card:hover {
+    transform:translateY(-4px);
+    box-shadow:0 11px 25px rgba(120,75,85,.11);
+  }
+  .product-card-image,.product-image-placeholder {
+    width:100%; height:190px; display:block; object-fit:cover;
+    background:#fff0f3;
+  }
+  .product-image-placeholder {
+    display:flex; align-items:center; justify-content:center;
+    font-size:56px; color:#c58b96;
+  }
+  .product-card-body { flex:1; padding:16px; }
+  .product-category {
+    display:inline-block; padding:5px 10px; border-radius:20px;
+    background:#fff0f3; color:#a45f6c; font-size:11px;
+    font-weight:700; margin-bottom:10px;
+  }
+  .product-name {
+    color:#493333; font-size:16px; font-weight:800;
+    margin:0 0 7px; line-height:1.4; overflow-wrap:anywhere;
+  }
+  .product-description {
+    color:#998989; font-size:12px; line-height:1.6;
+    min-height:38px; margin:0 0 12px; overflow-wrap:anywhere;
+  }
+  .product-price { color:var(--milk-rose); font-size:19px; font-weight:850; margin:0 0 11px; }
+  .product-option-count { color:#927f82; font-size:11px; margin:0 0 12px; }
+  .product-status {
+    display:inline-block; padding:6px 11px; border-radius:20px;
+    font-size:11px; font-weight:700;
+  }
+  .status-active { background:var(--milk-green-bg); color:var(--milk-green); }
+  .status-inactive { background:#eeeeee; color:#777; }
 
-    .summary-item strong {
-        color: #a45f6c;
-        font-size: 17px;
-        margin-left: 5px;
-    }
+  .product-card-actions {
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:9px; border-top:1px solid #f3eaea;
+    padding:12px 15px;
+  }
+  .product-card-actions a,.product-card-actions button {
+    color:#98616b; font-size:12px; font-weight:700;
+    text-decoration:none; background:transparent; border:0; cursor:pointer;
+    padding:3px 0;
+  }
+  .product-card-actions .product-delete { color:#d66b75; }
+  .product-card-actions a:hover,.product-card-actions button:hover { opacity:.7; }
+  .product-card-actions form { margin:0; }
 
+  .empty-products {
+    grid-column:1/-1; padding:52px 20px; text-align:center;
+    color:#998989; background:#fff; border:1px dashed #e9d7da;
+    border-radius:17px;
+  }
+  .empty-products .empty-icon { font-size:45px; margin-bottom:10px; }
+  .empty-products h3 { color:#493333; margin:0 0 8px; }
 
-    /* =====================================
-       BỘ LỌC VÀ TÌM KIẾM
-    ===================================== */
-
-    .product-filter {
-        display: flex;
-        gap: 12px;
-        flex-wrap: wrap;
-        align-items: center;
-        margin: 20px 0;
-        padding: 18px;
-        background: #fff;
-        border: 1px solid #f0e5e5;
-        border-radius: 15px;
-    }
-
-    .product-filter input,
-    .product-filter select {
-        min-width: 170px;
-        flex: 1;
-        height: 42px;
-        padding: 0 12px;
-        border: 1px solid #eadede;
-        border-radius: 9px;
-        background: #fff;
-        color: #493333;
-        outline: none;
-        font-size: 13px;
-    }
-
-    .product-filter input:focus,
-    .product-filter select:focus {
-        border-color: #d99aa5;
-    }
-
-    .filter-reset {
-        color: #a45f6c;
-        text-decoration: none;
-        font-size: 13px;
-        font-weight: 600;
-        white-space: nowrap;
-    }
-
-    .filter-reset:hover {
-        opacity: 0.7;
-    }
-
-
-    /* =====================================
-       LƯỚI SẢN PHẨM
-    ===================================== */
-
-    .product-grid {
-        display: grid;
-        grid-template-columns: repeat(
-            auto-fill,
-            minmax(230px, 1fr)
-        );
-        gap: 20px;
-    }
-
-    .product-card {
-        background: #fff;
-        border: 1px solid #f0e5e5;
-        border-radius: 16px;
-        overflow: hidden;
-        transition: 0.25s;
-    }
-
-    .product-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 8px 22px rgba(120, 75, 85, 0.10);
-    }
-
-
-    /* =====================================
-       ẢNH SẢN PHẨM
-    ===================================== */
-
-    .product-card-image {
-        width: 100%;
-        height: 190px;
-        object-fit: cover;
-        display: block;
-        background: #fff0f2;
-    }
-
-    .product-image-placeholder {
-        width: 100%;
-        height: 190px;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        background: #fff0f2;
-        font-size: 55px;
-    }
-
-
-    /* =====================================
-       THÔNG TIN SẢN PHẨM
-    ===================================== */
-
-    .product-card-body {
-        padding: 16px;
-    }
-
-    .product-category {
-        display: inline-block;
-        padding: 5px 10px;
-        border-radius: 20px;
-        background: #fff0f2;
-        color: #a45f6c;
-        font-size: 11px;
-        font-weight: 600;
-        margin-bottom: 10px;
-    }
-
-    .product-name {
-        color: #493333;
-        font-size: 16px;
-        font-weight: 700;
-        margin: 0 0 7px;
-        overflow-wrap: anywhere;
-    }
-
-    .product-description {
-        color: #998989;
-        font-size: 12px;
-        line-height: 1.6;
-        min-height: 38px;
-        margin: 0 0 12px;
-        overflow-wrap: anywhere;
-    }
-
-    .product-price {
-        color: #b45f70;
-        font-size: 18px;
-        font-weight: 800;
-        margin-bottom: 12px;
-    }
-
-
-    /* =====================================
-       TRẠNG THÁI
-    ===================================== */
-
-    .product-status {
-        display: inline-block;
-        padding: 6px 11px;
-        border-radius: 20px;
-        font-size: 11px;
-        font-weight: 600;
-    }
-
-    .status-active {
-        background: #e8f5e9;
-        color: #38834b;
-    }
-
-    .status-inactive {
-        background: #eeeeee;
-        color: #777777;
-    }
-
-
-    /* =====================================
-       NÚT THAO TÁC
-    ===================================== */
-
-    .product-card-actions {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        border-top: 1px solid #f3eaea;
-        padding: 13px 16px;
-    }
-
-    .product-edit {
-        color: #98616b;
-        font-size: 13px;
-        font-weight: 600;
-        text-decoration: none;
-    }
-
-    .product-delete {
-        color: #d66b75;
-        border: none;
-        background: transparent;
-        cursor: pointer;
-        font-size: 13px;
-        font-weight: 600;
-    }
-
-    .product-edit:hover,
-    .product-delete:hover {
-        opacity: 0.7;
-    }
-
-
-    /* =====================================
-       KHÔNG CÓ SẢN PHẨM
-    ===================================== */
-
-    .empty-products {
-        grid-column: 1 / -1;
-        padding: 55px 20px;
-        text-align: center;
-        color: #998989;
-        background: #fff;
-        border: 1px dashed #e9d7da;
-        border-radius: 15px;
-    }
-
-    .empty-products .empty-icon {
-        font-size: 45px;
-        margin-bottom: 12px;
-    }
-
-    .empty-products h3 {
-        color: #493333;
-        margin-bottom: 8px;
-    }
-
-
-    /* =====================================
-       RESPONSIVE
-    ===================================== */
-
-    @media (max-width: 768px) {
-
-        .product-filter {
-            flex-direction: column;
-            align-items: stretch;
-        }
-
-        .product-filter input,
-        .product-filter select {
-            width: 100%;
-        }
-
-        .product-grid {
-            grid-template-columns: repeat(
-                auto-fill,
-                minmax(160px, 1fr)
-            );
-            gap: 12px;
-        }
-
-        .product-card-image,
-        .product-image-placeholder {
-            height: 145px;
-        }
-
-        .product-card-body {
-            padding: 12px;
-        }
-
-        .product-name {
-            font-size: 14px;
-        }
-
-        .product-price {
-            font-size: 16px;
-        }
-    }
-
+  @media(max-width:700px) {
+    .product-summary { grid-template-columns:1fr; padding:13px; }
+    .product-filter { flex-direction:column; align-items:stretch; }
+    .product-filter input,.product-filter select { width:100%; }
+    .product-grid { grid-template-columns:repeat(auto-fill,minmax(155px,1fr)); gap:12px; }
+    .product-card-image,.product-image-placeholder { height:145px; }
+    .product-card-body { padding:12px; }
+    .product-name { font-size:14px; }
+    .product-price { font-size:16px; }
+    .products-page h1 { font-size:23px; }
+  }
 </style>
 
-
-<!-- =====================================
-     TIÊU ĐỀ TRANG
-===================================== -->
-
-<div class="topline">
-
+<div class="products-page">
+  <div class="topline">
     <div>
-
-        <p class="eyebrow">
-            MENU MANAGEMENT
-        </p>
-
-        <h1>
-            Quản lý sản phẩm
-        </h1>
-
-        <p class="product-total">
-            Tổng số sản phẩm hiện tại:
-            <strong>{{ total_products }}</strong>
-        </p>
-
-    </div>
-
-    <a
-        class="btn"
-        href="{{ url_for('products.form') }}"
-    >
-        ＋ Thêm sản phẩm
-    </a>
-
-</div>
-
-
-<!-- =====================================
-     THỐNG KÊ SẢN PHẨM
-===================================== -->
-
-<div class="product-summary">
-
-    <div class="summary-item">
-        Tổng sản phẩm:
+      <p class="eyebrow">MENU MANAGEMENT</p>
+      <h1>Quản lý sản phẩm</h1>
+      <p class="product-total">
+        Tổng số sản phẩm hiện tại:
         <strong>{{ total_products }}</strong>
+      </p>
     </div>
 
+    {% if current_role == 'admin' %}
+      <a class="btn" href="{{ url_for('products.form') }}">＋ Thêm sản phẩm</a>
+    {% endif %}
+  </div>
+
+  <section class="product-summary" aria-label="Thống kê sản phẩm">
     <div class="summary-item">
-        Kết quả tìm được:
-        <strong>{{ products|length }}</strong>
+      <span>✦ Tổng số sản phẩm</span>
+      <strong>{{ total_products }}</strong>
     </div>
+    <div class="summary-item">
+      <span>⌕ Sản phẩm đang hiển thị</span>
+      <strong>{{ products|length }}</strong>
+    </div>
+  </section>
 
-</div>
+  <form class="product-filter" method="get" action="{{ url_for('products.index') }}">
+    <input type="text" name="q" placeholder="🔍 Tìm tên sản phẩm..."
+           value="{{ q or '' }}" aria-label="Tìm tên sản phẩm">
 
-
-<!-- =====================================
-     TÌM KIẾM VÀ LỌC SẢN PHẨM
-===================================== -->
-
-<form
-    class="product-filter"
-    method="get"
-    action="{{ url_for('products.index') }}"
->
-
-    <!-- Tìm kiếm -->
-
-    <input
-        type="text"
-        name="q"
-        placeholder="🔍 Tìm tên sản phẩm..."
-        value="{{ q }}"
-    >
-
-
-    <!-- Lọc danh mục -->
-
-    <select name="category">
-
-        <option value="">
-            Tất cả danh mục
-        </option>
-
-        {% for c in categories %}
-
-            <option
-                value="{{ c }}"
-                {% if selected_category == c %}selected{% endif %}
-            >
-                {{ c }}
-            </option>
-
-        {% endfor %}
-
+    <select name="category" aria-label="Lọc danh mục">
+      <option value="">Tất cả danh mục</option>
+      {% for c in categories %}
+        <option value="{{ c }}" {% if selected_category == c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
     </select>
 
-
-    <!-- Lọc khoảng giá -->
-
-    <select name="price_range">
-
-        <option value="">
-            Tất cả mức giá
-        </option>
-
-        <option
-            value="under_20"
-            {% if selected_price == "under_20" %}selected{% endif %}
-        >
-            Dưới 20.000đ
-        </option>
-
-        <option
-            value="20_40"
-            {% if selected_price == "20_40" %}selected{% endif %}
-        >
-            20.000đ - 40.000đ
-        </option>
-
-        <option
-            value="40_60"
-            {% if selected_price == "40_60" %}selected{% endif %}
-        >
-            Trên 40.000đ - 60.000đ
-        </option>
-
-        <option
-            value="over_60"
-            {% if selected_price == "over_60" %}selected{% endif %}
-        >
-            Trên 60.000đ
-        </option>
-
+    <select name="price_range" aria-label="Lọc mức giá">
+      <option value="">Tất cả mức giá</option>
+      <option value="under_20" {% if selected_price == "under_20" %}selected{% endif %}>Dưới 20.000đ</option>
+      <option value="20_40" {% if selected_price == "20_40" %}selected{% endif %}>20.000đ - 40.000đ</option>
+      <option value="40_60" {% if selected_price == "40_60" %}selected{% endif %}>Trên 40.000đ - 60.000đ</option>
+      <option value="over_60" {% if selected_price == "over_60" %}selected{% endif %}>Trên 60.000đ</option>
     </select>
 
+    <button type="submit" class="btn secondary">Lọc sản phẩm</button>
+    <a class="filter-reset" href="{{ url_for('products.index') }}">Xóa bộ lọc</a>
+  </form>
 
-    <!-- Nút lọc -->
-
-    <button
-        type="submit"
-        class="btn secondary"
-    >
-        Lọc sản phẩm
-    </button>
-
-
-    <!-- Xóa bộ lọc -->
-
-    <a
-        class="filter-reset"
-        href="{{ url_for('products.index') }}"
-    >
-        Xóa bộ lọc
-    </a>
-
-</form>
-
-
-<!-- =====================================
-     DANH SÁCH SẢN PHẨM DẠNG CARD
-===================================== -->
-
-<div class="product-grid">
-
+  <div class="product-grid">
     {% for p in products %}
+      <article class="product-card">
+        {% if p.image_filename %}
+          <img class="product-card-image"
+               src="{{ image_url(p.image_filename, 'products') }}"
+               alt="{{ p.name }}" loading="lazy">
+        {% else %}
+          <div class="product-image-placeholder" aria-label="Chưa có ảnh">🧋</div>
+        {% endif %}
 
-        <div class="product-card">
-
-            <!-- ẢNH SẢN PHẨM -->
-
-            {% if p.image_filename %}
-
-                <img
-                    class="product-card-image"
-                    src="{{ url_for(
-                        'static',
-                        filename='uploads/products/' + p.image_filename
-                    ) }}"
-                    alt="{{ p.name }}"
-                    loading="lazy"
-                >
-
-            {% else %}
-
-                <div class="product-image-placeholder">
-                    🧋
-                </div>
-
-            {% endif %}
-
-
-            <!-- THÔNG TIN SẢN PHẨM -->
-
-            <div class="product-card-body">
-
-                <span class="product-category">
-                    {{ p.category or 'Chưa phân loại' }}
-                </span>
-
-                <h3 class="product-name">
-                    {{ p.name }}
-                </h3>
-
-                <p class="product-description">
-                    {{ p.description or 'Chưa có mô tả sản phẩm.' }}
-                </p>
-
-                <div class="product-price">
-                    {{ "{:,.0f}".format(p.price or 0) }} đ
-                </div>
-
-
-                <!-- TRẠNG THÁI -->
-
-                {% if p.active %}
-
-                    <span class="product-status status-active">
-                        ● Đang bán
-                    </span>
-
-                {% else %}
-
-                    <span class="product-status status-inactive">
-                        ● Ngừng bán
-                    </span>
-
-                {% endif %}
-
-            </div>
-
-
-            <!-- NÚT SỬA VÀ XÓA -->
-
-            <div class="product-card-actions">
-
-                <a
-                    class="product-edit"
-                    href="{{ url_for(
-                        'products.form',
-                        item_id=p.id
-                    ) }}"
-                >
-                    ✏ Sửa sản phẩm
-                </a>
-
-
-                <form
-                    method="post"
-                    action="{{ url_for(
-                        'products.delete',
-                        item_id=p.id
-                    ) }}"
-                    onsubmit="return confirm('Bạn có chắc chắn muốn xóa sản phẩm này?')"
-                >
-
-                    <button
-                        type="submit"
-                        class="product-delete"
-                    >
-                        🗑 Xóa
-                    </button>
-
-                </form>
-
-            </div>
-
+        <div class="product-card-body">
+          <span class="product-category">{{ p.category or 'Chưa phân loại' }}</span>
+          <h3 class="product-name">{{ p.name }}</h3>
+          <p class="product-description">{{ p.description or 'Chưa có mô tả sản phẩm.' }}</p>
+          <div class="product-price">{{ "{:,.0f}".format(p.price or 0) }} đ</div>
+          <p class="product-option-count">
+            Size: {{ p.sizes|length }} · Topping: {{ p.topping_links|length }}
+          </p>
+          {% if p.active %}
+            <span class="product-status status-active">● Đang bán</span>
+          {% else %}
+            <span class="product-status status-inactive">● Ngừng bán</span>
+          {% endif %}
         </div>
 
+        <div class="product-card-actions">
+          <a class="product-detail-link" href="{{ url_for('products.detail', item_id=p.id) }}">◉ Xem chi tiết</a>
+          {% if current_role == 'admin' %}
+            <a class="product-edit" href="{{ url_for('products.form', item_id=p.id) }}">✏ Sửa</a>
+            <form method="post" action="{{ url_for('products.delete', item_id=p.id) }}"
+                  onsubmit="return confirm('Bạn có chắc chắn muốn xóa sản phẩm này?')">
+              <button type="submit" class="product-delete">🗑 Xóa</button>
+            </form>
+          {% endif %}
+        </div>
+      </article>
     {% else %}
-
-        <!-- KHÔNG CÓ SẢN PHẨM -->
-
-        <div class="empty-products">
-
-            <div class="empty-icon">
-                🧋
-            </div>
-
-            <h3>
-                Không tìm thấy sản phẩm
-            </h3>
-
-            <p>
-                Không có sản phẩm phù hợp với điều kiện tìm kiếm hoặc lọc hiện tại.
-            </p>
-
-            <a
-                class="btn secondary"
-                href="{{ url_for('products.index') }}"
-            >
-                Xem tất cả sản phẩm
-            </a>
-
-        </div>
-
+      <div class="empty-products">
+        <div class="empty-icon">🧋</div>
+        <h3>Không tìm thấy sản phẩm</h3>
+        <p>Không có sản phẩm phù hợp với điều kiện tìm kiếm hoặc lọc hiện tại.</p>
+        <a class="btn secondary" href="{{ url_for('products.index') }}">Xem tất cả sản phẩm</a>
+      </div>
     {% endfor %}
-
+  </div>
 </div>
-
 {% endblock %}
