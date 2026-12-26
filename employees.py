@@ -3,8 +3,11 @@ import re
 from datetime import date
 
 from flask import Blueprint, render_template, request, redirect, url_for, flash
+from sqlalchemy.orm import joinedload
+
 from extensions import db
-from models import Employee, EmployeePayroll, Order
+from models import Employee, EmployeePayroll, Order, ShiftAssignment
+from shifts import to_vietnam_datetime
 from utils import admin_required
 
 
@@ -160,15 +163,87 @@ def index():
 
 
 # =========================================================
-# THÊM VÀ SỬA NHÂN VIÊN
+# CHI TIẾT HỒ SƠ VÀ LỊCH SỬ LÀM VIỆC
 # =========================================================
 
 @employees_bp.route("/<int:item_id>/detail")
 @admin_required
 def detail(item_id):
     employee = db.get_or_404(Employee, item_id)
-    return render_template("employee_detail.html", employee=employee)
 
+    today = date.today()
+
+    try:
+        month = int(request.args.get("month", today.month))
+        year = int(request.args.get("year", today.year))
+
+        if month < 1 or month > 12 or year < 2000 or year > 2100:
+            raise ValueError
+
+    except (ValueError, TypeError):
+        month = today.month
+        year = today.year
+        flash("Tháng hoặc năm không hợp lệ!", "error")
+
+    start_date = date(year, month, 1)
+
+    if month == 12:
+        end_date = date(year + 1, 1, 1)
+    else:
+        end_date = date(year, month + 1, 1)
+
+    assignments = (
+        ShiftAssignment.query
+        .options(
+            joinedload(ShiftAssignment.shift),
+            joinedload(ShiftAssignment.attendance),
+        )
+        .filter(
+            ShiftAssignment.employee_id == employee.id,
+            ShiftAssignment.work_date >= start_date,
+            ShiftAssignment.work_date < end_date,
+        )
+        .order_by(
+            ShiftAssignment.work_date.desc(),
+            ShiftAssignment.id.desc(),
+        )
+        .all()
+    )
+
+    total_shifts = len(assignments)
+
+    completed_shifts = sum(
+        1 for item in assignments
+        if item.attendance and item.attendance.check_out_at
+    )
+
+    working_shifts = sum(
+        1 for item in assignments
+        if item.attendance and not item.attendance.check_out_at
+    )
+
+    unchecked_shifts = sum(
+        1 for item in assignments
+        if not item.attendance
+    )
+
+    return render_template(
+        "employee_detail.html",
+        employee=employee,
+        assignments=assignments,
+        selected_month=month,
+        selected_year=year,
+        total_shifts=total_shifts,
+        completed_shifts=completed_shifts,
+        working_shifts=working_shifts,
+        unchecked_shifts=unchecked_shifts,
+        to_vietnam_datetime=to_vietnam_datetime,
+    )
+
+
+# =========================================================
+# THÊM VÀ SỬA NHÂN VIÊN
+# =========================================================
 
 @employees_bp.route("/add", methods=["GET", "POST"])
 @employees_bp.route("/<int:item_id>/edit", methods=["GET", "POST"])
