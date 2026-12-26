@@ -196,10 +196,18 @@
 
         <div class="invoice-totals">
             <p><span>Tạm tính</span><strong>{{ "{:,.0f}".format(order.subtotal) }} đ</strong></p>
-            {% if order.discount_amount %}
+            {% set loyalty_discount = order.details.loyalty_discount_amount if order.details else 0 %}
+            {% set coupon_discount = order.discount_amount - loyalty_discount %}
+            {% if coupon_discount > 0 %}
             <p>
-                <span>Giảm giá{% if order.details.coupon_code %} ({{ order.details.coupon_code }}){% endif %}</span>
-                <strong>- {{ "{:,.0f}".format(order.discount_amount) }} đ</strong>
+                <span>Giảm giá{% if order.details and order.details.coupon_code %} ({{ order.details.coupon_code }}){% endif %}</span>
+                <strong>- {{ "{:,.0f}".format(coupon_discount) }} đ</strong>
+            </p>
+            {% endif %}
+            {% if loyalty_discount > 0 %}
+            <p>
+                <span>Điểm đã dùng ({{ order.details.loyalty_points_redeemed }} điểm)</span>
+                <strong>- {{ "{:,.0f}".format(loyalty_discount) }} đ</strong>
             </p>
             {% endif %}
             <p class="invoice-grand-total">

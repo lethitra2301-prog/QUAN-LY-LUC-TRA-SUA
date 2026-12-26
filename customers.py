@@ -16,7 +16,9 @@ customers_bp = Blueprint("customers", __name__, url_prefix="/customers")
 def index():
     q = request.args.get("q", "").strip()
 
-    query = Customer.query
+    query = Customer.query.options(
+        selectinload(Customer.point_transactions)
+    )
 
     if q:
         query = query.filter(

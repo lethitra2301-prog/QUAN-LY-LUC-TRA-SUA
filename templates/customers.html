@@ -81,6 +81,7 @@
                     <th>Mã khách hàng</th>
                     <th>Họ và tên</th>
                     <th>Số điện thoại</th>
+                    <th>Điểm tích lũy</th>
                     <th>Email</th>
                     <th>Địa chỉ</th>
                     <th>Thao tác</th>
@@ -93,6 +94,7 @@
                     <td>{{ item.id }}</td>
                     <td>{{ item.name }}</td>
                     <td>{{ item.phone or 'Chưa cập nhật' }}</td>
+                    <td>{{ item.points_balance }} điểm</td>
                     <td>{{ item.email or 'Chưa cập nhật' }}</td>
                     <td>{{ item.address or 'Chưa cập nhật' }}</td>
 
@@ -124,7 +126,7 @@
 
                 {% else %}
                 <tr>
-                    <td colspan="6">Chưa có khách hàng nào.</td>
+                    <td colspan="7">Chưa có khách hàng nào.</td>
                 </tr>
                 {% endfor %}
             </tbody>

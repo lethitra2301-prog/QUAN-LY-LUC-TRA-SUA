@@ -25,6 +25,7 @@ from sqlalchemy.orm import joinedload, selectinload
 
 from extensions import db
 from email_service import SMTPConfigurationError, send_invoice_email
+from loyalty import restore_order_redemption, sync_invoice_points
 from models import (
     Customer, Invoice, InvoiceTransaction, Order, OrderItem, SalesAuditLog,
     utc_now
@@ -300,6 +301,7 @@ def create(order_id):
                 f"Đã lập hóa đơn cho đơn hàng #{order.id}.",
                 after=_invoice_audit_snapshot(invoice),
             )
+            sync_invoice_points(invoice)
             db.session.commit()
         except IntegrityError:
             db.session.rollback()
@@ -398,6 +400,7 @@ def pay(invoice_id):
     invoice.payment_method = payment_method
     _refresh_payment_status(invoice)
     try:
+        sync_invoice_points(invoice)
         record_sales_event(
             "invoice",
             invoice.id,
@@ -496,6 +499,15 @@ def refund(invoice_id):
     ))
     _refresh_payment_status(invoice)
     try:
+        sync_invoice_points(invoice)
+        if (
+            invoice.total_amount > 0
+            and invoice.amount_refunded >= invoice.total_amount
+        ):
+            restore_order_redemption(
+                invoice.order,
+                "Hoàn điểm khi hóa đơn được hoàn tiền đầy đủ.",
+            )
         record_sales_event(
             "invoice",
             invoice.id,

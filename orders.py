@@ -14,6 +14,12 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import joinedload, selectinload
 
 from extensions import db
+from loyalty import (
+    replace_order_redemption,
+    reserve_order_redemption,
+    restore_order_redemption,
+    validate_redemption,
+)
 from models import (
     Coupon, Customer, Employee, Ingredient, InvoiceTransaction,
     Order, OrderDetails, OrderIngredientMovement, OrderItem,
@@ -316,6 +322,10 @@ def _order_audit_snapshot(order):
         "status": order.status,
         "subtotal": order.subtotal,
         "discount_amount": order.discount_amount,
+        "loyalty_points_redeemed": (
+            order.details.loyalty_points_redeemed
+            if order.details else 0
+        ),
         "total": order.total,
         "delivery_address": order.delivery_address,
         "payment_method": order.payment_method,
@@ -613,6 +623,7 @@ def index():
 
 def _save_order(order=None):
     is_new = order is None
+    previous_customer_id = order.customer_id if order else None
     before = _order_audit_snapshot(order) if order else None
     try:
         (
@@ -623,17 +634,40 @@ def _save_order(order=None):
             guest_name,
             guest_phone,
         ) = _order_form_references()
+        try:
+            loyalty_points = int(
+                request.form.get("loyalty_points", "0").strip() or "0"
+            )
+        except (TypeError, ValueError):
+            raise ValueError("Số điểm sử dụng không hợp lệ.")
+        if loyalty_points < 0:
+            raise ValueError("Số điểm sử dụng không được âm.")
+
         existing_product_ids = {
             item.product_id for item in order.items
         } if order else set()
         selected_items, subtotal = _selected_order_items(existing_product_ids)
-        coupon, discount_amount, coupon_error = _coupon_discount(
+        coupon, coupon_discount, coupon_error = _coupon_discount(
             request.form.get("coupon_code", ""),
             subtotal,
             exclude_order_id=order.id if order else None,
         )
         if coupon_error:
             raise ValueError(coupon_error)
+        customer = (
+            db.session.query(Customer)
+            .filter_by(id=customer_id)
+            .with_for_update()
+            .first()
+            if customer_id else None
+        )
+        loyalty_discount = validate_redemption(
+            customer,
+            loyalty_points,
+            subtotal,
+            coupon_discount,
+            order=order,
+        )
     except ValueError as error:
         return str(error)
 
@@ -643,7 +677,8 @@ def _save_order(order=None):
 
     order.customer_id = customer_id
     order.employee_id = employee_id
-    order.total = subtotal - discount_amount
+    total_discount = coupon_discount + loyalty_discount
+    order.total = subtotal - total_discount
     order.items = [
         OrderItem(
             product_id=item["product"].id,
@@ -657,7 +692,9 @@ def _save_order(order=None):
     if order.details is None:
         order.details = OrderDetails(subtotal=subtotal)
     order.details.subtotal = subtotal
-    order.details.discount_amount = discount_amount
+    order.details.discount_amount = total_discount
+    order.details.loyalty_points_redeemed = loyalty_points
+    order.details.loyalty_discount_amount = loyalty_discount
     order.details.delivery_address = delivery_address or None
     order.details.payment_method = payment_method
     order.details.guest_name = guest_name or None
@@ -667,6 +704,12 @@ def _save_order(order=None):
 
     try:
         db.session.flush()
+        replace_order_redemption(
+            order,
+            previous_customer_id,
+            customer,
+            loyalty_points,
+        )
         record_sales_event(
             "order",
             order.id,
@@ -676,6 +719,9 @@ def _save_order(order=None):
             after=_order_audit_snapshot(order),
         )
         db.session.commit()
+    except ValueError as error:
+        db.session.rollback()
+        return str(error)
     except SQLAlchemyError:
         db.session.rollback()
         return "Không thể lưu đơn hàng."
@@ -691,7 +737,9 @@ def add():
         active=True
     ).order_by(Product.name).all()
 
-    customers = Customer.query.order_by(
+    customers = Customer.query.options(
+        selectinload(Customer.point_transactions)
+    ).order_by(
         Customer.name
     ).all()
 
@@ -738,7 +786,9 @@ def edit(order_id):
             Product.id.in_([item.product_id for item in order.items])
         )
     ).order_by(Product.name).all()
-    customers = Customer.query.order_by(Customer.name).all()
+    customers = Customer.query.options(
+        selectinload(Customer.point_transactions)
+    ).order_by(Customer.name).all()
     employees = Employee.query.filter_by(active=True).order_by(
         Employee.name
     ).all()
@@ -871,6 +921,7 @@ def update_status(order_id):
             _restore_order_ingredients(order)
 
         if before["status"] == "Đã hủy":
+            reserve_order_redemption(order)
             if order.details:
                 order.details.cancel_reason = None
             if order.invoice and order.invoice.payment_status == "cancelled":
@@ -895,6 +946,10 @@ def update_status(order_id):
             if order.details is None:
                 order.details = OrderDetails(subtotal=order.total)
             order.details.cancel_reason = cancel_reason
+            restore_order_redemption(
+                order,
+                "Hoàn điểm khi đơn hàng bị hủy.",
+            )
             if (
                 order.invoice
                 and order.invoice.net_paid == 0

@@ -160,6 +160,8 @@ def test_migrate_order_schema_adds_guest_contact_columns_idempotently():
     }
     assert "guest_name" in columns
     assert "guest_phone" in columns
+    assert "loyalty_points_redeemed" in columns
+    assert "loyalty_discount_amount" in columns
     item_columns = {
         column["name"]
         for column in inspect(engine).get_columns("order_item")

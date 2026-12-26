@@ -104,6 +104,8 @@ def migrate_order_schema(engine):
     columns = [
         OrderDetails.__table__.c.guest_name,
         OrderDetails.__table__.c.guest_phone,
+        OrderDetails.__table__.c.loyalty_points_redeemed,
+        OrderDetails.__table__.c.loyalty_discount_amount,
         OrderItem.__table__.c.customization,
     ]
 

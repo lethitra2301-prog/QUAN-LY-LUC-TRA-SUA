@@ -212,6 +212,15 @@ class Customer(db.Model):
     phone = db.Column(db.String(20), unique=True)
     email = db.Column(db.String(120))
     address = db.Column(db.Unicode(255))
+    point_transactions = db.relationship(
+        "CustomerPointTransaction",
+        back_populates="customer",
+        cascade="all, delete-orphan",
+    )
+
+    @property
+    def points_balance(self):
+        return sum(transaction.points for transaction in self.point_transactions)
 
 
 class Employee(db.Model):
@@ -436,6 +445,18 @@ class OrderDetails(db.Model):
         nullable=False,
         default=0
     )
+    loyalty_points_redeemed = db.Column(
+        db.Integer,
+        nullable=False,
+        default=0,
+        server_default="0",
+    )
+    loyalty_discount_amount = db.Column(
+        db.Integer,
+        nullable=False,
+        default=0,
+        server_default="0",
+    )
 
     delivery_address = db.Column(db.Unicode(255))
 
@@ -597,6 +618,44 @@ class InvoiceTransaction(db.Model):
     )
 
     invoice = db.relationship("Invoice", back_populates="transactions")
+
+
+class CustomerPointTransaction(db.Model):
+    __tablename__ = "customer_point_transaction"
+
+    id = db.Column(db.Integer, primary_key=True)
+    customer_id = db.Column(
+        db.Integer,
+        db.ForeignKey("customer.id"),
+        nullable=False,
+        index=True,
+    )
+    order_id = db.Column(
+        db.Integer,
+        db.ForeignKey("order.id"),
+        nullable=False,
+        index=True,
+    )
+    invoice_id = db.Column(
+        db.Integer,
+        db.ForeignKey("invoice.id"),
+        nullable=True,
+    )
+    transaction_type = db.Column(db.String(30), nullable=False)
+    points = db.Column(db.Integer, nullable=False)
+    note = db.Column(db.Unicode(255))
+    created_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=utc_now,
+    )
+
+    customer = db.relationship(
+        "Customer",
+        back_populates="point_transactions",
+    )
+    order = db.relationship("Order")
+    invoice = db.relationship("Invoice")
 
 
 class SalesAuditLog(db.Model):
