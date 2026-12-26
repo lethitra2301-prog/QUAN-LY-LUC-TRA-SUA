@@ -1,4 +1,4 @@
-﻿
+
 <!doctype html>
 <html lang="vi">
 <head>
@@ -25,9 +25,11 @@
     <a href="{{ url_for('index') }}">
       <span class="nav-icon" aria-hidden="true">🏠</span><span>Tổng quan</span>
     </a>
+
     <a href="{{ url_for('products.index') }}">
       <span class="nav-icon" aria-hidden="true">🧋</span><span>Sản phẩm</span>
     </a>
+
     <a href="{{ url_for('customers.index') }}">
       <span class="nav-icon" aria-hidden="true">👥</span><span>Khách hàng</span>
     </a>
@@ -40,8 +42,11 @@
     </a>
     <a href="{{ url_for('accounts.index') }}">
       <span class="nav-icon" aria-hidden="true">🔐</span><span>Tài khoản</span>
+    <a href="{{ url_for('shifts.index') }}">
+      <span class="nav-icon" aria-hidden="true">◷</span><span>Ca làm & phân ca</span>
     </a>
     {% endif %}
+
     <a href="{{ url_for('orders.index') }}">
       <span class="nav-icon" aria-hidden="true">🛒</span><span>Đơn hàng</span>
     </a>
@@ -58,12 +63,10 @@
       <span class="nav-icon" aria-hidden="true">🧾</span><span>Hóa đơn</span>
     </a>
     {% if session.get('role') == 'admin' %}
-    <a href="{{ url_for('shifts.index') }}">
-      <span class="nav-icon" aria-hidden="true">◷</span><span>Ca làm & phân ca</span>
-    </a>
     <a href="{{ url_for('inventory.index') }}">
       <span class="nav-icon" aria-hidden="true">📦</span><span>Kho nguyên liệu</span>
     </a>
+
     <a href="{{ url_for('reports.index') }}">
       <span class="nav-icon" aria-hidden="true">📊</span><span>Báo cáo</span>
     </a>
